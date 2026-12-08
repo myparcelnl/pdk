@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.3.5](https://github.com/myparcelnl/pdk/compare/v5.3.4...v5.3.5) (2026-12-08)
+
+### :bug: Bug Fixes
+
+* **webhook:** skip shipment webhooks for orders that do not exist in the shop ([#590](https://github.com/myparcelnl/pdk/issues/590)) ([1b7b920](https://github.com/myparcelnl/pdk/commit/1b7b920b4d0750a521c0de156754bcc6d552065a))
+
 ## [5.3.4](https://github.com/myparcelnl/pdk/compare/v5.3.3...v5.3.4) (2026-12-02)
 
 ## [5.3.3](https://github.com/myparcelnl/pdk/compare/v5.3.2...v5.3.3) (2026-11-26)
