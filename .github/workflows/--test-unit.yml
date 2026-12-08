@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: 'Handle coverage cache'
-        if: inputs.php-version == vars.PHP_VERSION
+        if: inputs.php-version == '8.3'
         uses: actions/cache@v6
         id: coverage-cache
         with:
@@ -34,8 +34,8 @@ jobs:
         shell: bash
         env:
           PHP_VERSION: ${{ inputs.php-version }}
-          # Coverage only on the default PHP version. One report is enough, and a new PHP version can have no pcov yet.
-          COVERAGE: ${{ inputs.php-version == vars.PHP_VERSION }}
+          # Coverage only on the lowest supported PHP version. One report is enough, and a new PHP version can have no pcov yet.
+          COVERAGE: ${{ inputs.php-version == '8.3' }}
         #language=bash
         run: |
           if [ "${COVERAGE}" != 'true' ]; then
@@ -58,7 +58,7 @@ jobs:
           sed -i 's/\/app\///g' clover.xml
 
       - uses: codecov/codecov-action@v7
-        if: inputs.php-version == vars.PHP_VERSION
+        if: inputs.php-version == '8.3'
         continue-on-error: true
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
