@@ -70,6 +70,11 @@ The delivery options widget has no link command. To test a local build, serve `a
 
 - New endpoints and major refactors must use the definitions as available in the generated clients in the SDK
 - Treat API requests and responses defined within the PDK as legacy and deprecated
+- A PDK action (`config/actions.php`, called through `PdkEndpoint` or `Actions::execute()`) reads its input from one place per kind of value. Keep it this way, so the PDK, js-pdk and every plugin send each value in the same place:
+  - `action` and every parameter that selects or configures what an action does, such as ids, flags and label options, are in the query string, also for a POST. Read them from `$request->query`. Read a value that can be an array with `$request->query->all()[$key]`, because `InputBag::get()` throws an exception for an array.
+  - Data that the action stores or forwards, such as settings, account data or a capabilities request, is the JSON request body. Read it with `$request->getContent()`.
+  - A PHP object that plugin code passes to `Actions::execute()`, such as a cart, is a request attribute. Read it from `$request->attributes`.
+  - Do not read `$request->request` and do not call `Request::get()`.
 
 ## Migrations
 

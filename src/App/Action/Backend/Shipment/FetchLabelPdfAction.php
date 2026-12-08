@@ -36,7 +36,7 @@ class FetchLabelPdfAction implements ActionInterface
      */
     public function handle(Request $request): Response
     {
-        $labelId = (string) $request->get('labelId', '');
+        $labelId = (string) $request->query->get('labelId', '');
 
         if (! preg_match('/^[A-Za-z0-9_-]+$/', $labelId)) {
             throw new InvalidArgumentException('Invalid label id');

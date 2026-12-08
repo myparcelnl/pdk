@@ -33,7 +33,7 @@ it('returns only the checkout context', function () {
     /** @var FetchCheckoutContextAction $action */
     $action = Pdk::get(FetchCheckoutContextAction::class);
 
-    $response = $action->handle(new Request(['cart' => 'my-cart-id']));
+    $response = $action->handle(new Request([], [], ['cart' => 'my-cart-id']));
 
     expect($response->getStatusCode())->toBe(Response::HTTP_OK);
 
@@ -50,7 +50,7 @@ it('does not leak the account api key, even when the caller requests another con
     $action = Pdk::get(FetchCheckoutContextAction::class);
 
     // an anonymous caller must always receive the hard-coded checkout context
-    $response = $action->handle(new Request(['cart' => 'my-cart-id', 'context' => Context::ID_DYNAMIC]));
+    $response = $action->handle(new Request(['context' => Context::ID_DYNAMIC], [], ['cart' => 'my-cart-id']));
 
     expect($response->getStatusCode())->toBe(Response::HTTP_OK)
         ->and($response->getContent())->not->toContain(TestBootstrapper::API_KEY_VALID)
@@ -70,7 +70,7 @@ it('sends physicalProperties only when the cart has a weight', function (int $we
     };
     $action = new FetchCheckoutContextAction($repository, Pdk::get(ContextServiceInterface::class));
 
-    $response = $action->handle(new Request(['cart' => $weight]));
+    $response = $action->handle(new Request([], [], ['cart' => $weight]));
     $config   = json_decode($response->getContent(), true)['data']['context'][0][Context::ID_CHECKOUT]['config'];
 
     expect(array_intersect_key($config, ['physicalProperties' => true]))->toBe($expected);

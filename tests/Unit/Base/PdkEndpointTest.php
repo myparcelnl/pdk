@@ -414,10 +414,10 @@ it('tags the notification with the order ids so the order list can show it', fun
     /** @var PdkEndpoint $endpoint */
     $endpoint = Pdk::get(PdkEndpoint::class);
 
-    $request = Request::create('/', 'POST', [
+    $request = Request::create('/?' . http_build_query([
         'action'   => PdkBackendActions::PRINT_ORDERS,
         'orderIds' => $requestValue,
-    ]);
+    ]), 'POST');
 
     $response     = $endpoint->call($request, PdkEndpoint::CONTEXT_BACKEND);
     $notification = Arr::get(json_decode($response->getContent(), true), 'notifications.0');

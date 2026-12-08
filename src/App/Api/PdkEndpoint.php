@@ -47,8 +47,8 @@ class PdkEndpoint implements PdkApiInterface
      */
     public function call($input, string $context): Response
     {
-        $action   = is_string($input) ? $input : $input->get('action') ?? 'unknown';
-        $orderIds = is_string($input) ? null : $input->get('orderIds');
+        $action   = is_string($input) ? $input : $input->query->get('action') ?? 'unknown';
+        $orderIds = is_string($input) ? null : $input->query->all()['orderIds'] ?? null;
 
         try {
             return $this->actions

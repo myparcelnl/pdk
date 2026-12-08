@@ -17,3 +17,10 @@ PDK 6 builds its container with php-di 7. PDK 5 used php-di 6.
 - The definition helpers that plugins use in `config/pdk.php`, such as `factory()`, `value()`, `get()`, `autowire()` and `create()`, work the same in php-di 7.
 - If your plugin or another package in it requires `php-di/php-di` 6, raise that requirement to `^7.1`. Composer cannot install both versions.
 - The PDK has no lazy definitions and no longer writes container proxies. If your plugin adds a lazy definition (`->lazy()`), it must require `friendsofphp/proxy-manager-lts` on PHP 8.3, because php-di 7 only suggests that package.
+
+### Request parameters of the PDK actions
+
+The PDK actions read their parameters from the query string (`$request->query`), and only the cart from the request attributes (`$request->attributes`). They no longer read the request body bag (`$request->request`) or other request attributes, because symfony/http-foundation 7.4 deprecates `Request::get()`.
+
+- If your plugin converts a platform request into the Symfony `Request` that it passes to `PdkEndpoint::call()`, put the URL query parameters in `query`. For example, build it with `get_query_params()` in WordPress, not with `get_params()` in a POST request.
+- If your plugin calls `Actions::execute()` with an object, such as the cart for `fetchCheckoutContext`, nothing changes: the PDK puts objects in the request attributes.
