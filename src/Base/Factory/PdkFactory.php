@@ -97,7 +97,7 @@ class PdkFactory implements PdkFactoryInterface
     }
 
     /**
-     * Caches the container definitions and proxies. This is only done in production mode.
+     * Caches the container definitions and compiles the container. This is only done in production mode.
      *
      * @param  \DI\ContainerBuilder $builder
      *
@@ -113,7 +113,6 @@ class PdkFactory implements PdkFactoryInterface
         }
 
         $builder->enableCompilation($cacheDir, $this->getCacheClassName());
-        $builder->writeProxiesToFile(true, $cacheDir);
     }
 
     /**
@@ -148,7 +147,6 @@ class PdkFactory implements PdkFactoryInterface
         $configPath = realpath(self::CONFIG_PATH) ?: self::CONFIG_PATH;
         $builder    = new ContainerBuilder();
 
-        $builder->useAutowiring(true);
         $builder->addDefinitions(
             sprintf('%s/pdk-default.php', $configPath),
             sprintf('%s/pdk-template.php', $configPath),
