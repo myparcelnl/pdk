@@ -91,7 +91,7 @@ jobs:
   release-beta:
     needs: release
     if: ${{ !cancelled() && github.event_name == 'schedule' }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     permissions:
       actions: write
     steps:
