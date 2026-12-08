@@ -24,3 +24,7 @@ The PDK actions read their parameters from the query string (`$request->query`),
 
 - If your plugin converts a platform request into the Symfony `Request` that it passes to `PdkEndpoint::call()`, put the URL query parameters in `query`. For example, build it with `get_query_params()` in WordPress, not with `get_params()` in a POST request.
 - If your plugin calls `Actions::execute()` with an object, such as the cart for `fetchCheckoutContext`, nothing changes: the PDK puts objects in the request attributes.
+
+### symfony/http-foundation
+
+PDK 6 requires `symfony/http-foundation` 5.4, 6.3, 6.4 or 7: the versions that Symfony still maintained when PHP 8.3 came out. Older versions are not supported.
