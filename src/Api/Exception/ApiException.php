@@ -35,7 +35,7 @@ class ApiException extends Exception
      * @param  int                                                  $code
      * @param  \Throwable|null                                      $previous
      */
-    public function __construct(ClientResponseInterface $response, int $code = 0, Throwable $previous = null)
+    public function __construct(ClientResponseInterface $response, int $code = 0, ?Throwable $previous = null)
     {
         $body = json_decode($response->getBody(), true);
 

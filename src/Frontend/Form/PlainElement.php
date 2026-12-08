@@ -38,7 +38,7 @@ class PlainElement implements ElementInterface
      * @param  null|array  $props
      * @param  null|string $content
      */
-    public function __construct(string $component, ?array $props = [], string $content = null)
+    public function __construct(string $component, ?array $props = [], ?string $content = null)
     {
         $this->props     = $props ?? [];
         $this->component = $component;

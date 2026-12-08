@@ -125,10 +125,10 @@ final class IdeHelperGenerator extends AbstractHelperGenerator
 
                     $modelProperties[] = trim("@property $fqClassNamesString $$propertyName");
                     $modelGetters[]    = "@method {$typeHint}all()";
-                    $modelGetters[]    = "@method {$typeHint}filter(callable \$callback = null)";
-                    $modelGetters[]    = "@method {$singleTypeHint}first(callable \$callback = null)";
+                    $modelGetters[]    = "@method {$typeHint}filter(?callable \$callback = null)";
+                    $modelGetters[]    = "@method {$singleTypeHint}first(?callable \$callback = null)";
                     $modelGetters[]    = "@method {$singleTypeHint}firstWhere(string \$key, mixed \$operator, mixed \$value = null)";
-                    $modelGetters[]    = '@method mixed map(callable $callback = null)';
+                    $modelGetters[]    = '@method mixed map(?callable $callback = null)';
                     $modelGetters[]    = "@method {$singleTypeHint}pop()";
 
                     $modelGetters[] = "@method {$singleTypeHint}shift()";

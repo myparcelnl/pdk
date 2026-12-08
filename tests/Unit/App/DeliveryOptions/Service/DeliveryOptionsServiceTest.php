@@ -78,9 +78,9 @@ beforeEach(function () {
 it(
     'creates carrier settings',
     function (
-        array          $cart,
-        CarrierFactory $carrierFactory = null,
-        callable       $carrierSettingsFactoryCb = null
+        array           $cart,
+        ?CarrierFactory $carrierFactory = null,
+        ?callable       $carrierSettingsFactoryCb = null
     ) {
         $resolvedCarrierFactory = $carrierFactory ?? factory(Carrier::class)->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL);
         $fakeCarrier            = $resolvedCarrierFactory->make();

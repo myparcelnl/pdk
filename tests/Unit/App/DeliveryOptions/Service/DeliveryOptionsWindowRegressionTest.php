@@ -38,14 +38,14 @@ beforeEach(function () {
     $this->dropOffService = new class extends DropOffService {
         public DateTimeImmutable $today;
 
-        public function getForDate(CarrierSettings $settings, DateTimeImmutable $date = null): ?DropOffDay
+        public function getForDate(CarrierSettings $settings, ?DateTimeImmutable $date = null): ?DropOffDay
         {
             return parent::getForDate($settings, $date ?? $this->today);
         }
 
         public function getPossibleDropOffDays(
             CarrierSettings $settings,
-            DateTimeImmutable $date = null
+            ?DateTimeImmutable $date = null
         ): DropOffDayCollection {
             return parent::getPossibleDropOffDays(
                 $settings,
