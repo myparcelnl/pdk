@@ -19,14 +19,8 @@ final class PdkOrderContext extends AbstractContext
      */
     private $orderRepository;
 
-    /**
-     * @param  null|string $name
-     * @param  array       $data
-     * @param  string      $dataName
-     */
-    public function __construct(?string $name = null, array $data = [], string $dataName = '')
+    public function __construct()
     {
-        parent::__construct($name, $data, $dataName);
         $this->orderRepository = Pdk::get(PdkOrderRepositoryInterface::class);
     }
 

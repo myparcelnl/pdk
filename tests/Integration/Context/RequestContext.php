@@ -17,15 +17,8 @@ final class RequestContext extends AbstractContext
 {
     use MakesPdkHttpRequests;
 
-    /**
-     * @param  null|string $name
-     * @param  array       $data
-     * @param  string      $dataName
-     */
-    public function __construct(?string $name = null, array $data = [], string $dataName = '')
+    public function __construct()
     {
-        parent::__construct($name, $data, $dataName);
-
         $this->onAfterScenario(function () {
             $this->response = null;
         });

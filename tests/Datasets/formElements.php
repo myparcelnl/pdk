@@ -38,8 +38,8 @@ dataset('interactive elements', [
 ]);
 
 dataset('interactive elements with options', [
-    'checkbox group input' => [CheckboxGroupInput::class, Components::INPUT_CHECKBOX_GROUP],
-    'multi select input'   => [MultiSelectInput::class, Components::INPUT_MULTI_SELECT],
-    'radio group input'    => [RadioGroupInput::class, Components::INPUT_RADIO_GROUP],
-    'select input'         => [SelectInput::class, Components::INPUT_SELECT],
+    'checkbox group input' => ['class' => CheckboxGroupInput::class, 'component' => Components::INPUT_CHECKBOX_GROUP],
+    'multi select input'   => ['class' => MultiSelectInput::class, 'component' => Components::INPUT_MULTI_SELECT],
+    'radio group input'    => ['class' => RadioGroupInput::class, 'component' => Components::INPUT_RADIO_GROUP],
+    'select input'         => ['class' => SelectInput::class, 'component' => Components::INPUT_SELECT],
 ]);

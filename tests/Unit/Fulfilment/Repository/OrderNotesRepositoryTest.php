@@ -11,7 +11,6 @@ use MyParcelNL\Pdk\Tests\Api\Response\ExamplePostOrderNotesResponse;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use function Spatie\Snapshots\assertMatchesJsonSnapshot;
 
 usesShared(new UsesMockPdkInstance());
 
@@ -23,7 +22,7 @@ it('creates a valid order note collection from api data', function (?string $ful
 
     $savedOrderNotes = $repository->postOrderNotes($fulfilmentId, new OrderNoteCollection($input));
 
-    assertMatchesJsonSnapshot(json_encode($savedOrderNotes->toArrayWithoutNull()));
+    expect($savedOrderNotes->toArrayWithoutNull())->toMatchSnapshot();
 })->with([
     'no notes' => [
         'fulfilmentId' => '1337',

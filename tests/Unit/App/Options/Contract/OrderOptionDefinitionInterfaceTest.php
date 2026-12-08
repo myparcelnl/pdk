@@ -23,7 +23,6 @@ use MyParcelNL\Pdk\Tests\Uses\UsesEachMockPdkInstance;
 
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use function Spatie\Snapshots\assertMatchesJsonSnapshot;
 
 usesShared(new UsesEachMockPdkInstance());
 
@@ -52,7 +51,7 @@ it('snapshots all definitions', function () use ($definitions) {
         ];
     }, $definitions);
 
-    assertMatchesJsonSnapshot(json_encode((new Collection($items))->toArrayWithoutNull()));
+    expect((new Collection($items))->toArrayWithoutNull())->toMatchSnapshot();
 });
 
 it('is supported by a POSTNL carrier with all capabilities', function () use ($definitions) {

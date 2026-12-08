@@ -16,7 +16,6 @@ use MyParcelNL\Pdk\Shipment\Model\Shipment;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use function Spatie\Snapshots\assertMatchesJsonSnapshot;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 
 usesShared(new UsesMockPdkInstance(), new UsesAccountMock());
@@ -28,7 +27,7 @@ it('instantiates shipments', function (array $input) {
         ->toBeInstanceOf(ShipmentCollection::class)
         ->and(
             $order->shipments->every(function ($item) {
-                return is_a($item, Shipment::class);
+                return $item instanceof Shipment;
             })
         );
 })->with([
@@ -141,18 +140,18 @@ it('calculates order weight', function (PdkOrderLineCollectionFactory $collectio
     expect($order->physicalProperties->totalWeight)->toEqual($result);
 })->with([
     'one line' => [
-        'lines'  => function () {
+        'collectionFactory' => function () {
             return factory(PdkOrderLineCollection::class)->push(
                 factory(PdkOrderLine::class)
                     ->withQuantity(3)
                     ->withProduct(factory(PdkProduct::class)->withWeight(120))
             );
         },
-        'result' => 120 * 3,
+        'result'            => 120 * 3,
     ],
 
     'multiple lines' => [
-        'lines'  => function () {
+        'collectionFactory' => function () {
             return factory(PdkOrderLineCollection::class)
                 ->push(
                     factory(PdkOrderLine::class)
@@ -165,7 +164,7 @@ it('calculates order weight', function (PdkOrderLineCollectionFactory $collectio
                         ->withProduct(factory(PdkProduct::class)->withWeight(150))
                 );
         },
-        'result' => 150 * 4 + 3000,
+        'result'            => 150 * 4 + 3000,
     ],
 ]);
 
@@ -180,13 +179,13 @@ it('creates pdk order from fulfilment order', function (array $orders) {
             ->all()
     );
 
-    assertMatchesJsonSnapshot(json_encode($pdkOrders->toArrayWithoutNull()));
+    expect($pdkOrders->toArrayWithoutNull())->toMatchSnapshot();
 })->with('fulfilmentOrders');
 
 it('creates a storable array', function (PdkOrderCollectionFactory $orderFactory) {
     $collection = $orderFactory->make();
 
-    assertMatchesJsonSnapshot(json_encode($collection->toStorableArray()));
+    expect($collection->toStorableArray())->toMatchSnapshot();
 })->with('pdk orders domestic');
 
 it('can check whether an order is deliverable', function (array $lines, bool $result) {

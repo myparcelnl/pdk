@@ -7,7 +7,7 @@ namespace MyParcelNL\Pdk\Tests;
 
 use MyParcelNL\Pdk\Tests\Uses\BaseMock;
 use MyParcelNL\Sdk\Support\Str;
-use Pest\PendingObjects\UsesCall;
+use Pest\PendingCalls\UsesCall;
 use Pest\Support\Backtrace;
 
 /**

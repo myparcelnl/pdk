@@ -16,7 +16,7 @@ types/     export-ignore
 tests/Datasets/       export-ignore
 tests/Mocks/          export-ignore
 tests/Unit/           export-ignore
-tests/__snapshots__/  export-ignore
+tests/.pest/          export-ignore
 
 # Anything related to development tools
 phpmd*    export-ignore

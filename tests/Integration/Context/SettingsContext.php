@@ -22,15 +22,8 @@ final class SettingsContext extends AbstractContext
      */
     protected $settingsRepository;
 
-    /**
-     * @param  null|string $name
-     * @param  array       $data
-     * @param  string      $dataName
-     */
-    public function __construct(?string $name = null, array $data = [], string $dataName = '')
+    public function __construct()
     {
-        parent::__construct($name, $data, $dataName);
-
         $this->settingsRepository = Pdk::get(PdkSettingsRepositoryInterface::class);
 
         $this->onAfterScenario(function () {

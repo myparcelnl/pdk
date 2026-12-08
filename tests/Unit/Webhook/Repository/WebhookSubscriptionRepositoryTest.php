@@ -113,7 +113,6 @@ it('returns true and logs warning if unsubscribe fails with deleteResourceOwnedB
     };
     $reflection = new ReflectionClass($repository);
     $property   = $reflection->getProperty('api');
-    $property->setAccessible(true);
     $property->setValue($repository, $apiMock);
 
     expect($repository->unsubscribe(123))->toBeTrue();
@@ -143,7 +142,6 @@ it('throws other exceptions from unsubscribe', function () {
     };
     $reflection = new ReflectionClass($repository);
     $property   = $reflection->getProperty('api');
-    $property->setAccessible(true);
     $property->setValue($repository, $apiMock);
 
     expect(fn() => $repository->unsubscribe(456))->toThrow(Exception::class, 'Something');

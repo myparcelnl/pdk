@@ -28,3 +28,12 @@ The PDK actions read their parameters from the query string (`$request->query`),
 ### symfony/http-foundation
 
 PDK 6 requires `symfony/http-foundation` 5.4, 6.3, 6.4 or 7: the versions that Symfony still maintained when PHP 8.3 came out. Older versions are not supported.
+
+### Test utilities
+
+The test utilities that the PDK ships in `tests/`, such as `TestCase`, `usesShared()` and the PHPUnit hooks, now work with Pest 4 and 5 (PHPUnit 12 and 13). PDK 5 used Pest 1.
+
+- Require `pestphp/pest` `^4.0 || ^5.0` in your plugin. Pest 4 is the version that runs on PHP 8.3.
+- Register `MyParcelNL\Pdk\Tests\Hook\ClearContainerCacheHook` in your `phpunit.xml` as `<extensions><bootstrap class="…"/></extensions>`, not as `<extension class="…"/>`.
+- The PDK `TestCase` no longer has `assertMatchesJsonSnapshot()`. Use `expect($value)->toMatchSnapshot()`, which writes the snapshots to `tests/.pest/snapshots`.
+- A dataset row with string keys passes each value to the test parameter with the same name. Rename the keys to the parameter names, or remove the keys.

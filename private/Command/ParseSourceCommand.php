@@ -6,15 +6,15 @@ namespace MyParcelNL\Pdk\Console\Command;
 
 use MyParcelNL\Pdk\Console\Concern\ParsesSource;
 use MyParcelNL\Pdk\Console\Types\Shared\Concern\UsesCache;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
+#[AsCommand(name: 'parse')]
 final class ParseSourceCommand extends AbstractCommand
 {
     use ParsesSource;
     use UsesCache;
-
-    protected static $defaultName = 'parse';
 
     protected function configure(): void
     {

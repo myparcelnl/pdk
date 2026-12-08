@@ -12,7 +12,6 @@ use MyParcelNL\Pdk\Shipment\Model\Shipment as PdkShipment;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use function Spatie\Snapshots\assertMatchesJsonSnapshot;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 
@@ -22,7 +21,7 @@ it('creates fulfilment shipment from pdk shipment', function (array $input) {
     $shipment    = Shipment::fromPdkShipment($pdkShipment);
 
     expect($shipment)->toBeInstanceOf(Shipment::class);
-    assertMatchesJsonSnapshot(json_encode($shipment->toArrayWithoutNull()));
+    expect($shipment->toArrayWithoutNull())->toMatchSnapshot();
 })->with([
     'empty shipment'            => [[]],
     'shipment with all options' => [
@@ -73,7 +72,7 @@ it('creates fulfilment shipment from pdk shipment', function (array $input) {
 it('returns empty fulfilment shipment when no pdk shipment is passed', function () {
     $shipment = Shipment::fromPdkShipment(null);
     expect($shipment)->toBeInstanceOf(Shipment::class);
-    assertMatchesJsonSnapshot(json_encode($shipment->toArrayWithoutNull()));
+    expect($shipment->toArrayWithoutNull())->toMatchSnapshot();
 });
 
 // Site 4: when carrier is not pre-set and shop has a default, the raw V2 string is stored on the attribute.
