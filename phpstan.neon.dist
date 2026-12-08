@@ -3,6 +3,7 @@ includes:
 
 parameters:
   level: 5
+  phpVersion: 80300
   tmpDir: .cache/phpstan
   parallel:
     maximumNumberOfProcesses: 4
