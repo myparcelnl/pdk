@@ -29,8 +29,7 @@ The delivery options widget has no link command. To test a local build, serve `a
 
 ## PHP constraints
 
-- Retain PHP 7.4 compatibility
-- Include suggestions for PHP 8.0+ enhancements with a "@TODO:" prefix marker in docblocks or inline comments for future reference
+- Support every PHP version that `require.php` in `composer.json` allows
 - Use strict types
 
 ## Testing
