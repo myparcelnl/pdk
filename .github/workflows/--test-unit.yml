@@ -7,15 +7,16 @@ on:
         description: 'PHP version'
         required: false
         type: string
-        default: '7.4'
+        default: '8.3'
 
 jobs:
   test-unit:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
       - name: 'Handle coverage cache'
+        if: inputs.php-version == vars.PHP_VERSION
         uses: actions/cache@v6
         id: coverage-cache
         with:
@@ -33,8 +34,19 @@ jobs:
         shell: bash
         env:
           PHP_VERSION: ${{ inputs.php-version }}
+          # Coverage only on the default PHP version. One report is enough, and a new PHP version can have no pcov yet.
+          COVERAGE: ${{ inputs.php-version == vars.PHP_VERSION }}
         #language=bash
         run: |
+          if [ "${COVERAGE}" != 'true' ]; then
+            docker compose run php \
+              php -dmemory_limit=512M -dauto_prepend_file=tests/bootstrap.php \
+              vendor/bin/pest \
+                --colors=always \
+                --no-interaction
+            exit 0
+          fi
+
           docker compose run php \
             php -dmemory_limit=512M -dpcov.enabled=1 -dauto_prepend_file=tests/bootstrap.php \
             vendor/bin/pest \
@@ -46,6 +58,7 @@ jobs:
           sed -i 's/\/app\///g' clover.xml
 
       - uses: codecov/codecov-action@v7
+        if: inputs.php-version == vars.PHP_VERSION
         continue-on-error: true
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
