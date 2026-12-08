@@ -70,11 +70,16 @@ class ZipService implements ZipServiceInterface
         $this->validateHasFile();
 
         try {
-            $this->currentFile->close();
-            $this->currentFile = null;
+            $success = @$this->currentFile->close();
         } catch (Throwable $e) {
             throw new ZipException('Failed to close zip file', 0, $e);
         }
+
+        if (! $success) {
+            throw new ZipException('Failed to close zip file');
+        }
+
+        $this->currentFile = null;
     }
 
     /**
