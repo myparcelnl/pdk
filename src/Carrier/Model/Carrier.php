@@ -8,6 +8,7 @@ use MyParcelNL\Pdk\App\Options\Contract\OrderOptionDefinitionInterface;
 use MyParcelNL\Pdk\Base\Model\SdkBackedModel;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseContractDefinitionsV2;
+use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ModelInterface;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsInsuranceOptionV2;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsOptionV2;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedOptionsBaseOptionV2;
@@ -141,11 +142,14 @@ class Carrier extends SdkBackedModel
      * Utility helper to directly get the option definition for a shipment option by its capabilities key.
      * Avoids having to chain through multiple levels of getters and null checks to get to the same data, as this is a common action when working with carriers and their options.
      *
+     * The native type is the SDK ModelInterface, so an option class that a newer SDK adds does not throw a TypeError.
+     *
      * @param  string $capabilitiesKey camelCase key, e.g. 'requiresSignature'
+     *
+     * @return null|RefCapabilitiesContractDefinitionsResponseOptionsOptionV2|RefCapabilitiesContractDefinitionsResponseOptionsInsuranceOptionV2|RefCapabilitiesSharedOptionsBaseOptionV2
      */
-    public function getOptionMetadata(
-        string $capabilitiesKey
-    ): RefCapabilitiesContractDefinitionsResponseOptionsOptionV2|RefCapabilitiesContractDefinitionsResponseOptionsInsuranceOptionV2|RefCapabilitiesSharedOptionsBaseOptionV2|null {
+    public function getOptionMetadata(string $capabilitiesKey): ?ModelInterface
+    {
         if (! $this->options) {
             return null;
         }
