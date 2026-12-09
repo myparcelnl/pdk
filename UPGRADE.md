@@ -11,6 +11,16 @@ PDK 6 requires PHP 8.3 or higher. PDK 5 supports PHP 7.4 to 8.5.
 - If your plugin sets `minimumPhpVersion` in its own config, remove it. A plugin value overrides the PDK value, so `isPhpVersionSupported` would then accept a PHP version that PDK 6 does not support.
 - The traits `OffsetGetByPhpVersion`, `OffsetGetPhp7` and `OffsetGetPhp8` in `MyParcelNL\Pdk\Base\Concern` are removed. `Model` now declares `offsetGet()` itself. If your plugin uses one of these traits, extend `Model` or declare `offsetGet()` in your own class.
 
+### EndpointRegistry is an enum
+
+`MyParcelNL\Pdk\App\Endpoint\EndpointRegistry` is a backed enum. `EndpointRegistry::DELIVERY_OPTIONS` is now a case, not a class name. Read the handler class from its `value`:
+
+```php
+$handler = Pdk::get(EndpointRegistry::DELIVERY_OPTIONS->value);
+```
+
+`EndpointRegistry::all()` still returns the handler classes.
+
 ### php-di 7
 
 PDK 6 builds its container with php-di 7. PDK 5 used php-di 6.
