@@ -31,7 +31,7 @@ class FetchContextAction implements ActionInterface
     {
         $context = $this->contextService->createContexts(
             $this->getContexts($request),
-            ['cart' => $request->get('cart')]
+            ['cart' => $request->attributes->get('cart')]
         );
 
         return new JsonResponse(['context' => [$context->toArrayWithoutNull()]]);
@@ -45,7 +45,7 @@ class FetchContextAction implements ActionInterface
     private function getContexts(Request $request): array
     {
         $contexts        = [];
-        $requestContexts = $request->get('context');
+        $requestContexts = $request->query->get('context');
 
         if ($requestContexts) {
             $contexts += explode(',', $requestContexts);

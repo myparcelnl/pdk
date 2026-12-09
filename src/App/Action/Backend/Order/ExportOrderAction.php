@@ -79,7 +79,7 @@ class ExportOrderAction extends AbstractOrderAction
         }
 
         $exportedOrders = $this->export($validOrders, $request);
-        $isAutomatic    = self::TYPE_AUTOMATIC === $request->get('actionType');
+        $isAutomatic    = self::TYPE_AUTOMATIC === $request->query->get('actionType');
 
         $exportedOrders->each(function (PdkOrder $order) use ($isAutomatic) {
             if (true === $order->autoExported) {
@@ -223,7 +223,7 @@ class ExportOrderAction extends AbstractOrderAction
     {
         /** @var \MyParcelNL\Pdk\App\Order\Contract\PdkOrderOptionsServiceInterface $orderService */
         $orderService = Pdk::get(PdkOrderOptionsServiceInterface::class);
-        $isAutomatic  = self::TYPE_AUTOMATIC === $request->get('actionType');
+        $isAutomatic  = self::TYPE_AUTOMATIC === $request->query->get('actionType');
 
         return $orders
             ->filter(function (PdkOrder $order) use ($isAutomatic) {

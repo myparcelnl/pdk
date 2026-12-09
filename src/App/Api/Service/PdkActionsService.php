@@ -76,7 +76,7 @@ class PdkActionsService implements PdkActionsServiceInterface
     protected function createRequest($input, array $parameters = []): Request
     {
         if ($input instanceof Request) {
-            if (empty($input->get('action'))) {
+            if (empty($input->query->get('action'))) {
                 throw new InvalidArgumentException('Required parameter "action" is missing.');
             }
 
@@ -110,7 +110,7 @@ class PdkActionsService implements PdkActionsServiceInterface
      */
     private function resolveAction(Request $request): string
     {
-        $action = $request->get('action');
+        $action = $request->query->get('action');
 
         if (! $this->context || ! in_array($this->context, PdkEndpoint::CONTEXTS, true)) {
             throw new PdkEndpointException('Context is invalid.', Response::HTTP_UNPROCESSABLE_ENTITY);

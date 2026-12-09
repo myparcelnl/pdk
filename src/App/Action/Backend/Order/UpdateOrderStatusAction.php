@@ -39,7 +39,7 @@ class UpdateOrderStatusAction extends AbstractOrderAction
      */
     public function handle(Request $request): Response
     {
-        $settingName = $request->get('setting');
+        $settingName = $request->query->get('setting');
 
         if (! $settingName) {
             return $this->getResponse();
