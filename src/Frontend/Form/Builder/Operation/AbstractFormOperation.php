@@ -30,7 +30,7 @@ abstract class AbstractFormOperation extends AbstractFormBuilderCore implements 
     abstract protected function getOperationKey(): string;
 
     /**
-     * @return null[]|string[]
+     * @return array<string, mixed>
      */
     public function createArray(): array
     {

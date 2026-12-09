@@ -4,6 +4,14 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Tests\Integration\Context;
 
+use Behat\Hook\AfterFeature;
+use Behat\Hook\AfterScenario;
+use Behat\Hook\AfterStep;
+use Behat\Hook\AfterSuite;
+use Behat\Hook\BeforeFeature;
+use Behat\Hook\BeforeScenario;
+use Behat\Hook\BeforeStep;
+use Behat\Hook\BeforeSuite;
 use Behat\Behat\Hook\Scope\AfterFeatureScope;
 use Behat\Behat\Hook\Scope\AfterScenarioScope;
 use Behat\Behat\Hook\Scope\AfterStepScope;
@@ -45,48 +53,44 @@ abstract class AbstractContext extends Assert implements ContextInterface
     private static $hooks = [];
 
     /**
-     * @AfterFeature
-     *
      * @param  \Behat\Behat\Hook\Scope\AfterFeatureScope $scope
      *
      * @return void
      */
+    #[AfterFeature]
     final public static function afterFeature(AfterFeatureScope $scope): void
     {
         self::executeHooks(self::AFTER_FEATURE, $scope);
     }
 
     /**
-     * @AfterSuite
-     *
      * @param  \Behat\Testwork\Hook\Scope\AfterSuiteScope $scope
      *
      * @return void
      */
+    #[AfterSuite]
     final public static function afterSuite(AfterSuiteScope $scope): void
     {
         self::executeHooks(self::AFTER_SUITE, $scope);
     }
 
     /**
-     * @BeforeFeature
-     *
      * @param  \Behat\Behat\Hook\Scope\BeforeFeatureScope $scope
      *
      * @return void
      */
+    #[BeforeFeature]
     final public static function beforeFeature(BeforeFeatureScope $scope): void
     {
         self::executeHooks(self::BEFORE_FEATURE, $scope);
     }
 
     /**
-     * @BeforeSuite
-     *
      * @param  \Behat\Testwork\Hook\Scope\BeforeSuiteScope $scope
      *
      * @return void
      */
+    #[BeforeSuite]
     final public static function beforeSuite(BeforeSuiteScope $scope): void
     {
         self::executeHooks(self::BEFORE_SUITE, $scope);
@@ -130,48 +134,44 @@ abstract class AbstractContext extends Assert implements ContextInterface
     }
 
     /**
-     * @AfterScenario
-     *
      * @param  \Behat\Behat\Hook\Scope\AfterScenarioScope $scope
      *
      * @return void
      */
+    #[AfterScenario]
     final public function afterScenario(AfterScenarioScope $scope): void
     {
         self::executeHooks(self::AFTER_SCENARIO, $scope);
     }
 
     /**
-     * @AfterStep
-     *
      * @param  \Behat\Behat\Hook\Scope\AfterStepScope $scope
      *
      * @return void
      */
+    #[AfterStep]
     final public function afterStep(AfterStepScope $scope): void
     {
         self::executeHooks(self::AFTER_STEP, $scope);
     }
 
     /**
-     * @BeforeScenario
-     *
      * @param  \Behat\Behat\Hook\Scope\BeforeScenarioScope $scope
      *
      * @return void
      */
+    #[BeforeScenario]
     final public function beforeScenario(BeforeScenarioScope $scope): void
     {
         self::executeHooks(self::BEFORE_SCENARIO, $scope);
     }
 
     /**
-     * @BeforeStep
-     *
      * @param  \Behat\Behat\Hook\Scope\BeforeStepScope $scope
      *
      * @return void
      */
+    #[BeforeStep]
     final public function beforeStep(BeforeStepScope $scope): void
     {
         self::executeHooks(self::BEFORE_STEP, $scope);

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Tests\Integration\Context;
 
+use Behat\Step\Given;
+use Behat\Step\Then;
 use Behat\Gherkin\Node\TableNode;
 use Exception;
 use MyParcelNL\Pdk\App\Order\Contract\PdkOrderRepositoryInterface;
@@ -25,14 +27,13 @@ final class PdkOrderContext extends AbstractContext
     }
 
     /**
-     * @Given an order with id :id exists
-     * @Given an order with id :id exists with data:
-     *
      * @param  string                             $id
      * @param  null|\Behat\Gherkin\Node\TableNode $data
      *
      * @return void
      */
+    #[Given('an order with id :id exists')]
+    #[Given('an order with id :id exists with data:')]
     public function anOrderWithIdExists(string $id, ?TableNode $data = null): void
     {
         factory(PdkOrder::class)
@@ -41,10 +42,8 @@ final class PdkOrderContext extends AbstractContext
             ->store();
     }
 
-    /**
-     * @Then I expect order :orderId to have :amount shipment
-     * @Then I expect order :orderId to have :amount shipments
-     */
+    #[Then('I expect order :orderId to have :amount shipment')]
+    #[Then('I expect order :orderId to have :amount shipments')]
     public function iExpectOrderToHaveShipments(string $orderId, int $amount): void
     {
         $order        = $this->retrieveOrder($orderId);
@@ -55,9 +54,7 @@ final class PdkOrderContext extends AbstractContext
         }
     }
 
-    /**
-     * @Given I expect order :id to have the following delivery options:
-     */
+    #[Given('I expect order :id to have the following delivery options:')]
     public function iExpectOrderToHaveTheFollowingDeliveryOptions(string $orderId, TableNode $table): void
     {
         $order           = $this->retrieveOrder($orderId);
@@ -74,9 +71,7 @@ final class PdkOrderContext extends AbstractContext
         }
     }
 
-    /**
-     * @Given I expect order :id not to be exported to MyParcel
-     */
+    #[Given('I expect order :id not to be exported to MyParcel')]
     public function iExpectTheOrderNotToBeExportedToMyParcel(string $orderId): void
     {
         $order = $this->retrieveOrder($orderId);
@@ -86,9 +81,7 @@ final class PdkOrderContext extends AbstractContext
         }
     }
 
-    /**
-     * @Given I expect order :id to be exported to MyParcel
-     */
+    #[Given('I expect order :id to be exported to MyParcel')]
     public function iExpectTheOrderToBeExportedToMyParcel(string $orderId): void
     {
         $order = $this->retrieveOrder($orderId);
@@ -99,11 +92,6 @@ final class PdkOrderContext extends AbstractContext
     }
 
     /**
-     * @Given order :id has :n shipment
-     * @Given order :id has :n shipment with:
-     * @Given order :id has :n shipments
-     * @Given order :id has :n shipments with:
-     *
      * @param  string                             $id
      * @param  int                                $n
      * @param  null|\Behat\Gherkin\Node\TableNode $data
@@ -111,6 +99,10 @@ final class PdkOrderContext extends AbstractContext
      * @return void
      * @throws \Exception
      */
+    #[Given('order :id has :n shipment')]
+    #[Given('order :id has :n shipment with:')]
+    #[Given('order :id has :n shipments')]
+    #[Given('order :id has :n shipments with:')]
     public function orderHasShipment(string $id, int $n = 1, ?TableNode $data = null): void
     {
         $order = $this->retrieveOrder($id);

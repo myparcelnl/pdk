@@ -120,7 +120,6 @@ class Pdk implements PdkInterface
     public function getAppInfo(): AppInfo
     {
         try {
-            /** @var \MyParcelNL\Pdk\Base\Model\AppInfo $appInfo */
             $appInfo = $this->get('appInfo');
         } catch (Throwable $e) {
             throw new PdkConfigException('The appInfo property is missing.');

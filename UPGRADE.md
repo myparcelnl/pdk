@@ -9,6 +9,7 @@ PDK 6 requires PHP 8.3 or higher. PDK 5 supports PHP 7.4 to 8.5.
 - Raise the minimum PHP version of your plugin to 8.3 in the `require.php` of its `composer.json`.
 - If your plugin sets `config.platform.php` in its `composer.json`, raise it to 8.3 or higher. Composer does not install PDK 6 when this value is lower.
 - If your plugin sets `minimumPhpVersion` in its own config, remove it. A plugin value overrides the PDK value, so `isPhpVersionSupported` would then accept a PHP version that PDK 6 does not support.
+- The traits `OffsetGetByPhpVersion`, `OffsetGetPhp7` and `OffsetGetPhp8` in `MyParcelNL\Pdk\Base\Concern` are removed. `Model` now declares `offsetGet()` itself. If your plugin uses one of these traits, extend `Model` or declare `offsetGet()` in your own class.
 
 ### php-di 7
 
