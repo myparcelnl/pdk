@@ -25,16 +25,10 @@ final class PdkContext extends AbstractContext
     private const EXAMPLES_DIR = __DIR__ . '/../Examples';
 
     /**
-     * @param  null|string $name
-     * @param  array       $data
-     * @param  string      $dataName
-     *
      * @throws \Exception
      */
-    public function __construct(?string $name = null, array $data = [], string $dataName = '')
+    public function __construct()
     {
-        parent::__construct($name, $data, $dataName);
-
         putenv('PDK_DISABLE_CACHE=true');
 
         MockPdkFactory::create([

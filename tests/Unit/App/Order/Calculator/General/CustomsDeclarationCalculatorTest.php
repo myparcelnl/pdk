@@ -47,10 +47,10 @@ it('calculates customs declaration', function (PdkOrderFactory $factory, ?array 
     $reset();
 })->with([
     'simple ROW order' => [
-        'order'  => function () {
+        'factory'     => function () {
             return factory(PdkOrder::class)->toTheUnitedStates();
         },
-        'result' => [
+        'expectation' => [
             'contents' => 4,
             'invoice'  => 'PDK-1',
             'items'    => [
@@ -71,7 +71,7 @@ it('calculates customs declaration', function (PdkOrderFactory $factory, ?array 
     ],
 
     'complex ROW order' => [
-        'order'  => function () {
+        'factory'     => function () {
             $product = factory(PdkProduct::class)
                 ->withName('Scooter')
                 ->withPrice(1249)
@@ -115,7 +115,7 @@ it('calculates customs declaration', function (PdkOrderFactory $factory, ?array 
                         ->withQuantity(1),
                 ]);
         },
-        'result' => [
+        'expectation' => [
             'contents' => CustomsSettings::PACKAGE_CONTENTS_GIFTS,
             'invoice'  => 'PDK-1',
             'weight'   => 1150,

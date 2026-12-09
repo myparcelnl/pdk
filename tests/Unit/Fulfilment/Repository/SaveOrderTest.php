@@ -23,7 +23,6 @@ use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use function Spatie\Snapshots\assertMatchesJsonSnapshot;
 
 usesShared(new UsesMockPdkInstance(), new UsesAccountMock());
 
@@ -53,7 +52,7 @@ it('creates a valid order collection from api data', function (array $input) {
     expect($savedOrders)
         ->toBeInstanceOf(OrderCollection::class);
 
-    assertMatchesJsonSnapshot(json_encode($savedOrders->toArrayWithoutNull()));
+    expect($savedOrders->toArrayWithoutNull())->toMatchSnapshot();
 })->with([
     'order containing many attributes' => [
         'input' => [

@@ -9,7 +9,6 @@ namespace MyParcelNL\Pdk\Fulfilment\Model;
 use MyParcelNL\Pdk\App\Order\Model\PdkOrder;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use function Spatie\Snapshots\assertMatchesJsonSnapshot;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 
 usesShared(new UsesMockPdkInstance(), new UsesAccountMock());
@@ -19,7 +18,7 @@ it('creates fulfilment order from pdk order', function (array $input) {
 
     $fulfilmentOrder = Order::fromPdkOrder($pdkOrder);
     expect($fulfilmentOrder)->toBeInstanceOf(Order::class);
-    assertMatchesJsonSnapshot(json_encode($fulfilmentOrder->toArrayWithoutNull()));
+    expect($fulfilmentOrder->toArrayWithoutNull())->toMatchSnapshot();
 })->with([
     'empty order'             => [[]],
     'order without shipments' => [
@@ -127,5 +126,5 @@ it('creates fulfilment order from pdk order', function (array $input) {
 it('returns empty fulfilment order when no pdk order is passed', function () {
     $fulfilmentOrder = Order::fromPdkOrder(null);
     expect($fulfilmentOrder)->toBeInstanceOf(Order::class);
-    assertMatchesJsonSnapshot(json_encode($fulfilmentOrder->toArrayWithoutNull()));
+    expect($fulfilmentOrder->toArrayWithoutNull())->toMatchSnapshot();
 });

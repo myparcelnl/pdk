@@ -133,16 +133,16 @@ it('calculates mailbox percentage', function (array $lines, float $expected) {
     expect($percentage)->toBe($expected);
 })->with([
     'fits in mailbox'                  => [
-        'lines'      => LINES_FITS_IN_MAILBOX,
-        'percentage' => 40.0,
+        'lines'    => LINES_FITS_IN_MAILBOX,
+        'expected' => 40.0,
     ],
     'one item does not fit in mailbox' => [
-        'lines'      => LINES_DONT_FIT_MAILBOX,
-        'percentage' => INF,
+        'lines'    => LINES_DONT_FIT_MAILBOX,
+        'expected' => INF,
     ],
     'items exceeding mailbox size'     => [
-        'lines'      => LINES_EXCEEDING_MAILBOX_SIZE,
-        'percentage' => 125.0,
+        'lines'    => LINES_EXCEEDING_MAILBOX_SIZE,
+        'expected' => 125.0,
     ],
 ]);
 
@@ -152,7 +152,7 @@ it('calculates shipping method in cart', function (array $lines, array $result) 
     expect($cart->shippingMethod->toArray(Arrayable::SKIP_NULL))->toMatchArray($result);
 })->with([
     'no product settings' => [
-        'cart'   => [
+        'lines'  => [
             [
                 'quantity' => 2,
                 'product'  => [
@@ -209,7 +209,7 @@ it('calculates shipping method in cart', function (array $lines, array $result) 
     ],
 
     'no deliverable products' => [
-        'cart'   => [
+        'lines'  => [
             'carrier' => ['name' => 'postnl'],
             'lines'   => [
                 [

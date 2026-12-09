@@ -78,25 +78,25 @@ it('executes "update account" action', function (string $hook, string $expectedC
     ]);
 })->with([
     'shop updated' => [
-        'hook'  => WebhookSubscription::SHOP_UPDATED,
-        'class' => ShopUpdatedWebhook::class,
-        'body'  => [
+        'hook'          => WebhookSubscription::SHOP_UPDATED,
+        'expectedClass' => ShopUpdatedWebhook::class,
+        'hookBody'      => [
             'id' => 1,
         ],
     ],
 
     'shop carrier configuration updated' => [
-        'hook'  => WebhookSubscription::SHOP_CARRIER_CONFIGURATION_UPDATED,
-        'class' => ShopCarrierConfigurationUpdatedWebhook::class,
-        'body'  => [
+        'hook'          => WebhookSubscription::SHOP_CARRIER_CONFIGURATION_UPDATED,
+        'expectedClass' => ShopCarrierConfigurationUpdatedWebhook::class,
+        'hookBody'      => [
             'id' => 1,
         ],
     ],
 
     'shop carrier accessibility updated' => [
-        'hook'  => WebhookSubscription::SHOP_CARRIER_ACCESSIBILITY_UPDATED,
-        'class' => ShopCarrierAccessibilityUpdatedWebhook::class,
-        'body'  => [
+        'hook'          => WebhookSubscription::SHOP_CARRIER_ACCESSIBILITY_UPDATED,
+        'expectedClass' => ShopCarrierAccessibilityUpdatedWebhook::class,
+        'hookBody'      => [
             'id' => 1,
         ],
     ],
@@ -153,9 +153,9 @@ it('executes update subscription features action', function (string $hook, strin
         ->toBeTrue();
 })->with([
     'shop subscription features updated' => [
-        'hook'  => WebhookSubscription::SUBSCRIPTION_CREATED_OR_UPDATED,
-        'class' => SubscriptionCreatedOrUpdatedWebhook::class,
-        'body'  => [
+        'hook'          => WebhookSubscription::SUBSCRIPTION_CREATED_OR_UPDATED,
+        'expectedClass' => SubscriptionCreatedOrUpdatedWebhook::class,
+        'hookBody'      => [
             'id' => 1,
         ],
     ],

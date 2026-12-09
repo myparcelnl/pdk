@@ -19,13 +19,13 @@ use MyParcelNL\Pdk\Base\Support\Collection;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Proposition\Service\PropositionService;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
-use MyParcelNL\Pdk\Tests\Bootstrap\TestCase;
 use MyParcelNL\Pdk\Tests\Integration\Context\Concern\ResolvesModels;
 use MyParcelNL\Pdk\Tests\Integration\Context\Concern\ValidatesValues;
 use MyParcelNL\Pdk\Tests\Integration\Context\Contract\ContextInterface;
+use PHPUnit\Framework\Assert;
 use Psr\Log\LoggerInterface;
 
-abstract class AbstractContext extends TestCase implements ContextInterface
+abstract class AbstractContext extends Assert implements ContextInterface
 {
     use ValidatesValues;
     use ResolvesModels;
@@ -43,16 +43,6 @@ abstract class AbstractContext extends TestCase implements ContextInterface
      * @var array
      */
     private static $hooks = [];
-
-    /**
-     * @param  null|string $name
-     * @param  array       $data
-     * @param  string      $dataName
-     */
-    public function __construct(?string $name = null, array $data = [], string $dataName = '')
-    {
-        parent::__construct($name, $data, $dataName);
-    }
 
     /**
      * @AfterFeature

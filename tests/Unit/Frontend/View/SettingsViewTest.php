@@ -13,7 +13,6 @@ use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
 use MyParcelNL\Pdk\Tests\Uses\UsesEachMockPdkInstance;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use function Spatie\Snapshots\assertMatchesJsonSnapshot;
 
 uses()->group('frontend', 'settings');
 
@@ -26,7 +25,7 @@ it('gets settings view', function (string $class) {
     /** @var \MyParcelNL\Pdk\Frontend\View\AbstractSettingsView $view */
     $view = Pdk::get($class);
 
-    assertMatchesJsonSnapshot(json_encode($view->toArray(Arrayable::SKIP_NULL)));
+    expect($view->toArray(Arrayable::SKIP_NULL))->toMatchSnapshot();
 })->with('settingsViews');
 
 it('loads and shows printer groups', function (?array $groups, $bah = false) {
@@ -36,7 +35,7 @@ it('loads and shows printer groups', function (?array $groups, $bah = false) {
 
     $view = Pdk::get(PrinterGroupIdView::class);
 
-    assertMatchesJsonSnapshot(json_encode($view->toArray(Arrayable::SKIP_NULL)));
+    expect($view->toArray(Arrayable::SKIP_NULL))->toMatchSnapshot();
     MockApi::ensureLastRequest();
 })->with([
     'broken group' => [

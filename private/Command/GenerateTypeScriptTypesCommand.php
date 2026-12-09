@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Console\Command;
 
 use MyParcelNL\Pdk\Console\Types\TypeScript\TypescriptHelperGenerator;
+use Symfony\Component\Console\Attribute\AsCommand;
 
+#[AsCommand(name: 'generate:typescript')]
 final class GenerateTypeScriptTypesCommand extends AbstractGenerateTypesCommand
 {
-    protected static $defaultName = 'generate:typescript';
-
     protected function configure(): void
     {
         parent::configure();

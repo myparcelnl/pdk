@@ -77,26 +77,20 @@ it('throws error when calling method while no zip is open', function (callable $
 })
     ->throws(ZipException::class)
     ->with([
-        'addFromString' => function () {
-            return function (ZipServiceInterface $zipService) {
-                $zipService->addFromString('test', 'test.txt');
-            };
+        'addFromString' => function (ZipServiceInterface $zipService) {
+            $zipService->addFromString('test', 'test.txt');
         },
 
-        'addFile' => function () {
-            return function (ZipServiceInterface $zipService, FileSystemInterface $fileSystem) {
-                $appInfo = Pdk::getAppInfo();
-                $path    = $appInfo->createPath('some-file.txt');
+        'addFile' => function (ZipServiceInterface $zipService, FileSystemInterface $fileSystem) {
+            $appInfo = Pdk::getAppInfo();
+            $path    = $appInfo->createPath('some-file.txt');
 
-                $fileSystem->put($path, 'test some file');
-                $zipService->addFile($path);
-            };
+            $fileSystem->put($path, 'test some file');
+            $zipService->addFile($path);
         },
 
-        'close' => function () {
-            return function (ZipServiceInterface $zipService) {
-                $zipService->close();
-            };
+        'close' => function (ZipServiceInterface $zipService) {
+            $zipService->close();
         },
     ]);
 

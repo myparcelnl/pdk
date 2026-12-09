@@ -15,7 +15,6 @@ use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetShipmentsResponseWithPickup;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
 use MyParcelNL\Pdk\Tests\Uses\UsesEachMockPdkInstance;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use function Spatie\Snapshots\assertMatchesJsonSnapshot;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 
 usesShared(new UsesEachMockPdkInstance(), new UsesAccountMock());
@@ -34,18 +33,18 @@ it('creates shipment collection from queried data', function (string $responseCl
         ->and($shipment->deliveryOptions->carrier->carrier)
         ->toBe($shipment->carrier->carrier);
 
-    assertMatchesJsonSnapshot(json_encode($array));
+    expect($array)->toMatchSnapshot();
 })->with([
     'normal shipment' => [
-        'response' => ExampleGetShipmentsResponse::class,
+        'responseClass' => ExampleGetShipmentsResponse::class,
     ],
     'shipment with drop-off point' => [
-        'response' => ExampleGetShipmentsResponseWithDropOffPoint::class,
+        'responseClass' => ExampleGetShipmentsResponseWithDropOffPoint::class,
     ],
     'shipment with pickup' => [
-        'response' => ExampleGetShipmentsResponseWithPickup::class,
+        'responseClass' => ExampleGetShipmentsResponseWithPickup::class,
     ],
     'shipment with contract' => [
-        'response' => ExampleGetShipmentsFromContractResponse::class,
+        'responseClass' => ExampleGetShipmentsFromContractResponse::class,
     ],
 ]);

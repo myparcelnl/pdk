@@ -1091,16 +1091,14 @@ it(
         'without customs declaration' => [
             function () {
                 return factory(PdkOrderCollection::class)->push(factory(PdkOrder::class)->toTheUnitedStates());
-            },
-            'accountHasCarrierSmallPackageContract' => false,
-            'carrierHasInternationalMailboxAllowed' => false,
+            }, // factory
+            false, // accountHasCarrierSmallPackageContract
+            false, // carrierHasInternationalMailboxAllowed
             // No explicit customs declaration — the system should auto-generate one for international shipments
-            'assertions'                            => function () {
-                return function (array $shipment) {
-                    expect($shipment)->toHaveKey('customs_declaration')
-                        ->and($shipment['customs_declaration']['contents'])->toBe(1);
-                };
-            },
+            function (array $shipment) {
+                expect($shipment)->toHaveKey('customs_declaration')
+                    ->and($shipment['customs_declaration']['contents'])->toBe(1);
+            }, // assertions
         ],
 
         'with customs declaration (deprecated)' => [
@@ -1125,20 +1123,18 @@ it(
                                 )
                         )
                 );
-            },
-            'accountHasCarrierSmallPackageContract' => false,
-            'carrierHasInternationalMailboxAllowed' => false,
+            }, // factory
+            false, // accountHasCarrierSmallPackageContract
+            false, // carrierHasInternationalMailboxAllowed
             // Explicitly set customs declaration values should be forwarded as-is
-            'assertions'                            => function () {
-                return function (array $shipment) {
-                    expect($shipment)->toHaveKey('customs_declaration')
-                        ->and($shipment['customs_declaration']['contents'])->toBe(3)
-                        ->and($shipment['customs_declaration']['items'])->toHaveLength(1)
-                        ->and($shipment['customs_declaration']['items'][0]['description'])->toBe('hello')
-                        ->and($shipment['customs_declaration']['items'][0]['weight'])->toBe(400)
-                        ->and($shipment['customs_declaration']['items'][0]['amount'])->toBe(3);
-                };
-            },
+            function (array $shipment) {
+                expect($shipment)->toHaveKey('customs_declaration')
+                    ->and($shipment['customs_declaration']['contents'])->toBe(3)
+                    ->and($shipment['customs_declaration']['items'])->toHaveLength(1)
+                    ->and($shipment['customs_declaration']['items'][0]['description'])->toBe('hello')
+                    ->and($shipment['customs_declaration']['items'][0]['weight'])->toBe(400)
+                    ->and($shipment['customs_declaration']['items'][0]['amount'])->toBe(3);
+            }, // assertions
         ],
 
         'with external product reference on the product' => [
@@ -1155,16 +1151,14 @@ it(
                             ),
                         ])
                 );
-            },
-            'accountHasCarrierSmallPackageContract' => false,
-            'carrierHasInternationalMailboxAllowed' => false,
-            'assertions'                            => function () {
-                return function (array $shipment) {
-                    expect($shipment['customs_declaration']['items'])->toHaveLength(1)
-                        ->and($shipment['customs_declaration']['items'][0]['external_product_reference'])
-                        ->toBe('catalog_item_abc123def456g');
-                };
-            },
+            }, // factory
+            false, // accountHasCarrierSmallPackageContract
+            false, // carrierHasInternationalMailboxAllowed
+            function (array $shipment) {
+                expect($shipment['customs_declaration']['items'])->toHaveLength(1)
+                    ->and($shipment['customs_declaration']['items'][0]['external_product_reference'])
+                    ->toBe('catalog_item_abc123def456g');
+            }, // assertions
         ],
 
         'with small package contract to Germany' => [
@@ -1182,15 +1176,13 @@ it(
                                 ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX)
                         )
                 );
-            },
-            'accountHasCarrierSmallPackageContract' => true,
-            'carrierHasInternationalMailboxAllowed' => true,
+            }, // factory
+            true, // accountHasCarrierSmallPackageContract
+            true, // carrierHasInternationalMailboxAllowed
             // Carrier supports mailbox internationally and account has the contract — package type should be mailbox
-            'assertions'                            => function () {
-                return function (array $shipment) {
-                    expect($shipment['options']['package_type'])->toBe(RefShipmentPackageType::MAILBOX);
-                };
-            },
+            function (array $shipment) {
+                expect($shipment['options']['package_type'])->toBe(RefShipmentPackageType::MAILBOX);
+            }, // assertions
         ],
     ])
     ->with('order mode toggle');

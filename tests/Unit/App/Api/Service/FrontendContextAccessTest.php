@@ -32,7 +32,6 @@ if (! function_exists(__NAMESPACE__ . '\\resolveEndpointAction')) {
         $service = (new PdkActionsService())->setContext($context);
 
         $method = new ReflectionMethod(PdkActionsService::class, 'resolveAction');
-        $method->setAccessible(true);
 
         // context=dynamic mirrors the disclosure attempt; resolveAction only reads "action".
         return $method->invoke($service, new Request(['action' => $action, 'context' => 'dynamic']));

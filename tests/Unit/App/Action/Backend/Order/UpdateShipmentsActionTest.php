@@ -27,7 +27,6 @@ use MyParcelNL\Sdk\Support\Collection;
 use Symfony\Component\HttpFoundation\Response;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use function Spatie\Snapshots\assertMatchesJsonSnapshot;
 
 usesShared(new UsesMockPdkInstance(), new UsesAccountMock(), new UsesApiMock());
 
@@ -44,7 +43,7 @@ it('updates shipments', function () {
 
     Arr::forget($content, 'data.shipments.0.updated');
 
-    assertMatchesJsonSnapshot(json_encode($content));
+    expect($content)->toMatchSnapshot();
 
     expect($response)
         ->toBeInstanceOf(Response::class)

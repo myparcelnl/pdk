@@ -4,18 +4,15 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Tests\Bootstrap;
 
-use Exception;
 use MyParcelNL\Pdk\Base\Facade;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Base\Support\Utils;
 use MyParcelNL\Pdk\Tests\Factory\SharedFactoryState;
-use Spatie\Snapshots\MatchesSnapshots;
 use Symfony\Contracts\Service\ResetInterface;
+use Throwable;
 
 class TestCase extends \PHPUnit\Framework\TestCase
 {
-    use MatchesSnapshots;
-
     /**
      * @return class-string<ResetInterface>[]
      */
@@ -54,8 +51,8 @@ class TestCase extends \PHPUnit\Framework\TestCase
                 }
 
                 $instance->reset();
-            } catch (Exception $e) {
-                // Ignore
+            } catch (Throwable $e) {
+                // Throwable, not Exception: a test that boots the PDK without a config file leaves a fatal Error behind, and PHPUnit 12 no longer turns it into an exception.
             }
         }
     }

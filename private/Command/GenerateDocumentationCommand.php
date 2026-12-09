@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Console\Command;
 
 use MyParcelNL\Pdk\Console\Types\Documentation\DocumentationGenerator;
+use Symfony\Component\Console\Attribute\AsCommand;
 
+#[AsCommand(name: 'generate:docs')]
 final class GenerateDocumentationCommand extends AbstractGenerateTypesCommand
 {
-    protected static $defaultName = 'generate:docs';
-
     protected function configure(): void
     {
         parent::configure();
