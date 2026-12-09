@@ -18,17 +18,12 @@ interface ModelRepositoryInterface
     /**
      * Find a model by its *local* plugin identifier.
      *
-     * TODO: make $id strictly typed using an int|string union when PHP version allows it.
-     *
-     * @param int|string $id
      * @return null|ModelInterface
      */
-    public function find($id): ?ModelInterface;
+    public function find(int|string $id): ?ModelInterface;
 
     /**
      * Find a collection of models by their *local* plugin identifiers.
-     *
-     * TODO: make $ids strictly typed using an int|string[] type when PHP version allows it.
      *
      * @param int[]|string[] $ids
      * @return Collection a collection of ModelInterface objects, if none are found, an empty collection is returned.

@@ -8,6 +8,9 @@ use MyParcelNL\Pdk\App\Options\Contract\OrderOptionDefinitionInterface;
 use MyParcelNL\Pdk\Base\Model\SdkBackedModel;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseContractDefinitionsV2;
+use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsInsuranceOptionV2;
+use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsOptionV2;
+use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedOptionsBaseOptionV2;
 use MyParcelNL\Sdk\Services\Capabilities\SupportedCapabilitiesFilter;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 
@@ -139,11 +142,10 @@ class Carrier extends SdkBackedModel
      * Avoids having to chain through multiple levels of getters and null checks to get to the same data, as this is a common action when working with carriers and their options.
      *
      * @param  string $capabilitiesKey camelCase key, e.g. 'requiresSignature'
-     *
-     * @return null|\MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedOptionsBaseOptionV2
      */
-    public function getOptionMetadata(string $capabilitiesKey)
-    {
+    public function getOptionMetadata(
+        string $capabilitiesKey
+    ): RefCapabilitiesContractDefinitionsResponseOptionsOptionV2|RefCapabilitiesContractDefinitionsResponseOptionsInsuranceOptionV2|RefCapabilitiesSharedOptionsBaseOptionV2|null {
         if (! $this->options) {
             return null;
         }
@@ -160,7 +162,6 @@ class Carrier extends SdkBackedModel
             return null;
         }
 
-        // Return type only type-hinted in comments, as the actual return type is a union of SDK types which is not supported in PHP 7.4
         return $option;
     }
 }

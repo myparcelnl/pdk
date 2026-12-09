@@ -491,7 +491,7 @@ it('logs a warning when a definition references a capabilities key that has no S
     $warningLogs = $logger->getLogs(LogLevel::WARNING);
 
     $matching = array_values(array_filter($warningLogs, static function (array $log) {
-        return strpos($log['message'], 'nonExistentCapabilityKey') !== false;
+        return str_contains($log['message'], 'nonExistentCapabilityKey');
     }));
 
     expect($matching)->toHaveCount(1)

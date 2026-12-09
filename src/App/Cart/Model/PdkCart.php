@@ -89,6 +89,8 @@ class PdkCart extends Model
         /** @var \MyParcelNL\Pdk\App\Cart\Contract\CartCalculationServiceInterface $service */
         $service = Pdk::get(CartCalculationServiceInterface::class);
 
+        // Write the attribute directly. $this->shippingMethod would call setShippingMethodAttribute(), which calls
+        // this method again. PHP does not call __set() twice for the same property, so it would create a dynamic property.
         $this->attributes['shippingMethod'] = $service->calculateShippingMethod($this);
     }
 }

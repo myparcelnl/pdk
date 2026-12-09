@@ -102,7 +102,8 @@ class PropositionConfig extends Model
     protected $casts = [
         'proposition' => PropositionMetadata::class,
         'applications' => 'array',
-        'countryCode' => 'string', // Should be an enum of country codes, but this is not yet possible in PHP 7.4 (localCountry)
+        // @TODO INT-1439: type countryCode with the country codes of the SDK.
+        'countryCode' => 'string',
         'subscriptions' => 'array',
         'internationalization' => 'array',
         'consumerPortal' => 'array',

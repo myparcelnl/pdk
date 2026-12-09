@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 abstract class AbstractVersionedResource implements VersionedResourceInterface
 {
-    protected Arrayable $model; // TODO: use union type ModelInterface|Arrayable when PHP 8.0 is minimum
+    protected Arrayable $model;
 
     public function __construct(Arrayable $model)
     {
