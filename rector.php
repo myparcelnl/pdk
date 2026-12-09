@@ -16,7 +16,7 @@ return RectorConfig::configure()
         __DIR__ . '/src',
         __DIR__ . '/tests',
     ])
-    // TODO: Configure setlists
+    // @TODO INT-2156: configure the set lists, such as withPhpSets(php83: true)
     ->withSets([])
     ->withRules([
         SafeDeclareStrictTypesRector::class,
