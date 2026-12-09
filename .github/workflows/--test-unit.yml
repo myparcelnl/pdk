@@ -34,7 +34,7 @@ jobs:
         shell: bash
         env:
           PHP_VERSION: ${{ inputs.php-version }}
-          # Coverage only on the lowest supported PHP version. One report is enough, and a new PHP version can have no pcov yet.
+          # Coverage only on the lowest supported PHP version: one report is enough.
           COVERAGE: ${{ inputs.php-version == '8.3' }}
         #language=bash
         run: |
