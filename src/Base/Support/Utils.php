@@ -40,7 +40,7 @@ class Utils
      */
     public static function cast(string $class, ...$args)
     {
-        if (is_a($args[0], $class)) {
+        if ($args[0] instanceof $class) {
             return $args[0];
         }
 

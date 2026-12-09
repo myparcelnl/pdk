@@ -166,7 +166,7 @@ abstract class AbstractPdkSettingsRepository extends Repository implements PdkSe
     protected function updateSettingsFromModel(
         Settings              $settings,
         AbstractSettingsModel $model,
-        string                $id = null
+        ?string               $id = null
     ): Settings {
         $id = $id ?? $model->id;
 

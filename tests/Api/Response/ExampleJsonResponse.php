@@ -25,12 +25,12 @@ class ExampleJsonResponse extends Response
      * @param  string|null $reason
      */
     public function __construct(
-        ?array $responseContent = null,
-        int    $status = 200,
-        array  $headers = [],
-               $body = null,
-        string $version = '1.1',
-        string $reason = null
+        ?array  $responseContent = null,
+        int     $status = 200,
+        array   $headers = [],
+                $body = null,
+        string  $version = '1.1',
+        ?string $reason = null
     ) {
         parent::__construct($status, $headers, $body, $version, $reason);
         $this->setResponseContent($responseContent);

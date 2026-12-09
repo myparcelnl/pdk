@@ -15,7 +15,7 @@ class InvalidCastException extends Exception
      * @param  mixed           $arguments
      * @param  null|\Throwable $exception
      */
-    public function __construct(string $key, $castType, $arguments = null, Throwable $exception = null)
+    public function __construct(string $key, $castType, $arguments = null, ?Throwable $exception = null)
     {
         $this->message = sprintf(
             'Failed to cast "%s" to "%s"%s.%s',

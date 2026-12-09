@@ -34,7 +34,7 @@ usesShared(new UsesMockPdkInstance(), new UsesApiMock(), new UsesSdkApiMock());
 
 function executeUpdateAccount(
     ?array $settings,
-    array  $accounts = null
+    ?array $accounts = null
 ): Response {
     MockSdkApiHandler::enqueue(
         new ExampleContractDefinitionsResponse()

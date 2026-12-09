@@ -127,7 +127,7 @@ abstract class AbstractModelFactory extends AbstractFactory implements ModelFact
      *
      * @return int
      */
-    protected function getNextId(string $key = null): int
+    protected function getNextId(?string $key = null): int
     {
         $key = $key ?? $this->getModel();
 

@@ -34,7 +34,7 @@ abstract class AbstractCommand extends Command implements HasCommandContextInter
     /**
      * @throws \Exception
      */
-    public function __construct(string $name = null)
+    public function __construct(?string $name = null)
     {
         $this->setupPdk();
         $this->fileSystem = PdkFacade::get(FileSystemInterface::class);

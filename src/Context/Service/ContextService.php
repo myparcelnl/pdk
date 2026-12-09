@@ -132,11 +132,11 @@ class ContextService implements ContextServiceInterface
         string $contextCollectionClass
     ): Collection {
         /** @noinspection PhpUnnecessaryParenthesesInspection */
-        if (is_a($input, $modelClass) || (is_array($input) && Arr::isAssoc($input))) {
+        if ($input instanceof $modelClass || (is_array($input) && Arr::isAssoc($input))) {
             $input = [$input];
         }
 
-        $collection = is_a($input, $modelCollectionClass)
+        $collection = $input instanceof $modelCollectionClass
             ? $input
             : new $modelCollectionClass($input);
 
