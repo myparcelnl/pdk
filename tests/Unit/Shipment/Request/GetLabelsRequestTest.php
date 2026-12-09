@@ -23,7 +23,7 @@ it('uses the v2 endpoint from the bulk threshold on', function (int $count, bool
 
     expect(GetLabelsRequest::usesV2($collection))
         ->toBe($expected)
-        ->and(strpos($request->getPath(), 'v2/') === 0)
+        ->and(str_starts_with($request->getPath(), 'v2/'))
         ->toBe($expected);
 })->with([
     'below threshold' => [24, false],

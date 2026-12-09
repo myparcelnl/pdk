@@ -63,7 +63,7 @@ class PdkFactory implements PdkFactoryInterface
         $sanitized = null === $version ? null : preg_replace('/[^\w.-]+/', '_', $version);
 
         // Reject values that would escape or collapse the cache directory, e.g. "..", "." or "".
-        if (null === $sanitized || '' === trim($sanitized, '.') || false !== strpos($sanitized, '..')) {
+        if (null === $sanitized || '' === trim($sanitized, '.') || str_contains($sanitized, '..')) {
             self::$cacheVersion = null;
 
             return;

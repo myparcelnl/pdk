@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\App\Endpoint\Contract;
 
 use MyParcelNL\Pdk\Base\Contract\Arrayable;
-use MyParcelNL\Pdk\Base\Contract\ModelInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 abstract class AbstractVersionedResource implements VersionedResourceInterface
 {
-    protected Arrayable $model; // TODO: use union type ModelInterface|Arrayable when PHP 8.0 is minimum
+    protected Arrayable $model;
 
     public function __construct(Arrayable $model)
     {

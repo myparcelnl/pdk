@@ -11,19 +11,10 @@ use function MyParcelNL\Pdk\Tests\usesShared;
 
 usesShared(new UsesMockPdkInstance());
 
-it('provides DELIVERY_OPTIONS constant', function () {
-    expect(EndpointRegistry::DELIVERY_OPTIONS)->toBe(GetDeliveryOptionsEndpoint::class);
+it('provides the DELIVERY_OPTIONS handler class', function () {
+    expect(EndpointRegistry::DELIVERY_OPTIONS->value)->toBe(GetDeliveryOptionsEndpoint::class);
 });
 
-it('returns all registered endpoint handler classes', function () {
-    $allEndpoints = EndpointRegistry::all();
-
-    expect($allEndpoints)->toBeArray();
-    expect($allEndpoints)->toContain(GetDeliveryOptionsEndpoint::class);
-});
-
-it('all() contains the same classes as constants', function () {
-    $allEndpoints = EndpointRegistry::all();
-
-    expect($allEndpoints)->toContain(EndpointRegistry::DELIVERY_OPTIONS);
+it('returns the handler class of every case', function () {
+    expect(EndpointRegistry::all())->toBe([GetDeliveryOptionsEndpoint::class]);
 });
