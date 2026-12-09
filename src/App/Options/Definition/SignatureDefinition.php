@@ -9,7 +9,7 @@ use MyParcelNL\Sdk\Support\Str;
 
 final class SignatureDefinition extends AbstractOrderOptionDefinition
 {
-    public function getShipmentOptionsKey(): ?string
+    public function getShipmentOptionsKey(): string
     {
         return Str::camel(RefShipmentShipmentOptions::attributeMap()['signature']);
     }

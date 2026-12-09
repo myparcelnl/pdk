@@ -72,7 +72,7 @@ class CapabilitiesAction implements ActionInterface
 
     private function createErrorResponse(Throwable $exception): Response
     {
-        $statusCode = method_exists($exception, 'getCode') ? (int) $exception->getCode() : 0;
+        $statusCode = (int) $exception->getCode();
         if ($statusCode < 400 || $statusCode > 599) {
             $statusCode = Response::HTTP_INTERNAL_SERVER_ERROR;
         }

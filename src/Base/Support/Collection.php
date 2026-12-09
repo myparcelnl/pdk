@@ -177,17 +177,19 @@ class Collection extends SdkCollection implements StorableArrayable
      */
     protected function castItems(): void
     {
-        if (! $this->cast) {
+        $cast = $this->cast;
+
+        if (! $cast) {
             return;
         }
 
-        $itemsToCast = Arr::where($this->items, function ($item) {
-            return ! $item instanceof $this->cast;
+        $itemsToCast = Arr::where($this->items, static function ($item) use ($cast) {
+            return ! $item instanceof $cast;
         });
 
         foreach ($itemsToCast as $key => $item) {
             try {
-                $this->items[$key] = Utils::cast($this->cast, $item);
+                $this->items[$key] = Utils::cast($cast, $item);
             } catch (Throwable $e) {
                 // Silently fail to allow methods like pluck() to work.
             }

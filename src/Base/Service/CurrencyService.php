@@ -13,7 +13,7 @@ class CurrencyService implements CurrencyServiceInterface
      * @param  array{price?: int, vat?: int, priceAfterVat?: int} $prices
      *
      * @return array
-     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+     * @SuppressWarnings("PHPMD.CyclomaticComplexity")
      */
     public function calculateVatTotals(array $prices): array
     {
@@ -27,9 +27,9 @@ class CurrencyService implements CurrencyServiceInterface
             $vat = $priceAfterVat - $price;
         } elseif ($priceAfterVat && $vat) {
             $price = $priceAfterVat - $vat;
-        } elseif ($price && ! $priceAfterVat && ! $vat) {
+        } elseif ($price) {
             $priceAfterVat = $price;
-        } elseif ($priceAfterVat && ! $price && ! $vat) {
+        } elseif ($priceAfterVat) {
             $price = $priceAfterVat;
         } elseif ($vat) {
             $priceAfterVat = $vat;

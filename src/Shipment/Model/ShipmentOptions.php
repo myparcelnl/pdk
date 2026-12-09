@@ -15,22 +15,22 @@ use MyParcelNL\Sdk\Support\Arr;
  * This model represents the shipment options as they exist within the DeliveryOptions of a Shipment.
  * They mostly correspond to the shipment options as they exist within the MyParcel API delivery options endpoint, not the shipment options are supported by capabilities and POST /shipments endpoint.
  *
- * @property int<-1>|string|null $labelDescription
+ * @property -1|string|null      $labelDescription
  * @property int                 $insurance
- * @property int<-1|0|1>         $ageCheck
- * @property int<-1|0|1>         $hideSender
- * @property int<-1|0|1>         $largeFormat
- * @property int<-1|0|1>         $onlyRecipient
- * @property int<-1|0|1>         $priorityDelivery
- * @property int<-1|0|1>         $receiptCode
- * @property int<-1|0|1>         $return
- * @property int<-1|0|1>         $sameDayDelivery
- * @property int<-1|0|1>         $signature
- * @property int<-1|0|1>         $noTracking
- * @property int<-1|0|1>         $collect
- * @property int<-1|0|1>         $freshFood
- * @property int<-1|0|1>         $frozen
- * @property int<-1|0|1>         $saturdayDelivery
+ * @property -1|0|1              $ageCheck
+ * @property -1|0|1              $hideSender
+ * @property -1|0|1              $largeFormat
+ * @property -1|0|1              $onlyRecipient
+ * @property -1|0|1              $priorityDelivery
+ * @property -1|0|1              $receiptCode
+ * @property -1|0|1              $return
+ * @property -1|0|1              $sameDayDelivery
+ * @property -1|0|1              $signature
+ * @property -1|0|1              $noTracking
+ * @property -1|0|1              $collect
+ * @property -1|0|1              $freshFood
+ * @property -1|0|1              $frozen
+ * @property -1|0|1              $saturdayDelivery
  */
 class ShipmentOptions extends Model
 {

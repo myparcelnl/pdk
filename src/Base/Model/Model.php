@@ -13,7 +13,7 @@ use MyParcelNL\Pdk\Base\Support\Utils;
 use MyParcelNL\Sdk\Support\Str;
 
 /**
- * @SuppressWarnings(PHPMD.TooManyPublicMethods)
+ * @SuppressWarnings("PHPMD.TooManyPublicMethods")
  */
 class Model implements StorableArrayable, ArrayAccess, ModelInterface
 {

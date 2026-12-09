@@ -10,7 +10,7 @@ use MyParcelNL\Pdk\Frontend\Form\Element\ToggleInput;
 use MyParcelNL\Pdk\Settings\Model\LabelSettings;
 
 /**
- * @SuppressWarnings(PHPMD.ExcessiveMethodLength)
+ * @SuppressWarnings("PHPMD.ExcessiveMethodLength")
  */
 final class LabelSettingsView extends NewAbstractSettingsView
 {

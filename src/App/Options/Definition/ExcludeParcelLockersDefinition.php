@@ -21,7 +21,7 @@ final class ExcludeParcelLockersDefinition extends AbstractOrderOptionDefinition
         return null;
     }
 
-    public function getProductSettingsKey(): ?string
+    public function getProductSettingsKey(): string
     {
         return 'excludeParcelLockers';
     }
