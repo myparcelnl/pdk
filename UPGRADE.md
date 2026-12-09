@@ -9,3 +9,11 @@ PDK 6 requires PHP 8.3 or higher. PDK 5 supports PHP 7.4 to 8.5.
 - Raise the minimum PHP version of your plugin to 8.3 in the `require.php` of its `composer.json`.
 - If your plugin sets `config.platform.php` in its `composer.json`, raise it to 8.3 or higher. Composer does not install PDK 6 when this value is lower.
 - If your plugin sets `minimumPhpVersion` in its own config, remove it. A plugin value overrides the PDK value, so `isPhpVersionSupported` would then accept a PHP version that PDK 6 does not support.
+
+### php-di 7
+
+PDK 6 builds its container with php-di 7. PDK 5 used php-di 6.
+
+- The definition helpers that plugins use in `config/pdk.php`, such as `factory()`, `value()`, `get()`, `autowire()` and `create()`, work the same in php-di 7.
+- If your plugin or another package in it requires `php-di/php-di` 6, raise that requirement to `^7.1`. Composer cannot install both versions.
+- The PDK has no lazy definitions and no longer writes container proxies. If your plugin adds a lazy definition (`->lazy()`), it must require `friendsofphp/proxy-manager-lts` on PHP 8.3, because php-di 7 only suggests that package.

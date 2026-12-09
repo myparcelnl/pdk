@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Console\Command;
 
 use DI\Container;
-use DI\ContainerBuilder;
 use MyParcelNL\Pdk\Base\Concern\PdkInterface;
 use MyParcelNL\Pdk\Base\Facade;
 use MyParcelNL\Pdk\Base\FileSystem;
@@ -73,18 +72,12 @@ abstract class AbstractCommand extends Command implements HasCommandContextInter
      */
     private function buildContainer(): Container
     {
-        $builder = new ContainerBuilder();
-
-        $builder->useAutowiring(true);
-
-        $builder->addDefinitions([
+        return new Container([
             'rootDir' => value(__DIR__ . '/../../'),
 
             FileSystemInterface::class => autowire(FileSystem::class),
             PdkInterface::class        => autowire(Pdk::class),
         ]);
-
-        return $builder->build();
     }
 
     /**
