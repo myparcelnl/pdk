@@ -22,9 +22,9 @@ jobs:
         id: phpstan-cache
         with:
           path: './.cache/phpstan'
-          key: phpstan-cache-${{ vars.PHP_VERSION }}-${{ hashFiles('phpstan.neon.dist', 'composer.json') }}-${{ hashFiles('**/*.php') }}
+          key: phpstan-cache-8.3-${{ hashFiles('phpstan.neon.dist', 'composer.json') }}-${{ hashFiles('**/*.php') }}
           restore-keys: |
-            phpstan-cache-${{ vars.PHP_VERSION }}-${{ hashFiles('phpstan.neon.dist', 'composer.json') }}-
+            phpstan-cache-8.3-${{ hashFiles('phpstan.neon.dist', 'composer.json') }}-
             phpstan-cache-${{ hashFiles('phpstan.neon.dist', 'composer.json') }}-
             phpstan-cache-
 
@@ -32,7 +32,7 @@ jobs:
         if: steps.phpstan-cache.outputs.cache-hit != 'true'
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          php-version: ${{ vars.PHP_VERSION }}
+          php-version: '8.3'
 
       - name: 'Run PHPStan analysis'
         if: steps.phpstan-cache.outputs.cache-hit != 'true'

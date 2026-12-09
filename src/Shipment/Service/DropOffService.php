@@ -91,9 +91,9 @@ class DropOffService implements DropOffServiceInterface
      * @param  \MyParcelNL\Pdk\Settings\Model\CarrierSettings $settings
      * @param  null|\DateTimeImmutable                        $date
      *
-     * @return \DateTimeImmutable|false
+     * @return \DateTimeImmutable
      */
-    private function createFromDate(CarrierSettings $settings, ?DateTimeImmutable $date)
+    private function createFromDate(CarrierSettings $settings, ?DateTimeImmutable $date): DateTimeImmutable
     {
         $fromDate = (new DateTimeImmutable('today'))->modify("+$settings->dropOffDelay day");
 
