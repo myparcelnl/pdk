@@ -3,6 +3,8 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.3.6](https://github.com/myparcelnl/pdk/compare/v5.3.5...v5.3.6) (2026-12-10)
+
 ## [5.3.5](https://github.com/myparcelnl/pdk/compare/v5.3.4...v5.3.5) (2026-12-08)
 
 ### :bug: Bug Fixes
