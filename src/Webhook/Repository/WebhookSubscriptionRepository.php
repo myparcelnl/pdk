@@ -28,6 +28,8 @@ use MyParcelNL\Pdk\Facade\Logger;
 class WebhookSubscriptionRepository extends ApiRepository
 {
     private const SHORTHAND_PREFIX = 'subscribeTo';
+    private const KEY_ALL          = 'webhook_subscriptions';
+    private const KEY_PREFIX_ONE   = 'webhook_subscription_';
 
     /**
      * Support dynamic method calls to subscribe to a webhook.
@@ -57,7 +59,7 @@ class WebhookSubscriptionRepository extends ApiRepository
      */
     public function get(int $id): WebhookSubscription
     {
-        return $this->retrieve('webhook_subscription_' . $id, function () use ($id) {
+        return $this->retrieve(self::KEY_PREFIX_ONE . $id, function () use ($id) {
             /** @var \MyParcelNL\Pdk\Webhook\Response\GetWebhookSubscriptionsResponse $response */
             $response = $this->api->doRequest(
                 new GetWebhookSubscriptionRequest($id),
@@ -76,7 +78,7 @@ class WebhookSubscriptionRepository extends ApiRepository
      */
     public function getAll(): WebhookSubscriptionCollection
     {
-        return $this->retrieve('webhook_subscriptions', function () {
+        return $this->retrieve(self::KEY_ALL, function () {
             /** @var \MyParcelNL\Pdk\Webhook\Response\GetWebhookSubscriptionsResponse $response */
             $response = $this->api->doRequest(
                 new GetWebhookSubscriptionsRequest(),
@@ -115,7 +117,17 @@ class WebhookSubscriptionRepository extends ApiRepository
         /** @var \MyParcelNL\Pdk\Api\Response\PostIdsResponse $response */
         $response = $this->api->doRequest(new PostWebhookSubscriptionsRequest($subscriptions), PostIdsResponse::class);
 
-        return $subscriptions->addIds($response->getIds());
+        $subscriptions->addIds($response->getIds());
+
+        $this->storage->delete($this->getKeyPrefix() . self::KEY_ALL);
+
+        foreach ($subscriptions as $subscription) {
+            if ($subscription->id) {
+                $this->storage->delete($this->getKeyPrefix() . self::KEY_PREFIX_ONE . $subscription->id);
+            }
+        }
+
+        return $subscriptions;
     }
 
     /**
@@ -128,9 +140,14 @@ class WebhookSubscriptionRepository extends ApiRepository
     public function unsubscribe(int $id): bool
     {
         try {
-            return $this->api
+            $isOk = $this->api
                 ->doRequest(new DeleteWebhookSubscriptionRequest($id))
                 ->isOkResponse();
+
+            $this->storage->delete($this->getKeyPrefix() . self::KEY_ALL);
+            $this->storage->delete($this->getKeyPrefix() . self::KEY_PREFIX_ONE . $id);
+
+            return $isOk;
         } catch (\Exception $e) {
             if (str_contains($e->getMessage(), 'deleteResourceOwnedByOthers')) {
                 // Log that we couldn't delete this webhook because it's owned by another shop
