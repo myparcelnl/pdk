@@ -50,7 +50,7 @@ class ArrayCacheStore extends AbstractCacheStore
     }
 
     /**
-     * The current Unix time. Tests replace it to move the clock.
+     * Return the current Unix time. Tests replace it to move the clock.
      */
     protected function now(): int
     {

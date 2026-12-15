@@ -13,6 +13,7 @@ use MyParcelNL\Pdk\Tests\Bootstrap\MockArrayCacheStore;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockLogger;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use Psr\Log\LoggerInterface;
+use Psr\Log\LogLevel;
 use RuntimeException;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
@@ -352,7 +353,7 @@ it('logs a warning without the value when a value cannot be serialized', functio
     $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
     $cache->set('key', fn() => 'closure');
 
-    $warnings = $logger->getLogs('warning');
+    $warnings = $logger->getLogs(LogLevel::WARNING);
 
     expect($warnings)
         ->toHaveCount(1)
@@ -373,7 +374,7 @@ it('logs a warning when it removes a corrupt payload', function (string $payload
     $cache->putRaw('a.1.key', $payload);
     $cache->get('key');
 
-    $warnings = $logger->getLogs('warning');
+    $warnings = $logger->getLogs(LogLevel::WARNING);
 
     expect($warnings)
         ->toHaveCount(1)

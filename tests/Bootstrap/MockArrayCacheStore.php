@@ -8,7 +8,7 @@ use MyParcelNL\Pdk\Cache\ArrayCacheStore;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * All instances share one backend, so caches with different prefixes or namespaces see the same data.
+ * Keep one backend for all instances, so caches with different prefixes or namespaces see the same data.
  */
 class MockArrayCacheStore extends ArrayCacheStore implements ResetInterface
 {
@@ -58,7 +58,7 @@ class MockArrayCacheStore extends ArrayCacheStore implements ResetInterface
     }
 
     /**
-     * The seconds that put() received for the key without the prefix, or null.
+     * Return the seconds that put() received for the key without the prefix, or null.
      */
     public function ttlOf(string $key): ?int
     {

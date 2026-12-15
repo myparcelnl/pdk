@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Console\Cache;
 
 use MyParcelNL\Pdk\Base\FileSystemInterface;
+use MyParcelNL\Pdk\Base\Pdk;
 use MyParcelNL\Pdk\Cache\AbstractCacheStore;
-use MyParcelNL\Pdk\Facade\Pdk;
 
 /**
  * Keeps each value in a file in .cache/console, so the next console run can read it. A file stays until clear().
@@ -33,7 +33,7 @@ final class ConsoleFileCacheStore extends AbstractCacheStore
 
         foreach ($this->fileSystem->scandir($directory) as $file) {
             if (str_starts_with($file, $namespace)) {
-                $result = $this->fileSystem->unlink($directory . $file) && $result;
+                $result = $this->fileSystem->unlink(sprintf('%s/%s', $directory, $file)) && $result;
             }
         }
 
@@ -64,11 +64,11 @@ final class ConsoleFileCacheStore extends AbstractCacheStore
 
     private function createFilename(string $key): string
     {
-        return sprintf('%s%s.txt', $this->getDirectory(), $key);
+        return sprintf('%s/%s.txt', $this->getDirectory(), $key);
     }
 
     private function getDirectory(): string
     {
-        return sprintf('%s.cache/console/', Pdk::get('rootDir'));
+        return sprintf('%s/console', Pdk::getCacheDir());
     }
 }

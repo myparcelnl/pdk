@@ -33,14 +33,14 @@ abstract class AbstractCacheStore implements CacheInterface
     abstract protected function getPayload(string $key): ?string;
 
     /**
-     * Store the payload for the given number of seconds. The key already has the prefix. $seconds is always more
-     * than 0: set() removes the key itself for a TTL of 0 or less. Return false when the payload is not stored.
+     * Store the payload for $seconds, which is always more than 0, and return false when it is not stored. The key
+     * already has the prefix.
      */
     abstract protected function put(string $key, string $payload, int $seconds): bool;
 
     /**
-     * Remove the key. The key already has the prefix. Return false when the backend cannot remove it. A key that does
-     * not exist is not a failure.
+     * Remove the key, which already has the prefix, and return false when the backend cannot remove it. A key that
+     * does not exist is not a failure.
      */
     abstract protected function forget(string $key): bool;
 
@@ -223,7 +223,7 @@ abstract class AbstractCacheStore implements CacheInterface
     }
 
     /**
-     * PHP calls this from unserialize() for a class that it cannot load.
+     * Throw for a class that unserialize() cannot load. PHP calls this through the unserialize_callback_func setting.
      *
      * @internal
      */
