@@ -124,9 +124,12 @@ it('gets a settings group through the settings facade', function () {
         ]);
 });
 
-it('returns new settings from all() in the same request after storeSettings() and storeAllSettings()', function () {
-    // Like a plugin repository: store() only writes, it does not forget what all() remembers.
-    $repository = new class extends AbstractPdkSettingsRepository {
+/**
+ * A settings repository like the one in a plugin: performStore() writes to its own storage.
+ */
+function createPluginLikeSettingsRepository(): AbstractPdkSettingsRepository
+{
+    return new class extends AbstractPdkSettingsRepository {
         private array $settings = [];
 
         public function getGroup(string $namespace)
@@ -134,11 +137,26 @@ it('returns new settings from all() in the same request after storeSettings() an
             return Arr::get($this->settings, $namespace, []);
         }
 
-        public function store(string $key, $value): void
+        protected function performStore(string $key, $value): void
         {
             Arr::set($this->settings, $key, $value);
         }
     };
+}
+
+it('returns new settings from all() in the same request after store()', function () {
+    $repository        = createPluginLikeSettingsRepository();
+    $createSettingsKey = Pdk::get('createSettingsKey');
+
+    $repository->all();
+
+    $repository->store($createSettingsKey(LabelSettings::ID), [LabelSettings::DESCRIPTION => 'stored directly']);
+
+    expect($repository->all()->label->description)->toBe('stored directly');
+});
+
+it('returns new settings from all() in the same request after storeSettings() and storeAllSettings()', function () {
+    $repository = createPluginLikeSettingsRepository();
 
     $repository->all();
 

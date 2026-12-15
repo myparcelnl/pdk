@@ -54,9 +54,8 @@ class MockSettingsRepository extends AbstractPdkSettingsRepository
      *
      * @return void
      */
-    public function store(string $key, $value): void
+    protected function performStore(string $key, $value): void
     {
         Arr::set($this->settings, $key, $value);
-        $this->forgetMemo(self::MEMO_KEY_ALL);
     }
 }

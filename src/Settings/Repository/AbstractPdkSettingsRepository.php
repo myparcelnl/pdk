@@ -23,12 +23,30 @@ abstract class AbstractPdkSettingsRepository extends Repository implements PdkSe
     abstract public function getGroup(string $namespace);
 
     /**
+     * Stores the value through performStore() and forgets the remembered settings, so the next all() reads them
+     * again. A plugin implements performStore(), not store().
+     *
      * @param  string $key
      * @param  mixed  $value
      *
      * @return void
      */
-    abstract public function store(string $key, $value): void;
+    final public function store(string $key, $value): void
+    {
+        $this->performStore($key, $value);
+
+        $this->forgetMemo(self::MEMO_KEY_ALL);
+    }
+
+    /**
+     * Writes one setting value to the platform by its dot-separated key.
+     *
+     * @param  string $key
+     * @param  mixed  $value
+     *
+     * @return void
+     */
+    abstract protected function performStore(string $key, $value): void;
 
     /**
      * @return \MyParcelNL\Pdk\Settings\Model\Settings
@@ -94,7 +112,6 @@ abstract class AbstractPdkSettingsRepository extends Repository implements PdkSe
     {
         if (! $settings instanceof SettingsModelCollection) {
             $this->store($this->createSettingsKey($settings->id), $settings->toStorableArray());
-            $this->forgetMemo(self::MEMO_KEY_ALL);
 
             return;
         }
@@ -104,7 +121,6 @@ abstract class AbstractPdkSettingsRepository extends Repository implements PdkSe
         $existing = $this->get($this->createSettingsKey($id)) ?? [];
 
         $this->store($this->createSettingsKey($settings->id), array_replace($existing, $settings->toStorableArray()));
-        $this->forgetMemo(self::MEMO_KEY_ALL);
     }
 
     /**
