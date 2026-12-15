@@ -181,8 +181,8 @@ it('logs an unexpected error and returns null when a non-API exception bubbles u
         $exception = $log['context']['exception'] ?? '';
 
         if (
-            strpos($message, 'Unexpected error fetching default carrier name') !== false
-            && strpos($exception, 'TypeError') !== false
+            str_contains($message, 'Unexpected error fetching default carrier name')
+            && str_contains($exception, 'TypeError')
         ) {
             $hasUnexpectedLog = true;
 

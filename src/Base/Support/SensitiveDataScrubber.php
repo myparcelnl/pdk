@@ -154,8 +154,7 @@ final class SensitiveDataScrubber
         $lower = strtolower($key);
 
         foreach (self::SENSITIVE_KEY_PATTERNS as $pattern) {
-            // @TODO PHP 8.0+: replace strpos() !== false with str_contains()
-            if (strpos($lower, $pattern) !== false) {
+            if (str_contains($lower, $pattern)) {
                 return true;
             }
         }

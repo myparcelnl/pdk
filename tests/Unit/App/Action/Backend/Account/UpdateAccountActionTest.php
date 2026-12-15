@@ -241,7 +241,7 @@ it('skips the ImplicationsService and logs a warning when the shop has no id', f
     $messages  = array_column($warnings, 'message');
 
     $hasWarning = array_filter($messages, static function (string $msg): bool {
-        return strpos($msg, 'Cannot fetch default carrier: no shop or shop id available') !== false;
+        return str_contains($msg, 'Cannot fetch default carrier: no shop or shop id available');
     });
 
     expect($hasWarning)->not->toBeEmpty();

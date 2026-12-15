@@ -40,7 +40,7 @@ class DeliveryOptionsResetService
         return array_values(array_filter(
             DeliveryOptionsService::getCarrierSettingsMap(),
             static function (string $attribute): bool {
-                return strncmp($attribute, 'allow', 5) === 0;
+                return str_starts_with($attribute, 'allow');
             }
         ));
     }

@@ -120,8 +120,7 @@ class MockSdkModel implements ArrayAccess, JsonSerializable
         return isset($this->container[$offset]);
     }
 
-    #[\ReturnTypeWillChange]
-    public function offsetGet($offset)
+    public function offsetGet($offset): mixed
     {
         return $this->container[$offset] ?? null;
     }
@@ -136,8 +135,7 @@ class MockSdkModel implements ArrayAccess, JsonSerializable
         unset($this->container[$offset]);
     }
 
-    #[\ReturnTypeWillChange]
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         return $this->container;
     }

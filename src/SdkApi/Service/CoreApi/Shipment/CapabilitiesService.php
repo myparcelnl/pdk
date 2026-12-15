@@ -65,7 +65,7 @@ class CapabilitiesService extends AbstractShipmentApiService
                 $path = $request->getUri()->getPath();
 
                 // Apply to both capabilities endpoints
-                if (strpos($path, '/shipments/capabilities') !== false) {
+                if (str_contains($path, '/shipments/capabilities')) {
                     $request = $request->withHeader('Accept', 'application/json;charset=utf-8;version=2');
                 }
 

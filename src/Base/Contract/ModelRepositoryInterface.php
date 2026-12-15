@@ -17,18 +17,11 @@ interface ModelRepositoryInterface
 {
     /**
      * Find a model by its *local* plugin identifier.
-     *
-     * TODO: make $id strictly typed using an int|string union when PHP version allows it.
-     *
-     * @param int|string $id
-     * @return null|ModelInterface
      */
-    public function find($id): ?ModelInterface;
+    public function find(int|string $id): ?ModelInterface;
 
     /**
      * Find a collection of models by their *local* plugin identifiers.
-     *
-     * TODO: make $ids strictly typed using an int|string[] type when PHP version allows it.
      *
      * @param int[]|string[] $ids
      * @return Collection a collection of ModelInterface objects, if none are found, an empty collection is returned.
@@ -38,11 +31,9 @@ interface ModelRepositoryInterface
     /**
      * Find a model by its identifier or throw an exception if not found.
      *
-     * @param int|string $id
-     * @return ModelInterface
      * @throws \MyParcelNL\Pdk\Base\Exception\ModelNotFoundException
      */
-    public function findOrFail($id): ModelInterface;
+    public function findOrFail(int|string $id): ModelInterface;
 
     /**
      * Retrieve all models from the repository.
@@ -53,11 +44,8 @@ interface ModelRepositoryInterface
 
     /**
      * Check if a model exists by its identifier.
-     *
-     * @param int|string $id
-     * @return bool
      */
-    public function exists($id): bool;
+    public function exists(int|string $id): bool;
 
     // TODO: mutation methods are not implemented yet as they conflict with the (cached) storage solution in `RepositoryInterface`.
     // We need to separate caching and database storage first before we can re-introduce these methods.

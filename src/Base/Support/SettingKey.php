@@ -79,7 +79,7 @@ final class SettingKey
         $normalized = self::normalize($key);
         $suffix     = 'Delivery';
 
-        if (substr($normalized, -strlen($suffix)) === $suffix && $normalized !== $suffix) {
+        if (str_ends_with($normalized, $suffix) && $normalized !== $suffix) {
             $normalized = substr($normalized, 0, -strlen($suffix));
         }
 

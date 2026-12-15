@@ -11,7 +11,7 @@ External Controller → Endpoint Handler → Versioned Request/Response
 The system consists of:
 
 - **AbstractEndpoint**: Base class that merges interface and implementation, defines abstract methods for creating versioned requests and responses to reduce duplication
-- **EndpointRegistry**: Simple static registry providing handler class constants
+- **EndpointRegistry**: Backed enum whose cases hold the handler classes
 - **Endpoint Handlers**: Specific endpoint implementations in the `Handler/` subdirectory (e.g., `GetDeliveryOptionsEndpoint`)
 - **Versioned Resources**: Single-version response formatters implementing `VersionedResourceInterface`
 - **Versioned Requests**: Single-version request validators implementing `VersionedRequestInterface`
@@ -42,21 +42,13 @@ Follow these steps to create a new endpoint:
 
 #### 1. Add Endpoint Identifier
 
-Add your endpoint constant to `EndpointRegistry.php`:
+Add a case for your endpoint to `EndpointRegistry.php`. `all()` reads the cases, so it needs no change:
 
 ```php
-class EndpointRegistry
+enum EndpointRegistry: string
 {
-    public const DELIVERY_OPTIONS = GetDeliveryOptionsEndpoint::class;
-    public const SHIPMENTS = GetShipmentsEndpoint::class; // ← Add new constant
-
-    public static function all(): array
-    {
-        return [
-            self::DELIVERY_OPTIONS,
-            self::SHIPMENTS, // ← Add to all() method
-        ];
-    }
+    case DELIVERY_OPTIONS = GetDeliveryOptionsEndpoint::class;
+    case SHIPMENTS = GetShipmentsEndpoint::class; // ← Add new case
 }
 ```
 
@@ -206,7 +198,7 @@ class ShipmentsV1Resource extends AbstractVersionedResource
 }
 ```
 
-That's it! The endpoint is now ready to use. No additional configuration is needed since the constant maps directly to the handler class.
+That's it! The endpoint is now ready to use. No additional configuration is needed, because the value of the case is the handler class.
 
 ### Integrating into External Applications
 
@@ -242,7 +234,7 @@ class MyParcelWordPressController
         $request = $this->convertToSymfonyRequest($wpRequest);
 
         // Get handler from PDK DI container using EndpointRegistry
-        $handler = Pdk::get(EndpointRegistry::DELIVERY_OPTIONS);
+        $handler = Pdk::get(EndpointRegistry::DELIVERY_OPTIONS->value);
 
         // Handle request directly
         $response = $handler->handle($request);
@@ -292,7 +284,7 @@ class MyParcelApiHandler
         try {
             // Determine endpoint handler class
             $handlerClass = match($endpoint) {
-                'delivery-options' => EndpointRegistry::DELIVERY_OPTIONS,
+                'delivery-options' => EndpointRegistry::DELIVERY_OPTIONS->value,
                 default => throw new InvalidArgumentException("Unknown endpoint: $endpoint")
             };
 
@@ -398,7 +390,7 @@ it('validates request parameters', function () {
 
 Following the architectural decisions outlined in the ADRs above:
 
-1. **Always use EndpointRegistry constants** - Use `EndpointRegistry::DELIVERY_OPTIONS` to get handler class names
+1. **Always use EndpointRegistry cases** - Use `EndpointRegistry::DELIVERY_OPTIONS->value` to get handler class names
 2. **Version everything** - Plan for API evolution from day one (see **[ADR-0011: Header-based API Versioning]({{ADR-0011-LINK}})**)
 3. **Single-version resources** - Each resource handles exactly one API version
 4. **Handle errors gracefully** - Use `ProblemDetails` and `ProblemDetailsResource` following RFC 9457
