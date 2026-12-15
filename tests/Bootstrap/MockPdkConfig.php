@@ -35,13 +35,14 @@ use MyParcelNL\Pdk\Base\Contract\ConfigInterface;
 use MyParcelNL\Pdk\Base\Contract\CronServiceInterface;
 use MyParcelNL\Pdk\Base\FileSystemInterface;
 use MyParcelNL\Pdk\Base\Model\AppInfo;
+use MyParcelNL\Pdk\Cache\ArrayCacheStore;
+use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
 use MyParcelNL\Pdk\Frontend\Contract\ViewServiceInterface;
 use MyParcelNL\Pdk\Language\Contract\LanguageServiceInterface;
 use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
-use MyParcelNL\Pdk\Storage\Contract\StorageInterface;
-use MyParcelNL\Pdk\Storage\MemoryCacheStorage;
 use MyParcelNL\Pdk\Tests\Api\Guzzle7ClientAdapter;
 use Psr\Log\LoggerInterface;
+use function DI\autowire;
 use function DI\factory;
 use function DI\get;
 
@@ -80,6 +81,7 @@ class MockPdkConfig
             AuditServiceInterface::class                => get(AuditService::class),
             PdkAuditRepositoryInterface::class          => get(MockPdkAuditRepository::class),
             BackendEndpointServiceInterface::class      => get(MockBackendEndpointService::class),
+            CacheInterface::class                       => get(MockArrayCacheStore::class),
             ClientAdapterInterface::class               => get(Guzzle7ClientAdapter::class),
             ConfigInterface::class                      => get(MockConfig::class),
             CronServiceInterface::class                 => get(MockCronService::class),
@@ -105,7 +107,6 @@ class MockPdkConfig
             PdkWebhookServiceInterface::class           => get(MockPdkWebhookService::class),
             PdkWebhooksRepositoryInterface::class       => get(MockPdkWebhooksRepository::class),
             PdkSettingsRepositoryInterface::class       => get(MockSettingsRepository::class),
-            StorageInterface::class                     => get(MockMemoryCacheStorage::class),
             TaxServiceInterface::class                  => get(MockTaxService::class),
             ViewServiceInterface::class                 => get(MockViewService::class),
 
@@ -117,7 +118,12 @@ class MockPdkConfig
             WhoamiService::class                        => get(MockWhoamiService::class),
             CarrierCapabilitiesRepository::class        => get(MockCarrierCapabilitiesRepository::class),
 
-            MemoryCacheStorage::class => get(MockMemoryCacheStorage::class),
+            ArrayCacheStore::class     => get(MockArrayCacheStore::class),
+            MockArrayCacheStore::class => autowire()->constructor(
+                get('cachePrefix'),
+                get('cacheNamespace'),
+                get('cacheDefaultTime')
+            ),
         ];
     }
 }

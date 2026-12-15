@@ -30,7 +30,7 @@ final class PdkContext extends AbstractContext
      */
     public function __construct()
     {
-        putenv('PDK_DISABLE_CACHE=true');
+        putenv('PDK_DISABLE_CONTAINER_CACHE=true');
 
         MockPdkFactory::create([
             'configDirs' => value([

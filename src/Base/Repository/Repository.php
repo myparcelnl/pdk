@@ -20,7 +20,7 @@ class Repository
      *
      * The memory belongs to this instance and lasts for the current request only. Another class cannot read or
      * forget it, and it is never stored outside the request, so it can hold customer data and platform objects. Data
-     * that may be kept for longer than one request belongs in a cache, not here.
+     * that may be kept for longer than one request goes through `CacheInterface`.
      */
     protected function memo(string $key, callable $callback, bool $force = false): mixed
     {

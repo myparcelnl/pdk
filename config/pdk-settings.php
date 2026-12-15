@@ -140,6 +140,33 @@ return [
     'disabledSettings' => value([]),
 
     /**
+     * Start of every cache key of this app. CacheInterface::clear() removes every key that starts with it, also the
+     * keys of earlier versions.
+     */
+
+    'cacheNamespace' => factory(function () {
+        return sprintf('%s.', PdkFacade::getAppInfo()->name);
+    }),
+
+    /**
+     * Prefix of every cache key. It contains the version, so a new version does not read the data of an earlier one.
+     */
+
+    'cachePrefix' => factory(function () {
+        return sprintf(
+            '%s%s.',
+            PdkFacade::get('cacheNamespace'),
+            preg_replace('/[^A-Za-z0-9_]/', '_', PdkFacade::getAppInfo()->version)
+        );
+    }),
+
+    /**
+     * Seconds a cached value is kept when no TTL is given. The default is 1 day.
+     */
+
+    'cacheDefaultTime' => value(86400),
+
+    /**
      * Prefix for all settings keys.
      */
 

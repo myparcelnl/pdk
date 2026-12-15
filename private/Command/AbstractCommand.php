@@ -13,6 +13,8 @@ use MyParcelNL\Pdk\Base\Pdk;
 use MyParcelNL\Pdk\Console\Concern\HasCommandContext;
 use MyParcelNL\Pdk\Console\Contract\HasCommandContextInterface;
 use MyParcelNL\Pdk\Facade\Pdk as PdkFacade;
+use MyParcelNL\Pdk\Logger\AbstractLogger;
+use MyParcelNL\Pdk\Logger\Contract\PdkLoggerInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -77,6 +79,12 @@ abstract class AbstractCommand extends Command implements HasCommandContextInter
 
             FileSystemInterface::class => autowire(FileSystem::class),
             PdkInterface::class        => autowire(Pdk::class),
+            // Discard all PDK logs, such as those of the console cache store.
+            PdkLoggerInterface::class  => value(new class extends AbstractLogger {
+                public function log($level, $message, array $context = []): void
+                {
+                }
+            }),
         ]);
     }
 
