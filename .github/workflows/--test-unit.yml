@@ -40,19 +40,17 @@ jobs:
         run: |
           if [ "${COVERAGE}" != 'true' ]; then
             docker compose run php \
-              php -dmemory_limit=512M -dauto_prepend_file=tests/bootstrap.php \
+              php -dmemory_limit=512M \
               vendor/bin/pest \
-                --colors=always \
-                --no-interaction
+                --colors=always
             exit 0
           fi
 
           docker compose run php \
-            php -dmemory_limit=512M -dpcov.enabled=1 -dauto_prepend_file=tests/bootstrap.php \
+            php -dmemory_limit=512M -dpcov.enabled=1 \
             vendor/bin/pest \
               --colors=always \
-              --coverage-clover=clover.xml \
-              --no-interaction
+              --coverage-clover=clover.xml
 
           # Strip the /app/ prefix from the coverage paths before uploading.
           sed -i 's/\/app\///g' clover.xml

@@ -17,86 +17,68 @@ use MyParcelNL\Pdk\Tests\Bootstrap\MockAbstractViewService;
  */
 dataset('components', [
     'init script' => [
-        'callback' => function () {
-            return function () {
-                return Frontend::renderInitScript();
-            };
-        },
-        'views'    => MockAbstractViewService::ALL_PDK_PAGES,
+        function () {
+            return Frontend::renderInitScript();
+        }, // callback
+        MockAbstractViewService::ALL_PDK_PAGES, // views
     ],
 
     'modals' => [
-        'callback' => function () {
-            return function () {
-                return Frontend::renderModals();
-            };
-        },
-        'views'    => [
+        function () {
+            return Frontend::renderModals();
+        }, // callback
+        [
             MockAbstractViewService::PAGE_ORDER_LIST,
             MockAbstractViewService::PAGE_ORDER,
-        ],
+        ], // views
     ],
 
     'notifications' => [
-        'callback' => function () {
-            return function () {
-                return Frontend::renderNotifications();
-            };
-        },
-        'views'    => MockAbstractViewService::ALL_PDK_PAGES,
+        function () {
+            return Frontend::renderNotifications();
+        }, // callback
+        MockAbstractViewService::ALL_PDK_PAGES, // views
     ],
 
     'order box' => [
-        'callback' => function () {
-            return function () {
-                return Frontend::renderOrderBox(new PdkOrder(['externalIdentifier' => 'P00924872']));
-            };
-        },
-        'views'    => [MockAbstractViewService::PAGE_ORDER],
+        function () {
+            return Frontend::renderOrderBox(new PdkOrder(['externalIdentifier' => 'P00924872']));
+        }, // callback
+        [MockAbstractViewService::PAGE_ORDER], // views
     ],
 
     'order list column' => [
-        'callback' => function () {
-            return function () {
-                return Frontend::renderOrderListItem(new PdkOrder(['externalIdentifier' => 'P00924878']));
-            };
-        },
-        'views'    => [MockAbstractViewService::PAGE_ORDER_LIST],
+        function () {
+            return Frontend::renderOrderListItem(new PdkOrder(['externalIdentifier' => 'P00924878']));
+        }, // callback
+        [MockAbstractViewService::PAGE_ORDER_LIST], // views
     ],
 
     'plugin settings' => [
-        'callback' => function () {
-            return function () {
-                return Frontend::renderPluginSettings();
-            };
-        },
-        'views'    => [MockAbstractViewService::PAGE_PLUGIN_SETTINGS],
+        function () {
+            return Frontend::renderPluginSettings();
+        }, // callback
+        [MockAbstractViewService::PAGE_PLUGIN_SETTINGS], // views
     ],
 
     'product settings' => [
-        'callback' => function () {
-            return function () {
-                return Frontend::renderProductSettings(new PdkProduct());
-            };
-        },
-        'views'    => [MockAbstractViewService::PAGE_PRODUCT],
+        function () {
+            return Frontend::renderProductSettings(new PdkProduct());
+        }, // callback
+        [MockAbstractViewService::PAGE_PRODUCT], // views
     ],
 
     'child product settings' => [
-        'callback' => function () {
-            return function () {
-                return Frontend::renderChildProductSettings(new PdkProduct(['parent' => new PdkProduct()]));
-            };
-        },
-        'views'    => [MockAbstractViewService::PAGE_CHILD_PRODUCT],
+        function () {
+            return Frontend::renderChildProductSettings(new PdkProduct(['parent' => new PdkProduct()]));
+        }, // callback
+        [MockAbstractViewService::PAGE_CHILD_PRODUCT], // views
     ],
 
     'delivery options' => [
-        'callback' => function () {
-            return function () {
-                return Frontend::renderDeliveryOptions(new PdkCart());
-            };
-        },
-        'views'    => [MockAbstractViewService::PAGE_CHECKOUT],
+        function () {
+            return Frontend::renderDeliveryOptions(new PdkCart());
+        }, // callback
+        [MockAbstractViewService::PAGE_CHECKOUT], // views
     ],
 ]);

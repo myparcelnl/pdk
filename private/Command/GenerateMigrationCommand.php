@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Console\Command;
 
 use RuntimeException;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -15,10 +16,9 @@ use Symfony\Component\Console\Output\OutputInterface;
  * Scaffolds a new timestamped migration file (YYYY_MM_DD_HHMMSS_<slug>.php) for a plugin.
  * Run `composer console help generate:migration` for full usage.
  */
+#[AsCommand(name: 'generate:migration')]
 final class GenerateMigrationCommand extends Command
 {
-    protected static $defaultName = 'generate:migration';
-
     private const DEFAULT_MIGRATION_DIR = 'src/Migration';
 
     protected function configure(): void
@@ -61,14 +61,9 @@ HELP
     /**
      * Generates a timestamped migration stub file in the target directory.
      *
-     * Returns 0 when the file is written, or 1 when the slug is invalid, the target
-     * directory does not exist, or the file already exists. Plain integers are used
-     * instead of the Command::SUCCESS/FAILURE constants, which only exist in
-     * symfony/console 4.4+ (this command must also run on the supported 2.x/3.x).
-     *
-     * @noinspection ReturnTypeCanBeDeclaredInspection
+     * Fails when the slug is invalid, the target directory does not exist, or the file already exists.
      */
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $slug = (string) $input->getArgument('slug');
 
@@ -78,7 +73,7 @@ HELP
                 $slug
             ));
 
-            return 1;
+            return self::FAILURE;
         }
 
         $cwd = getcwd();
@@ -86,7 +81,7 @@ HELP
         if (false === $cwd) {
             $output->writeln('<error>Unable to determine the current working directory.</error>');
 
-            return 1;
+            return self::FAILURE;
         }
 
         $dir       = trim((string) $input->getOption('dir'), '/');
@@ -95,7 +90,7 @@ HELP
         if (! is_dir($targetDir)) {
             $output->writeln(sprintf('<error>Target directory does not exist: %s</error>', $targetDir));
 
-            return 1;
+            return self::FAILURE;
         }
 
         $basename = date('Y_m_d_His') . '_' . $slug;
@@ -104,7 +99,7 @@ HELP
         if (file_exists($path)) {
             $output->writeln(sprintf('<error>File already exists: %s</error>', $path));
 
-            return 1;
+            return self::FAILURE;
         }
 
         $written = file_put_contents($path, $this->renderStub());
@@ -115,7 +110,7 @@ HELP
 
         $output->writeln(sprintf('<info>Created: %s</info>', $path));
 
-        return 0;
+        return self::SUCCESS;
     }
 
     private function renderStub(): string

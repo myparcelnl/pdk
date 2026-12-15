@@ -13,7 +13,6 @@ use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use function Spatie\Snapshots\assertMatchesJsonSnapshot;
 
 usesShared(new UsesMockPdkInstance(), new UsesAccountMock());
 
@@ -36,5 +35,5 @@ it('creates order collection from queried data', function () {
         ['shipment.carrier.capabilities', 'shipment.carrier.returnCapabilities']
     );
 
-    assertMatchesJsonSnapshot(json_encode($arrayWithoutCapabilities));
+    expect($arrayWithoutCapabilities)->toMatchSnapshot();
 });

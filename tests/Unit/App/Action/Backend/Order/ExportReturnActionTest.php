@@ -29,7 +29,6 @@ use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use function Spatie\Snapshots\assertMatchesJsonSnapshot;
 
 usesShared(new UsesMockPdkInstance(), new UsesAccountMock(), new UsesApiMock());
 
@@ -67,7 +66,7 @@ it('exports return', function (PdkOrderCollectionFactory $ordersFactory) {
         ]);
     }, $content['data']['orders']);
 
-    assertMatchesJsonSnapshot(json_encode($content));
+    expect($content)->toMatchSnapshot();
     expect($response)
         ->toBeInstanceOf(Response::class)
         ->and($response->getStatusCode())

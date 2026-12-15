@@ -24,10 +24,10 @@ use function MyParcelNL\Pdk\Tests\usesShared;
 
 usesShared(new UsesMockPdkInstance(), new UsesAccountMock(), new UsesApiMock(), new UsesNotificationsMock(), new UsesSettingsMock());
 
-it('updates order status', function (string $settingName, $value, $result) {
+it('updates order status', function (string $settingName, $status, $result) {
     factory(OrderSettings::class)
         ->{"with$settingName"}(
-            $value
+            $status
         )
         ->store();
 

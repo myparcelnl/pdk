@@ -17,7 +17,6 @@ use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use function Spatie\Snapshots\assertMatchesJsonSnapshot;
 
 usesShared(new UsesMockPdkInstance(), new UsesAccountMock());
 
@@ -33,7 +32,7 @@ it('gets context data', function (string $id, array $arguments) {
 
     $context = $service->createContexts([$id], $arguments);
 
-    assertMatchesJsonSnapshot(json_encode($context->toArrayWithoutNull()));
+    expect($context->toArrayWithoutNull())->toMatchSnapshot();
 })->with([
     'global' => [
         'id'        => Context::ID_GLOBAL,

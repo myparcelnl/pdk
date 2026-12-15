@@ -176,7 +176,7 @@ it('updates validity of api key', function (?string $apiKey, bool $expectedValid
 
     $account = Settings::all()->account;
     expect($account->apiKeyValid)->toBe($expectedValidity);
-})->with([null, false], ['', false], ['valid-api-key', true]);
+})->with([[null, false], ['', false], ['valid-api-key', true]]);
 
 it('writes the V2 carrier name to the shop when ImplicationsService returns a name', function () {
     MockImplicationsService::setDefaultCarrierName('POSTNL');

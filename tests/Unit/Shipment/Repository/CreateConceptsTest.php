@@ -23,7 +23,6 @@ use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use function Spatie\Snapshots\assertMatchesJsonSnapshot;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesCarrierV2;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 
@@ -83,20 +82,20 @@ it(
             ->and($createdConcepts)
             ->toBeInstanceOf(ShipmentCollection::class);
 
-        assertMatchesJsonSnapshot(json_encode($shipments));
+        expect($shipments)->toMatchSnapshot();
     }
 )->with([
     'bare minimum'                                => [
-        'input' => function () {
+        function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
                     ->withCarrier(RefTypesCarrierV2::POSTNL)
                     ->withRecipient(DEFAULT_INPUT_RECIPIENT)
             );
-        },
+        }, // shipmentCollectionFactory
     ],
     'address with address1 and address2 combined' => [
-        'input' => function () {
+        function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
                     ->withCarrier(RefTypesCarrierV2::POSTNL)
@@ -107,11 +106,11 @@ it(
                         ])
                     )
             );
-        },
+        }, // shipmentCollectionFactory
     ],
 
     'simple domestic shipment'                    => [
-        'input' => function () {
+        function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
                     ->withCarrier(RefTypesCarrierV2::POSTNL)
@@ -122,10 +121,10 @@ it(
                         ])
                     )
             );
-        },
+        }, // shipmentCollectionFactory
     ],
     'shipment to be delivered in the past'        => [
-        'input' => function () {
+        function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
                     ->withCarrier(RefTypesCarrierV2::POSTNL)
@@ -134,50 +133,50 @@ it(
                     )
                     ->withRecipient(DEFAULT_INPUT_RECIPIENT)
             );
-        },
+        }, // shipmentCollectionFactory
     ],
     'domestic with pickup'                        => [
-        'input' => function () {
+        function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
                     ->withDeliveryOptionsWithPickupLocationInTheNetherlands()
                     ->withCarrier(RefTypesCarrierV2::POSTNL)
                     ->withRecipient(DEFAULT_INPUT_RECIPIENT)
             );
-        },
+        }, // shipmentCollectionFactory
     ],
     'row shipment'                                => [
-        'input' => function () {
+        function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
                     ->withCustomsDeclaration(factory(CustomsDeclaration::class))
                     ->withCarrier(RefTypesCarrierV2::POSTNL)
                     ->withRecipient(['cc' => CountryCodes::CC_CA] + DEFAULT_INPUT_RECIPIENT)
             );
-        },
+        }, // shipmentCollectionFactory
     ],
     'shipment with weight in customs declaration' => [
-        'input' => function () {
+        function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
                     ->withCarrier(RefTypesCarrierV2::POSTNL)
                     ->withRecipient(['cc' => CountryCodes::CC_US] + DEFAULT_INPUT_RECIPIENT)
                     ->withCustomsDeclaration(factory(CustomsDeclaration::class)->withWeight(1000))
             );
-        },
+        }, // shipmentCollectionFactory
     ],
     'eu shipment with pickup'                     => [
-        'input' => function () {
+        function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
                     ->withCarrier(RefTypesCarrierV2::POSTNL)
                     ->withRecipient(['cc' => CountryCodes::CC_DE] + DEFAULT_INPUT_RECIPIENT)
                     ->withDeliveryOptionsWithPickupLocationInEU()
             );
-        },
+        }, // shipmentCollectionFactory
     ],
     'multicollo'                                  => [
-        'input' => function () {
+        function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
                     ->withCarrier(RefTypesCarrierV2::POSTNL)
@@ -188,34 +187,34 @@ it(
                     ->withRecipient(DEFAULT_INPUT_RECIPIENT)
                     ->withReferenceIdentifier('my-multicollo-set')
             );
-        },
+        }, // shipmentCollectionFactory
     ],
     'multiple shipments'                          => [
-        'input' => function () {
+        function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)->withCarrier(RefTypesCarrierV2::POSTNL),
                 factory(Shipment::class)->withCarrier(RefTypesCarrierV2::DHL_FOR_YOU)
             );
-        },
+        }, // shipmentCollectionFactory
     ],
     'GLS shipment'                                => [
-        'input' => function () {
+        function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
                     ->withCarrier(RefTypesCarrierV2::GLS)
                     ->withRecipient(DEFAULT_INPUT_RECIPIENT)
             );
-        },
+        }, // shipmentCollectionFactory
     ],
     'GLS shipment with pickup'                    => [
-        'input' => function () {
+        function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
                     ->withCarrier(RefTypesCarrierV2::GLS)
                     ->withDeliveryOptionsWithPickupLocationInTheNetherlands()
                     ->withRecipient(DEFAULT_INPUT_RECIPIENT)
             );
-        },
+        }, // shipmentCollectionFactory
     ],
 ]);
 

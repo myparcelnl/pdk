@@ -81,7 +81,6 @@ it('correctly decodes a json body', function () {
     // Use reflection to access protected method
     $reflection = new \ReflectionClass($request);
     $method     = $reflection->getMethod('getRequestBody');
-    $method->setAccessible(true);
 
     $body = $method->invoke($request);
 
@@ -97,7 +96,6 @@ it('getValidationErrorMessage() returns null if there are no validation errors',
     // Use reflection to access protected method
     $reflection = new \ReflectionClass($request);
     $method     = $reflection->getMethod('getValidationErrorMessage');
-    $method->setAccessible(true);
 
     expect($method->invoke($request))->toBeNull();
 });

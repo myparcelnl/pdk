@@ -11,8 +11,8 @@ use function MyParcelNL\Pdk\Tests\usesShared;
 
 usesShared(new UsesMockPdkInstance());
 
-it('creates fulfilment order note from pdk order note', function (array $result, array $input) {
-    $pdkOrderNote = OrderNote::fromPdkOrderNote(new PdkOrderNote($input));
+it('creates fulfilment order note from pdk order note', function (array $fulfilmentOrderNote, array $pdkOrderNote) {
+    $orderNote = OrderNote::fromPdkOrderNote(new PdkOrderNote($pdkOrderNote));
 
-    expect($pdkOrderNote->toArrayWithoutNull())->toEqual($result);
+    expect($orderNote->toArrayWithoutNull())->toEqual($fulfilmentOrderNote);
 })->with('pdkOrderNotesToFulfilmentNotes');

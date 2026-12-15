@@ -15,7 +15,6 @@ use MyParcelNL\Pdk\Tests\Api\Response\ExamplePostIdsResponse;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
 use MyParcelNL\Pdk\Tests\Uses\UsesEachMockPdkInstance;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use function Spatie\Snapshots\assertMatchesJsonSnapshot;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesCarrier;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesCarrierV2;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
@@ -57,7 +56,7 @@ it('creates return shipment', function (array $input) {
     expect($createdReturnShipments)
         ->toBeInstanceOf(ShipmentCollection::class);
 
-    assertMatchesJsonSnapshot(json_encode($array));
+    expect($array)->toMatchSnapshot();
 })->with([
     'simple domestic shipment' => [
         'input' => [

@@ -30,7 +30,6 @@ use MyParcelNL\Sdk\Services\Capabilities\SupportedCapabilitiesFilter;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use function Spatie\Snapshots\assertMatchesJsonSnapshot;
 
 uses()->group('checkout');
 
@@ -103,7 +102,7 @@ it(
 
         $carrierSettings = $service->createAllCarrierSettings(new PdkCart($cart));
 
-        assertMatchesJsonSnapshot(json_encode($carrierSettings));
+        expect($carrierSettings)->toMatchSnapshot();
     }
 )->with([
     'simple' => [

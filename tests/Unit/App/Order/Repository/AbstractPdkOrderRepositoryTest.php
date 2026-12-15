@@ -36,7 +36,7 @@ it('gets multiple orders', function () {
         ->toHaveLength(3)
         ->and(
             $orders->every(function ($order) {
-                return is_a($order, PdkOrder::class);
+                return $order instanceof PdkOrder;
             })
         )
         ->toBeTrue();

@@ -8,7 +8,6 @@ namespace MyParcelNL\Pdk\Fulfilment\Model;
 use MyParcelNL\Pdk\App\Order\Model\PdkProduct;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use function Spatie\Snapshots\assertMatchesJsonSnapshot;
 
 usesShared(new UsesMockPdkInstance());
 it('creates fulfilment product from pdk product', function (array $input) {
@@ -16,7 +15,7 @@ it('creates fulfilment product from pdk product', function (array $input) {
     $product    = Product::fromPdkProduct($pdkProduct);
 
     expect($product)->toBeInstanceOf(Product::class);
-    assertMatchesJsonSnapshot(json_encode($product->toArrayWithoutNull()));
+    expect($product->toArrayWithoutNull())->toMatchSnapshot();
 })->with([
     'empty product'            => [[]],
     'product with all options' => [
@@ -32,5 +31,5 @@ it('creates fulfilment product from pdk product', function (array $input) {
 it('returns empty fulfilment product when no pdk product is passed', function () {
     $product = Product::fromPdkProduct(null);
     expect($product)->toBeInstanceOf(Product::class);
-    assertMatchesJsonSnapshot(json_encode($product->toArrayWithoutNull()));
+    expect($product->toArrayWithoutNull())->toMatchSnapshot();
 });

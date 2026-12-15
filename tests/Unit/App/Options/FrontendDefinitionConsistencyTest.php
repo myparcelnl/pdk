@@ -40,7 +40,6 @@ it('hand-curated overrides do not shadow definition-derived allow or price keys'
     }
 
     $method = new ReflectionMethod(DeliveryOptionsService::class, 'getCarrierSettingsMap');
-    $method->setAccessible(true);
     $map = $method->invoke(null);
 
     foreach ($map as $frontendKey => $settingsValue) {

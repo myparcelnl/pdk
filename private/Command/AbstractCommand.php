@@ -58,12 +58,12 @@ abstract class AbstractCommand extends Command implements HasCommandContextInter
     /**
      * @param  \Symfony\Component\Console\Input\InputInterface   $input
      * @param  \Symfony\Component\Console\Output\OutputInterface $output
-     *
-     * @noinspection ReturnTypeCanBeDeclaredInspection
      */
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $this->setCommandContext($this->getName(), $input, $output);
+
+        return self::SUCCESS;
     }
 
     /**

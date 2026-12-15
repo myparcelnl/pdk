@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Console\Command;
 
 use MyParcelNL\Pdk\Console\Types\Php\IdeHelperGenerator;
+use Symfony\Component\Console\Attribute\AsCommand;
 
+#[AsCommand(name: 'generate:ide-helper')]
 final class GenerateIdeHelperCommand extends AbstractGenerateTypesCommand
 {
-    protected static $defaultName = 'generate:ide-helper';
-
     protected function configure(): void
     {
         parent::configure();

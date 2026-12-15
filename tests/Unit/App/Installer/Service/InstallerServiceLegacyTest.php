@@ -177,7 +177,10 @@ it('[legacy] runs down migrations on uninstall', function () {
     ]);
 });
 
-it('[legacy] passes through arbitrary arguments', function ($_, array $result) {
+it('[legacy] passes through arbitrary arguments', function ($method, array $result) {
+    // Pest passes an untyped closure argument through without calling it.
+    $method();
+
     /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockLogger $logger */
     $logger = Pdk::get(LoggerInterface::class);
 

@@ -41,7 +41,7 @@ class MockPdkOrderNoteRepository extends AbstractPdkOrderNoteRepository
      */
     public function getFromOrder(PdkOrder $order): PdkOrderNoteCollection
     {
-        $notes = $this->notes->get($order->externalIdentifier) ?? [];
+        $notes = $this->notes->get($order->externalIdentifier ?? '') ?? [];
 
         if ($notes instanceof PdkOrderNoteCollection) {
             $notes = $notes->toArray();

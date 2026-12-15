@@ -5,13 +5,16 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Tests\Hook;
 
-use PHPUnit\Runner\BeforeFirstTestHook;
+use PHPUnit\Runner\Extension\Extension;
+use PHPUnit\Runner\Extension\Facade;
+use PHPUnit\Runner\Extension\ParameterCollection;
+use PHPUnit\TextUI\Configuration\Configuration;
 
-final class ClearContainerCacheHook implements BeforeFirstTestHook
+final class ClearContainerCacheHook implements Extension
 {
     private const CACHE_DIR = __DIR__ . '/../../.cache';
 
-    public function executeBeforeFirstTest(): void
+    public function bootstrap(Configuration $configuration, Facade $facade, ParameterCollection $parameters): void
     {
         putenv('PDK_DISABLE_CACHE=1');
 

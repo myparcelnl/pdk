@@ -22,10 +22,22 @@ usesShared(
 );
 
 dataset('languages', [
-    ['language' => 'en-GB', 'translation' => 'Send help', 'iso2' => 'en'],
-    ['language' => 'nl-NL', 'translation' => 'Stuur hulp', 'iso2' => 'nl'],
+    [
+        'en-GB', // language
+        'Send help', // translation
+        'en', // iso2
+    ],
+    [
+        'nl-NL', // language
+        'Stuur hulp', // translation
+        'nl', // iso2
+    ],
     // Use current language, which is 'en' in MockAbstractLanguageService.
-    ['language' => null, 'translation' => 'Send help', 'iso2' => 'en'],
+    [
+        null, // language
+        'Send help', // translation
+        'en', // iso2
+    ],
 ]);
 
 it('gets current language', function () {
@@ -38,7 +50,7 @@ it('loads translations from file', function (?string $language) {
 
 
 it('loads fallback translations from file if language is not supported', function () {
-    expect(Language::getTranslations('tr-TR'))->toBeArray(['send_help' => 'Send help']);
+    expect(Language::getTranslations('tr-TR'))->toMatchArray(['send_help' => 'Send help']);
 });
 
 

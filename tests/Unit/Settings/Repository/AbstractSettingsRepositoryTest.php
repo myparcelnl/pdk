@@ -17,7 +17,6 @@ use MyParcelNL\Pdk\Tests\Bootstrap\MockSettingsRepository;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use function DI\autowire;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use function Spatie\Snapshots\assertMatchesJsonSnapshot;
 
 usesShared(
     new UsesMockPdkInstance([
@@ -46,7 +45,7 @@ it('retrieves all categories and fields', function () {
     $repository = Pdk::get(PdkSettingsRepositoryInterface::class);
     $settings   = $repository->all();
 
-    assertMatchesJsonSnapshot(json_encode($settings->toArrayWithoutNull()));
+    expect($settings->toArrayWithoutNull())->toMatchSnapshot();
 });
 
 it('skips malformed entries when retrieving collection settings', function () {

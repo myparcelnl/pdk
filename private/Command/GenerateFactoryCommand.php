@@ -11,14 +11,14 @@ use MyParcelNL\Pdk\Console\GenerateFactory\Service\CollectionFactoryGeneratorSer
 use MyParcelNL\Pdk\Console\GenerateFactory\Service\ModelFactoryGeneratorService;
 use MyParcelNL\Pdk\Console\Types\Shared\Model\ClassDefinition;
 use MyParcelNL\Pdk\Facade\Pdk;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
+#[AsCommand(name: 'generate:factory')]
 final class GenerateFactoryCommand extends AbstractCommand
 {
     use ParsesSource;
-
-    protected static $defaultName = 'generate:factory';
 
     protected function configure(): void
     {

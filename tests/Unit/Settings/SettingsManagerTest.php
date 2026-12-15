@@ -24,7 +24,6 @@ use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 
 use function DI\autowire;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use function Spatie\Snapshots\assertMatchesJsonSnapshot;
 
 uses()->group('frontend', 'settings');
 
@@ -48,7 +47,7 @@ it('returns all keys', function () {
 
     expect($settings)->toBeInstanceOf(SettingsModel::class);
 
-    assertMatchesJsonSnapshot(json_encode($settings->toArrayWithoutNull()));
+    expect($settings->toArrayWithoutNull())->toMatchSnapshot();
 });
 
 it('retrieves a single settings category', function () {

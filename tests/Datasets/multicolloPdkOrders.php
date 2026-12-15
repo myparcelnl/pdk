@@ -19,7 +19,7 @@ dataset('multicolloPdkOrders', [
     // collo.max > 1 → CarrierValidationService::supportsMultiCollo() returns true → single shipment with secondary_shipments.
     // The default account carrier (POSTNL with withAllCapabilities, collo max 10) is used as-is.
     'real multicollo order' => [
-        'factory'                   => function () {
+        'orderFactory'              => function () {
             return factory(PdkOrderCollection::class)->push(
                 factory(PdkOrder::class)
                     ->withDeliveryOptions(
@@ -36,7 +36,7 @@ dataset('multicolloPdkOrders', [
     // Directly updates the stored account's POSTNL carrier to have collo max 1, bypassing the factory
     // chain which would re-apply withAllCarriers() and reset collo to max 10.
     'fake multicollo' => [
-        'factory'                   => function () {
+        'orderFactory'              => function () {
             /** @var PdkAccountRepositoryInterface $accountRepository */
             $accountRepository = Pdk::get(PdkAccountRepositoryInterface::class);
             $account           = $accountRepository->getAccount();

@@ -15,8 +15,6 @@ use function DI\get;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\mockPdkProperties;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use function Spatie\Snapshots\assertMatchesHtmlSnapshot;
-use function Spatie\Snapshots\assertMatchesJsonSnapshot;
 
 usesShared(new UsesMockPdkInstance());
 
@@ -43,10 +41,10 @@ it('renders component', function (callable $callback) {
         $replacedContent = strtr($replacedContent, [$context[1] => '__CONTEXT__']);
         $filteredContext = (new Collection(json_decode($decodedContext, true)))->toArrayWithoutNull();
 
-        assertMatchesJsonSnapshot(json_encode($filteredContext));
+        expect($filteredContext)->toMatchSnapshot();
     }
 
-    assertMatchesHtmlSnapshot($replacedContent);
+    expect($replacedContent)->toMatchSnapshot();
 })->with('components');
 
 it('does not throw errors', function (callable $callback) {
