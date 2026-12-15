@@ -3,6 +3,50 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.0.0-beta.1](https://github.com/myparcelnl/pdk/compare/v5.3.5...v6.0.0-beta.1) (2026-12-15)
+
+### ⚠ BREAKING CHANGES
+
+* - `EndpointRegistry::DELIVERY_OPTIONS` is an enum case, not a class
+name. Use `EndpointRegistry::DELIVERY_OPTIONS->value` where the handler
+class is needed, for example in `Pdk::get()`. See `UPGRADE.md`.
+* - removes the traits `OffsetGetByPhpVersion`, `OffsetGetPhp7` and
+`OffsetGetPhp8` in `MyParcelNL\Pdk\Base\Concern`. Extend `Model`, or
+declare `offsetGet()` in your own class. See `UPGRADE.md`.
+* - the test utilities in `tests/` need Pest 4 or 5. A plugin that uses
+them must require `pestphp/pest` `^4.0 || ^5.0`, register
+`ClearContainerCacheHook` with `<bootstrap class>`, and replace
+`assertMatchesJsonSnapshot()` with `toMatchSnapshot()`. See
+`UPGRADE.md`.
+* - the PDK actions read their parameters only from the query string, and
+only the cart from the request attributes. A plugin that passes action
+parameters in the request body, such as WooCommerce for a POST, must
+pass them in the query string. See `UPGRADE.md`.
+- the PDK requires `symfony/http-foundation` `^5.4`, `^6.3` or `^7.0`.
+* - the PDK requires `php-di/php-di` `^7.1`. A plugin that requires php-di
+6, directly or through another package, must raise that requirement to
+`^7.1`. See `UPGRADE.md`.
+* - the PDK requires PHP 8.3 or higher. Raise the minimum PHP version of
+your plugin to 8.3, and remove a `minimumPhpVersion` override from its
+config. See `UPGRADE.md`.
+
+### build
+
+* raise the dev tools to their newest major versions for php 8.3 ([#605](https://github.com/myparcelnl/pdk/issues/605)) ([48f50ba](https://github.com/myparcelnl/pdk/commit/48f50ba04c49c38aecce74436dd45f19a38916f8))
+
+### :sparkles: New Features
+
+* move the pdk test utilities to pest 4 and 5 ([#604](https://github.com/myparcelnl/pdk/issues/604)) ([16eb6ee](https://github.com/myparcelnl/pdk/commit/16eb6ee317982b9febdd8333c71062d34765d8b7))
+* read action parameters from the query string ([#603](https://github.com/myparcelnl/pdk/issues/603)) ([fef386a](https://github.com/myparcelnl/pdk/commit/fef386a6a92be893713642da1f66a1ba0be801b3)), closes [myparcelnl/pdk#602](https://github.com/myparcelnl/pdk/issues/602)
+* replace the php 7 workarounds with php 8 features ([#606](https://github.com/myparcelnl/pdk/issues/606)) ([a79c632](https://github.com/myparcelnl/pdk/commit/a79c632fbf98b58484039c4f108a2dadeb706427))
+* require php 8.3 or higher ([#599](https://github.com/myparcelnl/pdk/issues/599)) ([8486750](https://github.com/myparcelnl/pdk/commit/8486750cc6b2db1d8721cfef4983e92e18393821))
+* upgrade php-di to 7 ([#602](https://github.com/myparcelnl/pdk/issues/602)) ([77614e6](https://github.com/myparcelnl/pdk/commit/77614e6d97ec8d8880940c8e0179682815d638d4))
+
+### :bug: Bug Fixes
+
+* avoid php 8.4 to 8.6 deprecations ([#600](https://github.com/myparcelnl/pdk/issues/600)) ([00f7b97](https://github.com/myparcelnl/pdk/commit/00f7b97d9d6f08be9cf13fb28c06a0713713d425))
+* **webhook:** fix stale subscriptions after subscribe and unsubscribe ([#607](https://github.com/myparcelnl/pdk/issues/607)) ([0506f80](https://github.com/myparcelnl/pdk/commit/0506f80c364a11e2d6c7acb494fed6822ab9e5d7))
+
 ## [5.3.5](https://github.com/myparcelnl/pdk/compare/v5.3.4...v5.3.5) (2026-12-08)
 
 ### :bug: Bug Fixes
