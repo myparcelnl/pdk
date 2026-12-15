@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Tests\Bootstrap;
 
 use MyParcelNL\Pdk\App\Webhook\Repository\AbstractPdkWebhooksRepository;
-use MyParcelNL\Pdk\Storage\Contract\StorageInterface;
 use MyParcelNL\Pdk\Webhook\Collection\WebhookSubscriptionCollection;
 use MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository;
 use Symfony\Contracts\Service\ResetInterface;
@@ -23,12 +22,11 @@ final class MockPdkWebhooksRepository extends AbstractPdkWebhooksRepository impl
     protected $subscriptions;
 
     /**
-     * @param  \MyParcelNL\Pdk\Storage\Contract\StorageInterface                $storage
      * @param  \MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository $subscriptionRepository
      */
-    public function __construct(StorageInterface $storage, WebhookSubscriptionRepository $subscriptionRepository)
+    public function __construct(WebhookSubscriptionRepository $subscriptionRepository)
     {
-        parent::__construct($storage, $subscriptionRepository);
+        parent::__construct($subscriptionRepository);
 
         $this->reset();
     }

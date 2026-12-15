@@ -40,6 +40,17 @@ function mockPdkProperty(string $property, $value): callable
 }
 
 /**
+ * Make every repository forget what it remembers, as a new request would.
+ */
+function flushRepositoryMemo(): void
+{
+    /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockPdk $mockPdk */
+    $mockPdk = Pdk::get(PdkInterface::class);
+
+    $mockPdk->flushRepositoryMemo();
+}
+
+/**
  * @param  class-string<\MyParcelNL\Pdk\Base\Model\Model|\MyParcelNL\Pdk\Base\Support\Collection> $class
  * @param  mixed                                                                                  ...$args
  */

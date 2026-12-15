@@ -16,6 +16,6 @@ class LanguageRepository extends ApiRepository
      */
     public function getTranslations(string $language, callable $callback): array
     {
-        return $this->retrieve("translations_$language", $callback);
+        return $this->memo("translations_$language", $callback);
     }
 }

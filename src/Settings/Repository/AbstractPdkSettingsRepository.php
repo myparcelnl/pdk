@@ -35,7 +35,7 @@ abstract class AbstractPdkSettingsRepository extends Repository implements PdkSe
      */
     public function all(): Settings
     {
-        return $this->retrieveAll(function () {
+        return $this->memo(self::MEMO_KEY_ALL, function () {
             $settings = new Settings();
 
             foreach ($settings->getAttributes() as $settingsId => $settingsModelOrCollection) {
@@ -94,6 +94,7 @@ abstract class AbstractPdkSettingsRepository extends Repository implements PdkSe
     {
         if (! $settings instanceof SettingsModelCollection) {
             $this->store($this->createSettingsKey($settings->id), $settings->toStorableArray());
+            $this->forgetMemo(self::MEMO_KEY_ALL);
 
             return;
         }
@@ -103,6 +104,7 @@ abstract class AbstractPdkSettingsRepository extends Repository implements PdkSe
         $existing = $this->get($this->createSettingsKey($id)) ?? [];
 
         $this->store($this->createSettingsKey($settings->id), array_replace($existing, $settings->toStorableArray()));
+        $this->forgetMemo(self::MEMO_KEY_ALL);
     }
 
     /**
@@ -113,14 +115,6 @@ abstract class AbstractPdkSettingsRepository extends Repository implements PdkSe
     protected function createSettingsKey(string $input): string
     {
         return Pdk::get('createSettingsKey')($input);
-    }
-
-    /**
-     * @return string
-     */
-    protected function getKeyPrefix(): string
-    {
-        return 'settings_';
     }
 
     /**

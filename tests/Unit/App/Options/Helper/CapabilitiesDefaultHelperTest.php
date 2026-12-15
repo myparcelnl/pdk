@@ -9,13 +9,12 @@ use MyParcelNL\Pdk\App\Options\Contract\OrderOptionDefinitionInterface;
 use MyParcelNL\Pdk\App\Options\Definition\SignatureDefinition;
 use MyParcelNL\Pdk\App\Order\Model\PdkOrder;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
-use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
-use MyParcelNL\Pdk\Storage\Contract\StorageInterface;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
 use function MyParcelNL\Pdk\Tests\factory;
+use function MyParcelNL\Pdk\Tests\flushRepositoryMemo;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
 uses()->group('options', 'tri-state');
@@ -29,9 +28,7 @@ it('returns ENABLED when isSelectedByDefault is true', function () {
         ->store();
 
     // Clear the carrier repository cache so the updated carrier is re-fetched from the account.
-    $storage = Pdk::get(StorageInterface::class);
-    $storage->delete('carrier:POSTNL');
-    $storage->delete('carrier:all');
+    flushRepositoryMemo();
 
     $order = factory(PdkOrder::class)
         ->withDeliveryOptions(factory(DeliveryOptions::class)->withCarrier('POSTNL'))
@@ -47,9 +44,7 @@ it('returns INHERIT when isSelectedByDefault is false', function () {
         ->withAllCapabilities()
         ->store();
 
-    $storage = Pdk::get(StorageInterface::class);
-    $storage->delete('carrier:POSTNL');
-    $storage->delete('carrier:all');
+    flushRepositoryMemo();
 
     $order = factory(PdkOrder::class)
         ->withDeliveryOptions(factory(DeliveryOptions::class)->withCarrier('POSTNL'))

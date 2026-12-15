@@ -9,7 +9,6 @@ use MyParcelNL\Pdk\Account\Repository\AccountRepository;
 use MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface;
 use MyParcelNL\Pdk\Base\Repository\Repository;
 use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
-use MyParcelNL\Pdk\Storage\Contract\StorageInterface;
 
 abstract class AbstractPdkAccountRepository extends Repository implements PdkAccountRepositoryInterface
 {
@@ -24,16 +23,13 @@ abstract class AbstractPdkAccountRepository extends Repository implements PdkAcc
     private $settingsRepository;
 
     /**
-     * @param  \MyParcelNL\Pdk\Storage\Contract\StorageInterface                $storage
      * @param  \MyParcelNL\Pdk\Account\Repository\AccountRepository             $accountRepository
      * @param  \MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface $settingsRepository
      */
     public function __construct(
-        StorageInterface               $storage,
         AccountRepository              $accountRepository,
         PdkSettingsRepositoryInterface $settingsRepository
     ) {
-        parent::__construct($storage);
         $this->accountRepository  = $accountRepository;
         $this->settingsRepository = $settingsRepository;
     }
@@ -50,13 +46,13 @@ abstract class AbstractPdkAccountRepository extends Repository implements PdkAcc
      */
     public function getAccount(bool $force = false): ?Account
     {
-        $account = $this->getFromStorage();
+        return $this->memo('account', function () use ($force) {
+            $account = $force ? null : $this->getFromStorage();
 
-        if ($account) {
-            $this->save('account', $account);
-        }
+            if ($account) {
+                return $account;
+            }
 
-        return $this->retrieve('account', function () {
             // Api key marked as invalid or not set means no account available.
             if (
                 ! $this->settingsRepository->all()->account->apiKeyValid

@@ -94,8 +94,8 @@ class MockAbstractLanguageService extends AbstractLanguageService
 
         $this->fileSystem->put($translationsPath, json_encode($translations));
 
-        // Clear repository cache for the given language
-        $this->repository->save("language_$language", null);
+        // Make the repository read the new translations
+        (fn () => $this->forgetMemo("translations_$language"))->call($this->repository);
     }
 
     /**

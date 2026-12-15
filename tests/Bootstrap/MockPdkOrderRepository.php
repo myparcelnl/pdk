@@ -8,18 +8,20 @@ use MyParcelNL\Pdk\App\Order\Collection\PdkOrderCollection;
 use MyParcelNL\Pdk\App\Order\Model\PdkOrder;
 use MyParcelNL\Pdk\App\Order\Repository\AbstractPdkOrderRepository;
 use MyParcelNL\Pdk\Base\Support\Arr;
-use MyParcelNL\Pdk\Storage\Contract\StorageInterface;
+use Symfony\Contracts\Service\ResetInterface;
 
-class MockPdkOrderRepository extends AbstractPdkOrderRepository
+class MockPdkOrderRepository extends AbstractPdkOrderRepository implements ResetInterface
 {
     /**
-     * @param  \MyParcelNL\Pdk\Storage\Contract\StorageInterface $storage
-     * @param  PdkOrder|PdkOrder[]|PdkOrderCollection            $orders
+     * @var array<string, PdkOrder>
      */
-    public function __construct(StorageInterface $storage, $orders = [])
-    {
-        parent::__construct($storage);
+    private array $orders = [];
 
+    /**
+     * @param  PdkOrder|PdkOrder[]|PdkOrderCollection $orders
+     */
+    public function __construct($orders = [])
+    {
         $collection = $orders instanceof PdkOrderCollection
             ? $orders
             : new PdkOrderCollection(Arr::wrap($orders));
@@ -35,9 +37,10 @@ class MockPdkOrderRepository extends AbstractPdkOrderRepository
     public function get($input): PdkOrder
     {
         $orderData = is_array($input) ? $input : ['externalIdentifier' => $input];
+        $id        = (string) $orderData['externalIdentifier'];
 
-        return $this->retrieve((string) $orderData['externalIdentifier'], function () use ($orderData) {
-            return new PdkOrder($orderData);
+        return $this->memo($id, function () use ($id, $orderData) {
+            return $this->orders[$id] ?? new PdkOrder($orderData);
         });
     }
 
@@ -46,8 +49,16 @@ class MockPdkOrderRepository extends AbstractPdkOrderRepository
         return new PdkOrder(['externalIdentifier' => 197]);
     }
 
-    protected function getKeyPrefix(): string
+    public function reset(): void
     {
-        return static::class;
+        $this->orders = [];
+        $this->flushMemo();
+    }
+
+    public function update(PdkOrder $order): PdkOrder
+    {
+        $this->orders[(string) $order->externalIdentifier] = $order;
+
+        return parent::update($order);
     }
 }

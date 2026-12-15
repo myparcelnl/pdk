@@ -30,8 +30,9 @@ final class MockPdkAccountRepository extends AbstractPdkAccountRepository
     public function store(?Account $account): ?Account
     {
         $this->storedAccount = $account;
+        $this->forgetMemo('account');
 
-        return $this->save('account', $account);
+        return $account;
     }
 
     /**

@@ -9,17 +9,16 @@ namespace MyParcelNL\Pdk\Context\Model;
 use MyParcelNL\Pdk\App\Options\Definition\SignatureDefinition;
 use MyParcelNL\Pdk\App\Order\Model\PdkOrder;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
-use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Settings\Model\CarrierSettings;
 use MyParcelNL\Pdk\Settings\Model\Settings;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
 use MyParcelNL\Pdk\Shipment\Model\ShipmentOptions;
-use MyParcelNL\Pdk\Storage\Contract\StorageInterface;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
 
 use function MyParcelNL\Pdk\Tests\factory;
+use function MyParcelNL\Pdk\Tests\flushRepositoryMemo;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
 usesShared(new UsesMockPdkInstance(), new UsesAccountMock());
@@ -30,9 +29,7 @@ it('inherited delivery options enforce isRequired', function () {
         ->withOptionRequired('requiresSignature')
         ->store();
 
-    $storage = Pdk::get(StorageInterface::class);
-    $storage->delete('carrier:POSTNL');
-    $storage->delete('carrier:all');
+    flushRepositoryMemo();
 
     factory(Settings::class)
         ->withCarrier('POSTNL', [(new SignatureDefinition())->getCarrierSettingsKey() => 0])
@@ -60,9 +57,7 @@ it('inherited delivery options apply isSelectedByDefault when no explicit settin
         ->withOptionSelectedByDefault('requiresSignature')
         ->store();
 
-    $storage = Pdk::get(StorageInterface::class);
-    $storage->delete('carrier:POSTNL');
-    $storage->delete('carrier:all');
+    flushRepositoryMemo();
 
     // Store default carrier settings so EXPORT_SIGNATURE defaults to INHERIT (-1)
     factory(Settings::class)
@@ -91,9 +86,7 @@ it('inherited delivery options respect carrier setting over isSelectedByDefault'
         ->withOptionSelectedByDefault('requiresSignature')
         ->store();
 
-    $storage = Pdk::get(StorageInterface::class);
-    $storage->delete('carrier:POSTNL');
-    $storage->delete('carrier:all');
+    flushRepositoryMemo();
 
     factory(Settings::class)
         ->withCarrier('POSTNL', [(new SignatureDefinition())->getCarrierSettingsKey() => 0])
@@ -121,9 +114,7 @@ it('isRequired overrides even explicit carrier settings in inherited delivery op
         ->withOptionRequired('requiresSignature')
         ->store();
 
-    $storage = Pdk::get(StorageInterface::class);
-    $storage->delete('carrier:POSTNL');
-    $storage->delete('carrier:all');
+    flushRepositoryMemo();
 
     factory(Settings::class)
         ->withCarrier('POSTNL', [(new SignatureDefinition())->getCarrierSettingsKey() => 0])

@@ -47,8 +47,7 @@ interface ModelRepositoryInterface
      */
     public function exists(int|string $id): bool;
 
-    // TODO: mutation methods are not implemented yet as they conflict with the (cached) storage solution in `RepositoryInterface`.
-    // We need to separate caching and database storage first before we can re-introduce these methods.
+    // @TODO INT-2512: add the mutation methods.
 
     // /**
     //  * Save a model to the repository (create or update).

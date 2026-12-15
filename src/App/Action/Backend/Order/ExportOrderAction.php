@@ -272,11 +272,6 @@ class ExportOrderAction extends AbstractOrderAction
             $order->deliveryOptions->shipmentOptions->fill($inheritedAttributes);
         });
 
-        // TODO: remove this as soon as saving to repository is fixed
-        $orders->each(function (PdkOrder $order) {
-            $this->pdkOrderRepository->save($order->externalIdentifier, $order);
-        });
-
         $this->pdkOrderRepository->updateMany($orders);
     }
 }

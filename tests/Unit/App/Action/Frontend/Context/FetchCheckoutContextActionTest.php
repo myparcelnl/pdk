@@ -11,7 +11,6 @@ use MyParcelNL\Pdk\App\Cart\Model\PdkCart;
 use MyParcelNL\Pdk\App\Cart\Repository\AbstractPdkCartRepository;
 use MyParcelNL\Pdk\Context\Context;
 use MyParcelNL\Pdk\Context\Contract\ContextServiceInterface;
-use MyParcelNL\Pdk\Storage\Contract\StorageInterface;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Settings\Model\Settings;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
@@ -60,7 +59,7 @@ it('does not leak the account api key, even when the caller requests another con
 
 
 it('sends physicalProperties only when the cart has a weight', function (int $weight, array $expected) {
-    $repository = new class(Pdk::get(StorageInterface::class)) extends AbstractPdkCartRepository {
+    $repository = new class() extends AbstractPdkCartRepository {
         public function get($input): PdkCart
         {
             return new PdkCart(['lines' => [
