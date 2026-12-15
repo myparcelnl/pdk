@@ -11,8 +11,12 @@ The MyParcel PDK (Plugin Development Kit) is meant for developing entire plugins
 
 ## Requirements
 
-- PHP 7.4 – 8.5
-- Composer
+| PDK version | PHP versions |
+| ----------- | ------------ |
+| 6.x         | 8.3 – 8.6    |
+| 5.x         | 7.4 – 8.5    |
+
+You also need Composer. To upgrade a plugin from PDK 5 to PDK 6, read [UPGRADE.md](UPGRADE.md).
 
 ## Documentation
 
@@ -64,7 +68,7 @@ docker compose run php composer test
 
 #### Testing on a specific PHP version
 
-The default PHP version is 7.4. To test on a different version, change `PHP_VERSION` in `.env` and rebuild:
+The default PHP version is 8.3. To test on a different version, change `PHP_VERSION` in `.env` and rebuild:
 
 ```shell
 docker compose build --pull

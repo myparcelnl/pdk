@@ -3,8 +3,8 @@ x-common: &common
     context: .
     dockerfile: Dockerfile
     args:
-      PHP_VERSION: ${PHP_VERSION:-7.4}
-  image: pdk-${PHP_VERSION:-7.4}
+      PHP_VERSION: ${PHP_VERSION:-8.3}
+  image: pdk-${PHP_VERSION:-8.3}
 
 services:
   php:

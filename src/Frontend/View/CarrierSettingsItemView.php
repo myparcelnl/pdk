@@ -260,10 +260,10 @@ class CarrierSettingsItemView extends AbstractSettingsView
                         // Toggle settings are stored as TriState integers (-1/0/1); operands
                         // must match so the frontend's strict `$eq` check succeeds.
                         if ($signatureKey) {
-                            $afterUpdate->setValue(TriStateService::ENABLED)->on($signatureKey)->if->eq(TriStateService::ENABLED);
+                            $afterUpdate->setValue(TriStateService::ENABLED)->on($signatureKey)->if()->eq(TriStateService::ENABLED);
                         }
                         if ($onlyRecipientKey) {
-                            $afterUpdate->setValue(TriStateService::ENABLED)->on($onlyRecipientKey)->if->eq(TriStateService::ENABLED);
+                            $afterUpdate->setValue(TriStateService::ENABLED)->on($onlyRecipientKey)->if()->eq(TriStateService::ENABLED);
                         }
                     });
                 });
@@ -381,7 +381,7 @@ class CarrierSettingsItemView extends AbstractSettingsView
                         $afterUpdate
                             ->setValue(TriStateService::DISABLED)
                             ->on($setting)
-                            ->if->eq(TriStateService::DISABLED);
+                            ->if()->eq(TriStateService::DISABLED);
                     }
                 });
             });

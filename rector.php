@@ -9,9 +9,11 @@ use Rector\CodingStyle\Rector\Closure\StaticClosureRector;
 use Rector\CodingStyle\Rector\Encapsed\EncapsedStringsToSprintfRector;
 use Rector\Config\RectorConfig;
 use Rector\TypeDeclaration\Rector\StmtsAwareInterface\DeclareStrictTypesRector;
+use Rector\ValueObject\PhpVersion;
 
 return RectorConfig::configure()
     ->withCache(__DIR__ . '/.cache/rector', FileCacheStorage::class)
+    ->withPhpVersion(PhpVersion::PHP_83)
     ->withPaths([
         __DIR__ . '/config',
         __DIR__ . '/private',

@@ -55,7 +55,7 @@ trait ValidatesValues
         $actualValue = Arr::get($body, $key);
 
         foreach ($matchers as $matcher) {
-            [$matchId, $matchArgs] = explode(':', strtoupper($matcher));
+            [$matchId, $matchArgs] = array_pad(explode(':', strtoupper($matcher)), 2, null);
 
             switch ($matchId) {
                 case 'ARRAY':

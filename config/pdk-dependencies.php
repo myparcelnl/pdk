@@ -51,7 +51,7 @@ return [
     /**
      * The minimum PHP version required to run the app.
      */
-    'minimumPhpVersion'         => value('7.4'),
+    'minimumPhpVersion'         => value('8.3'),
 
     /**
      * The version of the delivery options in the checkout.
