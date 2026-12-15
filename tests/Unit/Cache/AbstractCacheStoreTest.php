@@ -15,6 +15,8 @@ use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 use RuntimeException;
+use stdClass;
+use TypeError;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
 usesShared(new UsesMockPdkInstance());
@@ -314,20 +316,53 @@ it('forgets the recorded ttl on delete and clear', function () {
         ->toBeNull();
 });
 
-it('casts integer keys to strings in the multiple methods', function () {
+it('casts integer array keys to strings in setMultiple', function () {
     $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
 
     $cache->setMultiple([1 => 'one', 2 => 'two']);
 
-    $values = $cache->getMultiple([1, 2]);
-
-    expect($values)
+    expect(iterator_to_array($cache->getMultiple(['1', '2'])))
         ->toBe([1 => 'one', 2 => 'two'])
-        ->and($cache->deleteMultiple([1, 2]))
+        ->and($cache->deleteMultiple(['1', '2']))
         ->toBeTrue()
         ->and($cache->has('1'))
         ->toBeFalse();
 });
+
+it('keeps a numeric string key a string in getMultiple', function () {
+    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+
+    $cache->set('123', 'value');
+
+    $keys = [];
+
+    foreach ($cache->getMultiple(['123']) as $key => $value) {
+        $keys[] = $key;
+    }
+
+    expect($keys)->toBe(['123']);
+});
+
+it('throws for an invalid key when getMultiple is called', function () {
+    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+
+    expect(fn() => $cache->getMultiple(['valid', 'in{valid']))->toThrow(InvalidArgumentException::class);
+});
+
+it('throws a type error for a key that is not a string in the multiple methods', function (callable $call) {
+    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+
+    expect(fn() => $call($cache))->toThrow(TypeError::class);
+})->with([
+    'bool key in getMultiple'      => [fn(CacheInterface $cache) => $cache->getMultiple([true])],
+    'float key in deleteMultiple'  => [fn(CacheInterface $cache) => $cache->deleteMultiple([2.5])],
+    'object key in getMultiple'    => [fn(CacheInterface $cache) => $cache->getMultiple([new stdClass()])],
+    'bool key in setMultiple'      => [
+        fn(CacheInterface $cache) => $cache->setMultiple((static function () {
+            yield true => 'value';
+        })()),
+    ],
+]);
 
 it('keeps a value until its ttl has passed', function () {
     $cache = new MockArrayCacheStore('a.1.', 'a.', 60);

@@ -7,6 +7,7 @@ namespace MyParcelNL\Pdk\Cache;
 use DateInterval;
 use DateTimeImmutable;
 use DomainException;
+use Generator;
 use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
 use MyParcelNL\Pdk\Cache\Exception\InvalidArgumentException;
 use MyParcelNL\Pdk\Facade\Logger;
@@ -75,7 +76,7 @@ abstract class AbstractCacheStore implements CacheInterface
         $result = true;
 
         foreach ($keys as $key) {
-            $result = $this->delete((string) $key) && $result;
+            $result = $this->delete($key) && $result;
         }
 
         return $result;
@@ -105,10 +106,15 @@ abstract class AbstractCacheStore implements CacheInterface
         $values = [];
 
         foreach ($keys as $key) {
-            $values[$key] = $this->get((string) $key, $default);
+            $values[] = [$key, $this->get($key, $default)];
         }
 
-        return $values;
+        // A generator, because an array turns a numeric string key such as '123' into an int.
+        return (static function () use ($values): Generator {
+            foreach ($values as [$key, $value]) {
+                yield $key => $value;
+            }
+        })();
     }
 
     /**
@@ -191,7 +197,7 @@ abstract class AbstractCacheStore implements CacheInterface
         $result = true;
 
         foreach ($values as $key => $value) {
-            $result = $this->set((string) $key, $value, $ttl) && $result;
+            $result = $this->set(is_int($key) ? (string) $key : $key, $value, $ttl) && $result;
         }
 
         return $result;
