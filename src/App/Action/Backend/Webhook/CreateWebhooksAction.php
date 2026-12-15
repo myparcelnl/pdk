@@ -42,7 +42,7 @@ class CreateWebhooksAction extends AbstractWebhooksAction
      */
     private function getRequestHooks(Request $request): array
     {
-        return explode(',', $request->get('hooks', []));
+        return array_values(array_filter(explode(',', $request->query->get('hooks', ''))));
     }
 
     /**

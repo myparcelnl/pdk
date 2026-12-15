@@ -51,19 +51,19 @@ class UpdateShipmentsAction extends AbstractOrderAction
         $shipments = $this->shipmentRepository->getShipments($this->getShipmentIds($request, $orders));
 
         $useShipmentStatusForOrderStatus = filter_var(
-            $request->get('useShipmentStatusForOrderStatus'),
+            $request->query->get('useShipmentStatusForOrderStatus'),
             FILTER_VALIDATE_BOOLEAN
         );
 
         $orderStatus = $useShipmentStatusForOrderStatus
             ? null
-            : $request->get('orderStatus', OrderSettings::STATUS_ON_LABEL_CREATE);
+            : $request->query->get('orderStatus', OrderSettings::STATUS_ON_LABEL_CREATE);
 
         $this->shipmentUpdateService->update(
             $orders,
             $shipments,
             $orderStatus,
-            (bool) $request->get('linkFirstShipmentToFirstOrder')
+            (bool) $request->query->get('linkFirstShipmentToFirstOrder')
         );
 
         return new JsonResponse([

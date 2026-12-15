@@ -52,7 +52,7 @@ class FetchCheckoutContextAction implements ActionInterface
     {
         $context = $this->contextService->createContexts(
             [Context::ID_CHECKOUT],
-            ['cart' => $this->cartRepository->get($request->get('cart'))]
+            ['cart' => $this->cartRepository->get($request->attributes->get('cart'))]
         );
 
         return new JsonResponse(['context' => [$context->toArrayWithoutNull()]]);

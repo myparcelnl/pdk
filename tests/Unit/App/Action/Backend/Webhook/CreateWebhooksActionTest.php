@@ -129,3 +129,14 @@ it('deletes all webhooks and clears local storage', function () {
 
     expect($repo->getAll())->toBeEmpty();
 });
+
+it('creates no webhook subscription when no hooks are sent', function () {
+    MockApi::enqueue(new ExampleGetWebhookSubscriptionsResponse(), new ExampleGetWebhookSubscriptionsResponse());
+
+    createWebhooks([]);
+
+    /** @var \MyParcelNL\Pdk\App\Webhook\Contract\PdkWebhooksRepositoryInterface $repo */
+    $repo = Pdk::get(PdkWebhooksRepositoryInterface::class);
+
+    expect($repo->getAll())->toHaveLength(0);
+});

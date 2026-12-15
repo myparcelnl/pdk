@@ -36,7 +36,7 @@ abstract class AbstractOrderAction implements ActionInterface
      */
     protected function getOrderIds(Request $request): array
     {
-        return Arr::wrap($request->get('orderIds', []));
+        return Arr::wrap($request->query->all()['orderIds'] ?? []);
     }
 
     /**
@@ -47,7 +47,7 @@ abstract class AbstractOrderAction implements ActionInterface
      */
     protected function getShipmentIds(Request $request, PdkOrderCollection $orders): array
     {
-        $shipmentIds = $request->get('shipmentIds', []);
+        $shipmentIds = $request->query->all()['shipmentIds'] ?? [];
 
         if ($shipmentIds) {
             return Utils::toArray($shipmentIds);

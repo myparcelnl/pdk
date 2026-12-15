@@ -238,3 +238,20 @@ it('returns the label id with the link so the frontend can poll for the pdf', fu
 
     expect($content['data']['pdfs'])->toBe(['url' => 'API/pdfs/label_hash', 'labelId' => 'label_hash']);
 });
+
+it('prints with the format and positions sent in the request instead of the settings', function () {
+    MockApi::enqueue(new ExampleGetShipmentLabelsPdfResponse());
+
+    Actions::execute(PdkBackendActions::PRINT_ORDERS, [
+        'orderIds'              => ['263'],
+        LabelSettings::FORMAT   => LabelSettings::FORMAT_A4,
+        LabelSettings::OUTPUT   => LabelSettings::OUTPUT_OPEN,
+        LabelSettings::POSITION => [2, 4],
+    ]);
+
+    $uri = Pdk::get(MockApiService::class)
+        ->ensureLastRequest()
+        ->getUri();
+
+    expect($uri->getQuery())->toBe('format=A4&positions=2%3B4');
+});

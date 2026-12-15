@@ -129,6 +129,6 @@ class PrintShipmentsAction extends AbstractOrderAction
      */
     private function getLabelOption(Request $request, string $name, $default = null)
     {
-        return $request->get($name, Settings::get($name, LabelSettings::ID, $default));
+        return $request->query->all()[$name] ?? Settings::get($name, LabelSettings::ID, $default);
     }
 }

@@ -21,7 +21,7 @@ class DeleteShipmentsAction extends AbstractOrderAction
      */
     public function handle(Request $request): Response
     {
-        $orderIds = $request->get('orderIds');
+        $orderIds = $request->query->all()['orderIds'] ?? null;
         $orders   = $this->pdkOrderRepository->getMany($orderIds);
 
         $shipmentIds = $this->getShipmentIds($request, $orders);
