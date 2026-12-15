@@ -84,7 +84,7 @@ class MockLogger extends AbstractLogger
      *
      * @return array
      */
-    public function getLogs(string $level = null): array
+    public function getLogs(?string $level = null): array
     {
         if ($level) {
             $byLevel = array_filter($this->logs, static function (array $log) use ($level) {

@@ -20,7 +20,7 @@ final class FormCondition extends AbstractFormBuilderCore implements FormConditi
     protected $magicMethods = ['and', 'or'];
 
     /**
-     * @var string
+     * @var null|string
      */
     protected $matcher;
 
@@ -231,8 +231,8 @@ final class FormCondition extends AbstractFormBuilderCore implements FormConditi
     private function createSingleArray(): array
     {
         return Utils::filterNull([
-            '$target'      => $this->target,
-            $this->matcher => $this->value,
+            '$target'            => $this->target,
+            $this->matcher ?? '' => $this->value,
         ]);
     }
 }

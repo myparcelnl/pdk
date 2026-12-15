@@ -60,7 +60,9 @@ abstract class AbstractOrderOptionDefinition implements OrderOptionDefinitionInt
         if (! array_key_exists($key, self::$capabilitiesKeys)) {
             $property = (new ShipmentOptionMapper())->v2PropertyFromName(Str::snake($key));
 
-            self::$capabilitiesKeys[$key] = RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2::attributeMap()[$property] ?? null;
+            self::$capabilitiesKeys[$key] = null === $property
+                ? null
+                : RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2::attributeMap()[$property] ?? null;
         }
 
         return self::$capabilitiesKeys[$key];

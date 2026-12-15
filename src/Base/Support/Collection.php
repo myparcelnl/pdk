@@ -182,7 +182,7 @@ class Collection extends SdkCollection implements StorableArrayable
         }
 
         $itemsToCast = Arr::where($this->items, function ($item) {
-            return ! is_a($item, $this->cast);
+            return ! $item instanceof $this->cast;
         });
 
         foreach ($itemsToCast as $key => $item) {

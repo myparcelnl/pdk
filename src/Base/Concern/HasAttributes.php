@@ -883,7 +883,7 @@ trait HasAttributes
     {
         $class = $this->getCasts()[$key];
 
-        if (is_a($value, $class)) {
+        if ($value instanceof $class) {
             return $value;
         }
 
@@ -893,7 +893,7 @@ trait HasAttributes
             $arguments = $value instanceof Arrayable ? $value->toArray() : $value;
         }
 
-        if (is_a($arguments, $class)) {
+        if ($arguments instanceof $class) {
             return $arguments;
         }
 

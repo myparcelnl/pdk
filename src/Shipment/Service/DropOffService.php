@@ -28,7 +28,7 @@ class DropOffService implements DropOffServiceInterface
      *
      * @return null|\MyParcelNL\Pdk\Shipment\Model\DropOffDay
      */
-    public function getForDate(CarrierSettings $settings, DateTimeImmutable $date = null): ?DropOffDay
+    public function getForDate(CarrierSettings $settings, ?DateTimeImmutable $date = null): ?DropOffDay
     {
         $dateTime = $date ?? new DateTimeImmutable('today');
 
@@ -47,8 +47,8 @@ class DropOffService implements DropOffServiceInterface
      * @return \MyParcelNL\Pdk\Shipment\Collection\DropOffDayCollection
      */
     public function getPossibleDropOffDays(
-        CarrierSettings   $settings,
-        DateTimeImmutable $date = null
+        CarrierSettings    $settings,
+        ?DateTimeImmutable $date = null
     ): DropOffDayCollection {
         $fromDate     = $this->createFromDate($settings, $date);
         $deviatedDays = $this->getRelevantDeviatedDropOffDays($settings, $fromDate);

@@ -143,3 +143,9 @@ it('can chain matchers with or', function (string $method, array $args, array $o
         ],
     ]);
 })->with('matchers');
+
+it('outputs only the target when no matcher is set', function () {
+    $formCondition = new FormCondition(new FormOperationBuilder(), 'target');
+
+    expect($formCondition->toArray())->toBe(['$target' => 'target']);
+});

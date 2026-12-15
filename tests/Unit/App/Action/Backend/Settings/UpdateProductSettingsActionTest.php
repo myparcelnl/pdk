@@ -25,7 +25,7 @@ use function MyParcelNL\Pdk\Tests\usesShared;
 
 usesShared(new UsesMockPdkInstance());
 
-it('saves settings', function (string $productId, array $settings, array $newSettings = null) {
+it('saves settings', function (string $productId, array $settings, ?array $newSettings = null) {
     $content = json_encode([
         'data' => [
             'product_settings' => $settings,

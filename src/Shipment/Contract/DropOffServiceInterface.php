@@ -11,10 +11,10 @@ use MyParcelNL\Pdk\Shipment\Model\DropOffDay;
 
 interface DropOffServiceInterface
 {
-    public function getForDate(CarrierSettings $settings, DateTimeImmutable $date = null): ?DropOffDay;
+    public function getForDate(CarrierSettings $settings, ?DateTimeImmutable $date = null): ?DropOffDay;
 
     public function getPossibleDropOffDays(
-        CarrierSettings   $settings,
-        DateTimeImmutable $date = null
+        CarrierSettings    $settings,
+        ?DateTimeImmutable $date = null
     ): DropOffDayCollection;
 }
