@@ -69,6 +69,7 @@ final class DeliveryOptionsV1Resource extends AbstractVersionedResource
             fn($value) => $value && $value !== TriStateService::INHERIT
         );
 
+        /** @var ArrayObject<string, ArrayObject<string, mixed>> $formattedOptions */
         $formattedOptions = new ArrayObject();
 
         // AttributeMap is a lower snake_case to camelCase mapping of the shipment options, we can use it to convert our keys to the expected format

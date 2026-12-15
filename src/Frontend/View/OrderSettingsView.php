@@ -14,7 +14,7 @@ use MyParcelNL\Pdk\Frontend\Form\Element\ToggleInput;
 use MyParcelNL\Pdk\Settings\Model\OrderSettings;
 
 /**
- * @SuppressWarnings(PHPMD.ExcessiveMethodLength)
+ * @SuppressWarnings("PHPMD.ExcessiveMethodLength")
  */
 final class OrderSettingsView extends NewAbstractSettingsView
 {

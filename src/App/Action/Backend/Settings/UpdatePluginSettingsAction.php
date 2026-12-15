@@ -75,10 +75,6 @@ class UpdatePluginSettingsAction implements ActionInterface
      */
     private function resetDeliveryOptionsWhenDisabled(Settings $settings): void
     {
-        if ($settings->carrier === null) {
-            return;
-        }
-
         foreach ($settings->carrier as $carrierName => $carrierSettings) {
             if (! $carrierSettings instanceof CarrierSettings) {
                 continue;

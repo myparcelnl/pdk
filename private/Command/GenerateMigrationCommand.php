@@ -5,28 +5,20 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Console\Command;
 
 use RuntimeException;
+use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Input\InputArgument;
-use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * Scaffolds a new timestamped migration file (YYYY_MM_DD_HHMMSS_<slug>.php) for a plugin.
  * Run `composer console help generate:migration` for full usage.
  */
-#[AsCommand(name: 'generate:migration')]
-final class GenerateMigrationCommand extends Command
-{
-    private const DEFAULT_MIGRATION_DIR = 'src/Migration';
-
-    protected function configure(): void
-    {
-        $this
-            ->setDescription('Generate a timestamped migration stub file.')
-            ->setHelp(
-                <<<'HELP'
+#[AsCommand(
+    name: 'generate:migration',
+    description: 'Generate a timestamped migration stub file.',
+    help: <<<'HELP'
 Creates a timestamped migration — an anonymous class extending AbstractTimestampedMigration,
 in a file named YYYY_MM_DD_HHMMSS_<slug>.php.
 
@@ -42,38 +34,33 @@ file lands where auto-discovery looks:
 
 The slug must be snake_case (matching ^[a-z][a-z0-9_]{0,79}$).
 HELP
-            )
-            ->addArgument(
-                'slug',
-                InputArgument::REQUIRED,
-                'Migration slug in snake_case, e.g. "migrate_carriers_to_v2"'
-            )
-            ->addOption(
-                'dir',
-                null,
-                InputOption::VALUE_REQUIRED,
-                'Target directory, relative to the working directory. Defaults to src/Migration '
-                . '(the PDK default migration directory); set this if your plugin overrides migrationDirectory.',
-                self::DEFAULT_MIGRATION_DIR
-            );
-    }
+)]
+final class GenerateMigrationCommand
+{
+    private const DEFAULT_MIGRATION_DIR = 'src/Migration';
 
     /**
      * Generates a timestamped migration stub file in the target directory.
      *
      * Fails when the slug is invalid, the target directory does not exist, or the file already exists.
      */
-    protected function execute(InputInterface $input, OutputInterface $output): int
-    {
-        $slug = (string) $input->getArgument('slug');
-
+    public function __invoke(
+        OutputInterface $output,
+        #[Argument('Migration slug in snake_case, e.g. "migrate_carriers_to_v2"')]
+        string $slug,
+        #[Option(
+            'Target directory, relative to the working directory. Defaults to src/Migration '
+            . '(the PDK default migration directory); set this if your plugin overrides migrationDirectory.'
+        )]
+        string $dir = self::DEFAULT_MIGRATION_DIR
+    ): int {
         if (! preg_match('/^[a-z][a-z0-9_]{0,79}$/', $slug)) {
             $output->writeln(sprintf(
                 '<error>Invalid slug "%s". Must match ^[a-z][a-z0-9_]{0,79}$.</error>',
                 $slug
             ));
 
-            return self::FAILURE;
+            return Command::FAILURE;
         }
 
         $cwd = getcwd();
@@ -81,16 +68,16 @@ HELP
         if (false === $cwd) {
             $output->writeln('<error>Unable to determine the current working directory.</error>');
 
-            return self::FAILURE;
+            return Command::FAILURE;
         }
 
-        $dir       = trim((string) $input->getOption('dir'), '/');
+        $dir       = trim($dir, '/');
         $targetDir = rtrim($cwd, '/') . '/' . $dir;
 
         if (! is_dir($targetDir)) {
             $output->writeln(sprintf('<error>Target directory does not exist: %s</error>', $targetDir));
 
-            return self::FAILURE;
+            return Command::FAILURE;
         }
 
         $basename = date('Y_m_d_His') . '_' . $slug;
@@ -99,7 +86,7 @@ HELP
         if (file_exists($path)) {
             $output->writeln(sprintf('<error>File already exists: %s</error>', $path));
 
-            return self::FAILURE;
+            return Command::FAILURE;
         }
 
         $written = file_put_contents($path, $this->renderStub());
@@ -110,7 +97,7 @@ HELP
 
         $output->writeln(sprintf('<info>Created: %s</info>', $path));
 
-        return self::SUCCESS;
+        return Command::SUCCESS;
     }
 
     private function renderStub(): string

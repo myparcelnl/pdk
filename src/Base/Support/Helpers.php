@@ -12,10 +12,10 @@ class Helpers extends \MyParcelNL\Sdk\Support\Helpers
      * @param  mixed $default
      *
      * @return array|mixed
-     * @SuppressWarnings(PHPMD.CamelCaseMethodName)
-     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
-     * @SuppressWarnings(PHPMD.ElseExpression)
-     * @SuppressWarnings(PHPMD.NPathComplexity)
+     * @SuppressWarnings("PHPMD.CamelCaseMethodName")
+     * @SuppressWarnings("PHPMD.CyclomaticComplexity")
+     * @SuppressWarnings("PHPMD.ElseExpression")
+     * @SuppressWarnings("PHPMD.NPathComplexity")
      */
     public function data_get($target, $key, $default = null)
     {

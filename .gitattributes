@@ -19,6 +19,7 @@ tests/Unit/           export-ignore
 tests/.pest/          export-ignore
 
 # Anything related to development tools
+/behat.php export-ignore
 phpmd*    export-ignore
 phpstan*  export-ignore
 phpunit*  export-ignore

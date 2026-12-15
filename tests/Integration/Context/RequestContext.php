@@ -5,6 +5,8 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Tests\Integration\Context;
 
+use Behat\Step\Then;
+use Behat\Step\When;
 use Behat\Gherkin\Node\TableNode;
 use MyParcelNL\Pdk\Api\Response\ApiResponse;
 use MyParcelNL\Pdk\Base\Support\Arr;
@@ -24,9 +26,7 @@ final class RequestContext extends AbstractContext
         });
     }
 
-    /**
-     * @Then I expect error code :code in the response
-     */
+    #[Then('I expect error code :code in the response')]
     public function IExpectErrorCodeInTheResponse(string $code): void
     {
         $this->IExpectTheResponseToBeSuccessful();
@@ -43,9 +43,7 @@ final class RequestContext extends AbstractContext
         self::assertTrue($found, self::withLogs("Error code '$code' not found in response."));
     }
 
-    /**
-     * @Then I expect the response body to contain:
-     */
+    #[Then('I expect the response body to contain:')]
     public function IExpectTheResponseBodyToContain(TableNode $node): void
     {
         $this->IExpectTheResponseToBeSuccessful();
@@ -69,9 +67,7 @@ final class RequestContext extends AbstractContext
         }
     }
 
-    /**
-     * @Then I expect the response code to be :statusCode
-     */
+    #[Then('I expect the response code to be :statusCode')]
     public function IExpectTheResponseCodeToBe(int $statusCode): void
     {
         $this->IExpectTheResponseToBeSuccessful();
@@ -82,9 +78,9 @@ final class RequestContext extends AbstractContext
     }
 
     /**
-     * @Then I expect the response to be successful
      * @return void
      */
+    #[Then('I expect the response to be successful')]
     public function IExpectTheResponseToBeSuccessful(): void
     {
         if (! $this->response instanceof ApiResponse) {
@@ -92,33 +88,25 @@ final class RequestContext extends AbstractContext
         }
     }
 
-    /**
-     * @When I do a :method request to action :action
-     */
+    #[When('I do a :method request to action :action')]
     public function iDoARequestToAction(string $method, string $action): void
     {
         $this->iDoARequestToActionWithParameters($method, $action, '');
     }
 
-    /**
-     * @When I do a :method request to action :action with content:
-     */
+    #[When('I do a :method request to action :action with content:')]
     public function iDoARequestToActionWithContent(string $method, string $action, ?TableNode $body = null): void
     {
         $this->iDoARequestToActionWithParametersAndContent($method, $action, '', $body);
     }
 
-    /**
-     * @When I do a :method request to action :action with parameters :parameters
-     */
+    #[When('I do a :method request to action :action with parameters :parameters')]
     public function iDoARequestToActionWithParameters(string $method, string $action, string $parameters): void
     {
         $this->iDoARequestToActionWithParametersAndContent($method, $action, $parameters);
     }
 
-    /**
-     * @When I do a :method request to action :action with parameters :parameters and content:
-     */
+    #[When('I do a :method request to action :action with parameters :parameters and content:')]
     public function iDoARequestToActionWithParametersAndContent(
         string     $method,
         string     $action,
@@ -136,10 +124,10 @@ final class RequestContext extends AbstractContext
     /**
      * Debug step used to show the response in dot notation, for easy copy-pasting into a table in the feature file.
      *
-     * @Then         show the response in dot notation
      * @return void
      * @noinspection ForgottenDebugOutputInspection
      */
+    #[Then('show the response in dot notation')]
     public function showResponseInDotNotation(): void
     {
         $array = Arr::dot($this->getDecodedBody());

@@ -40,20 +40,20 @@ use MyParcelNL\Sdk\Services\Capabilities\SupportedCapabilitiesFilter;
  * @property int                  $digitalStampDefaultWeight
  * @property int                  $dropOffDelay
  * @property DropOffPossibilities $dropOffPossibilities
- * @property int<-1|0|1>          $exportAgeCheck
- * @property int<-1|0|1>          $exportHideSender
- * @property int<-1|0|1>          $exportInsurance
- * @property int<-1|0|1>          $exportLargeFormat
- * @property int<-1|0|1>          $exportOnlyRecipient
- * @property int<-1|0|1>          $exportReceiptCode
- * @property int<-1|0|1>          $exportReturn
- * @property int<-1|0|1>          $exportReturnLargeFormat
- * @property int<-1|0|1>          $exportSignature
- * @property int<-1|0|1>          $exportNoTracking
- * @property int<-1|0|1>          $exportCollect
- * @property int<-1|0|1>          $exportFreshFood
- * @property int<-1|0|1>          $exportFrozen
- * @property int<-1|0|1>          $exportPriorityDelivery
+ * @property -1|0|1               $exportAgeCheck
+ * @property -1|0|1               $exportHideSender
+ * @property -1|0|1               $exportInsurance
+ * @property -1|0|1               $exportLargeFormat
+ * @property -1|0|1               $exportOnlyRecipient
+ * @property -1|0|1               $exportReceiptCode
+ * @property -1|0|1               $exportReturn
+ * @property -1|0|1               $exportReturnLargeFormat
+ * @property -1|0|1               $exportSignature
+ * @property -1|0|1               $exportNoTracking
+ * @property -1|0|1               $exportCollect
+ * @property -1|0|1               $exportFreshFood
+ * @property -1|0|1               $exportFrozen
+ * @property -1|0|1               $exportPriorityDelivery
  * @property int                  $exportInsuranceFromAmount
  * @property int                  $exportInsurancePricePercentage
  * @property int                  $exportInsuranceUpTo

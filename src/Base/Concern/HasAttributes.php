@@ -23,7 +23,7 @@ use MyParcelNL\Sdk\Support\Str;
 use Throwable;
 
 /**
- * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+ * @SuppressWarnings("PHPMD.CyclomaticComplexity")
  */
 trait HasAttributes
 {

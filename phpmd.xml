@@ -16,8 +16,7 @@
     <rule ref="rulesets/cleancode.xml/IfStatementAssignment" />
     <rule ref="rulesets/cleancode.xml/MissingImport" />
     <!-- StaticAccess is left out on purpose: the pdk uses static facades throughout -->
-    <!-- Disabled because of false positive on static properties -->
-    <!--<rule ref="rulesets/cleancode.xml/UndefinedVariable" />-->
+    <rule ref="rulesets/cleancode.xml/UndefinedVariable" />
 
     <!-- Code size -->
     <rule ref="rulesets/codesize.xml/CyclomaticComplexity" />

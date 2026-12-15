@@ -6,7 +6,6 @@ namespace MyParcelNL\Pdk\Base\Model;
 
 use ArrayAccess;
 use MyParcelNL\Pdk\Base\Concern\HasAttributes;
-use MyParcelNL\Pdk\Base\Concern\OffsetGetByPhpVersion;
 use MyParcelNL\Pdk\Base\Contract\Arrayable;
 use MyParcelNL\Pdk\Base\Contract\ModelInterface;
 use MyParcelNL\Pdk\Base\Contract\StorableArrayable;
@@ -14,11 +13,10 @@ use MyParcelNL\Pdk\Base\Support\Utils;
 use MyParcelNL\Sdk\Support\Str;
 
 /**
- * @SuppressWarnings(PHPMD.TooManyPublicMethods)
+ * @SuppressWarnings("PHPMD.TooManyPublicMethods")
  */
 class Model implements StorableArrayable, ArrayAccess, ModelInterface
 {
-    use OffsetGetByPhpVersion;
     use HasAttributes;
 
     /**
@@ -207,6 +205,18 @@ class Model implements StorableArrayable, ArrayAccess, ModelInterface
     public function offsetExists($offset): bool
     {
         return null !== $this->getAttribute($offset);
+    }
+
+    /**
+     * Get the value for a given offset.
+     *
+     * @param  mixed $offset
+     *
+     * @return mixed
+     */
+    public function offsetGet($offset): mixed
+    {
+        return $this->getAttribute($offset);
     }
 
     /**

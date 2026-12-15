@@ -9,7 +9,7 @@ use MyParcelNL\Sdk\Support\Str;
 
 final class AgeCheckDefinition extends AbstractOrderOptionDefinition
 {
-    public function getShipmentOptionsKey(): ?string
+    public function getShipmentOptionsKey(): string
     {
         return Str::camel(RefShipmentShipmentOptions::attributeMap()['age_check']);
     }

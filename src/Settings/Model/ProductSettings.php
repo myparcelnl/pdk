@@ -10,23 +10,23 @@ use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
 
 /**
- * @property int<-1>|string $countryOfOrigin
- * @property int<-1>|string $customsCode
- * @property int<-1|0|1>    $disableDeliveryOptions
+ * @property -1|string      $countryOfOrigin
+ * @property -1|string      $customsCode
+ * @property -1|0|1         $disableDeliveryOptions
  * @property int            $dropOffDelay
- * @property int<-1>|string $externalProductReference
- * @property int<-1|0|1>    $exportAgeCheck
- * @property int<-1|0|1>    $exportHideSender
- * @property int<-1|0|1>    $exportInsurance
- * @property int<-1|0|1>    $exportLargeFormat
- * @property int<-1|0|1>    $exportOnlyRecipient
- * @property int<-1|0|1>    $exportReturn
- * @property int<-1|0|1>    $exportSignature
- * @property int<-1|0|1>    $exportNoTracking
+ * @property -1|string      $externalProductReference
+ * @property -1|0|1         $exportAgeCheck
+ * @property -1|0|1         $exportHideSender
+ * @property -1|0|1         $exportInsurance
+ * @property -1|0|1         $exportLargeFormat
+ * @property -1|0|1         $exportOnlyRecipient
+ * @property -1|0|1         $exportReturn
+ * @property -1|0|1         $exportSignature
+ * @property -1|0|1         $exportNoTracking
  * @property int            $fitInDigitalStamp
  * @property int            $fitInMailbox
- * @property int<-1>|string $packageType
- * @property int<-1|0|1>    $excludeParcelLockers
+ * @property -1|string      $packageType
+ * @property -1|0|1         $excludeParcelLockers
  */
 class ProductSettings extends AbstractSettingsModel
 {

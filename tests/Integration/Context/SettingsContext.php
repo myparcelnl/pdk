@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Tests\Integration\Context;
 
+use Behat\Step\Given;
 use MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Facade\Settings;
@@ -42,41 +43,31 @@ final class SettingsContext extends AbstractContext
         });
     }
 
-    /**
-     * @Given a valid API key is set
-     */
+    #[Given('a valid API key is set')]
     public function aValidAPIKeyIsSet(): void
     {
         TestBootstrapper::hasApiKey($this->getValidApiKey());
     }
 
-    /**
-     * @Given an invalid API key is set
-     */
+    #[Given('an invalid API key is set')]
     public function anInvalidAPIKeyIsSet(): void
     {
         TestBootstrapper::hasApiKey('invalid-api-key');
     }
 
-    /**
-     * @Given I expect the API key to be marked as invalid
-     */
+    #[Given('I expect the API key to be marked as invalid')]
     public function iExpectTheAPIKeyToBeMarkedAsInvalid(): void
     {
         $this->assertApiKeyValidity(false);
     }
 
-    /**
-     * @Given I expect the API key to be marked as valid
-     */
+    #[Given('I expect the API key to be marked as valid')]
     public function iExpectTheAPIKeyToBeMarkedAsValid(): void
     {
         $this->assertApiKeyValidity(true);
     }
 
-    /**
-     * @Given the :category setting :setting is :value
-     */
+    #[Given('the :category setting :setting is :value')]
     public function theSettingIsValue(string $category, string $setting, $value): void
     {
         $resolvedValue = $this->resolveSettingValue($value);

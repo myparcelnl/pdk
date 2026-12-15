@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Tests\Integration\Context;
 
+use Behat\Step\Given;
 use MyParcelNL\Pdk\Api\Contract\ApiServiceInterface;
 use MyParcelNL\Pdk\Api\Contract\ClientAdapterInterface;
 use MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface;
@@ -55,9 +56,7 @@ final class PdkContext extends AbstractContext
         });
     }
 
-    /**
-     * @Given /^I expect my account to have (\d+) shops?$/
-     */
+    #[Given('/^I expect my account to have (\\d+) shops?$/')]
     public function iExpectMyAccountToHaveNShops(int $count): void
     {
         $accountRepository = Pdk::get(PdkAccountRepositoryInterface::class);
@@ -67,10 +66,8 @@ final class PdkContext extends AbstractContext
         )->toBe($count);
     }
 
-    /**
-     * @Given an account exists
-     * @Given /my account is set up(?: with (\d+) shops?)?/
-     */
+    #[Given('an account exists')]
+    #[Given('/my account is set up(?: with (\\d+) shops?)?/')]
     public function myAccountIsSetUp(int $shops = 1): void
     {
         TestBootstrapper::hasAccount($this->getValidApiKey(), $shops);
