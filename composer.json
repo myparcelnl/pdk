@@ -10,7 +10,7 @@
         "fruitcake/php-cors": "^1.2",
         "myparcelnl/sdk": "^11.4.0",
         "php": ">=8.3.0",
-        "php-di/php-di": "^6.0.0",
+        "php-di/php-di": "^7.1",
         "psr/log": "^1.0.0 || ^2.0.0 || ^3.0.0",
         "symfony/http-foundation": "^2.0.0 || ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0"
     },
