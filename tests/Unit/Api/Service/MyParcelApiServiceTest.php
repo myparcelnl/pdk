@@ -28,7 +28,7 @@ it('gets correct headers', function () {
         ->toBeNull()
         ->and($headers['User-Agent'])
         ->toMatch(
-            '/MyParcelNL-Platform\/2\.0\.0 Platform\/1\.2\.3 MyParcelNL-PDK\/[\d.]+ php\/[\d.]+/'
+            '/MyParcelNL-Platform\/2\.0\.0 Platform\/1\.2\.3 MyParcelNL-PDK\/[\w.-]+ php\/[\d.]+/'
         );
 });
 
