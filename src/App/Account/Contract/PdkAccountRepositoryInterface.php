@@ -11,7 +11,7 @@ interface PdkAccountRepositoryInterface
     /**
      * Get the account data from the storage or the api.
      *
-     * @see \MyParcelNL\Pdk\App\Account\Repository\AbstractPdkAccountRepository
+     * @see \MyParcelNL\Pdk\App\Account\Repository\PdkAccountRepository
      */
     public function getAccount(bool $force = false): ?Account;
 

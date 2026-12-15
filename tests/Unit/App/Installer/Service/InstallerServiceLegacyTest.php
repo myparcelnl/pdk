@@ -15,6 +15,7 @@ use MyParcelNL\Pdk\Proposition\Proposition;
 use MyParcelNL\Pdk\Proposition\Service\PropositionService;
 use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
 use MyParcelNL\Pdk\Settings\Model\CheckoutSettings;
+use MyParcelNL\Pdk\Tests\Bootstrap\MockKeyValueStore;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockLegacyMigrationService;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use Psr\Log\LoggerInterface;
@@ -59,12 +60,10 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockSettingsRepository $settingsRepository */
-    $settingsRepository = Pdk::get(PdkSettingsRepositoryInterface::class);
     /** @var \MyParcelNL\Pdk\Proposition\Service\PropositionService $propositionService */
     $propositionService = Pdk::get(PropositionService::class);
 
-    $settingsRepository->reset();
+    Pdk::get(MockKeyValueStore::class)->reset();
     $propositionService->clearActivePropositionId();
     $propositionService->clearCache();
 });

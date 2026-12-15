@@ -145,7 +145,7 @@ it('can get delivery type as id', function (string $name, int $id) {
 // Site 5: when carrier attribute is unset, resolves to shop's defaultCarrierModel.
 it('resolves to shop default carrier when stored carrier is unset', function () {
     // Set the shop's defaultCarrier while keeping all carriers in the repository.
-    /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockPdkAccountRepository $repo */
+    /** @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface $repo */
     $repo    = Pdk::get(PdkAccountRepositoryInterface::class);
     $account = $repo->getAccount();
     $account->shops->first()->defaultCarrier = RefCapabilitiesSharedCarrierV2::POSTNL;
@@ -162,7 +162,7 @@ it('resolves to shop default carrier when stored carrier is unset', function () 
 // Site 5: when carrier attribute is unset and shop has no default, throws RuntimeException.
 it('throws RuntimeException when stored carrier is unset and shop has no default', function () {
     // Explicitly clear the defaultCarrier that ShopFactory sets by default.
-    /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockPdkAccountRepository $repo */
+    /** @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface $repo */
     $repo    = Pdk::get(PdkAccountRepositoryInterface::class);
     $account = $repo->getAccount();
     $account->shops->first()->defaultCarrier = null;
@@ -175,7 +175,7 @@ it('throws RuntimeException when stored carrier is unset and shop has no default
 })->throws(RuntimeException::class, 'No default carrier available');
 
 it('omits the carrier key from toArrayWithoutNull when no stored carrier and no shop default', function () {
-    /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockPdkAccountRepository $repo */
+    /** @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface $repo */
     $repo                                    = Pdk::get(PdkAccountRepositoryInterface::class);
     $account                                 = $repo->getAccount();
     $account->shops->first()->defaultCarrier = null;
