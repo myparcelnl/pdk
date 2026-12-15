@@ -156,6 +156,26 @@ composer console generate:migration <slug>
 
 It creates `src/Migration/YYYY_MM_DD_HHMMSS_<slug>.php` with empty `up()`/`down()` methods — implement `up()`; `down()` is optional and defaults to a no-op. Run `composer console help generate:migration` for the available options.
 
+### Writing a cache driver
+
+A plugin gets a persistent cache by binding `CacheInterface` to its own driver. The driver extends `AbstractCacheStore`, which handles the key prefix, the serialization and the TTL. The driver only reads and writes strings in `getPayload()`, `put()`, `forget()` and `flush()`.
+
+To test the driver, extend `MyParcelNL\Pdk\Tests\Contract\CacheStoreTestCase`. It runs the PSR-16 tests of [cache/integration-tests](https://github.com/php-cache/integration-tests) and the PDK rules for namespaces and prefixes.
+
+1. Add `cache/integration-tests` to the `require-dev` of the plugin.
+2. Implement `createCacheStore($cachePrefix, $cacheNamespace)`. Every store that it returns uses the same backend. The prefix is the namespace plus the plugin version, and `flush($namespace)` removes every key that starts with the namespace, so `clear()` also removes the keys of earlier versions.
+3. Override `advanceTime(int $seconds)` to move the clock of the backend. The default calls `sleep()`.
+4. Call `beforeAll()` of the `UsesMockWcPdkInstance` or `UsesMockPsPdkInstance` class of the plugin in `setUpBeforeClass()`, and `afterAll()` in `tearDownAfterClass()`. `AbstractCacheStore` logs through the `Logger` facade when it cannot serialize a value or read a payload, and the facade needs a Pdk instance.
+5. Skip each test of `cache/integration-tests` that the backend cannot pass, with a reason, in `$skippedTests`. For a backend with short keys, these are `testBasicUsageWithLongKey` (a key of 300 characters), and `testSetValidKeys` and `testSetMultipleValidKeys` (64 characters plus the prefix). The PDK tests in `CacheStoreTestCase` cannot be skipped.
+
+   ```php
+   protected array $skippedTests = [
+       'testBasicUsageWithLongKey' => 'The key column holds at most 191 characters.',
+   ];
+   ```
+
+`tests/Unit/Cache/ArrayCacheStoreTest.php` is an example.
+
 ### Linting
 
 We use Prettier to format .json, .yml, .md and .html files.
