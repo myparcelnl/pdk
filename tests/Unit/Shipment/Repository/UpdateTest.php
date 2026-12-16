@@ -9,6 +9,7 @@ use GuzzleHttp\Psr7\Response;
 use InvalidArgumentException;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Shipment\Collection\ShipmentCollection;
+use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetShipmentsResponse;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use function MyParcelNL\Pdk\Tests\usesShared;
@@ -85,3 +86,27 @@ it('throws error when updating collection without ids or reference ids', functio
         ])
     );
 })->throws(InvalidArgumentException::class);
+
+it('fetches the shipments again on every update', function () {
+    // Drop a response that an earlier test in this file left in the queue.
+    MockApi::getMock()->reset();
+
+    MockApi::enqueue(
+        new ExampleGetShipmentsResponse([array_replace(ExampleGetShipmentsResponse::DEFAULT_SHIPMENT_DATA, ['status' => 1])]),
+        new ExampleGetShipmentsResponse([array_replace(ExampleGetShipmentsResponse::DEFAULT_SHIPMENT_DATA, ['status' => 7])])
+    );
+
+    /** @var \MyParcelNL\Pdk\Shipment\Repository\ShipmentRepository $repository */
+    $repository = Pdk::get(ShipmentRepository::class);
+    $collection = new ShipmentCollection([['id' => 7]]);
+
+    $first  = $repository->update($collection);
+    $second = $repository->update($collection);
+
+    expect(MockApi::getMock()->count())
+        ->toBe(0)
+        ->and($first->first()->status)
+        ->toBe(1)
+        ->and($second->first()->status)
+        ->toBe(7);
+});

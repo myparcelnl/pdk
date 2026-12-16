@@ -59,7 +59,7 @@ class WebhookSubscriptionRepository extends ApiRepository
      */
     public function get(int $id): WebhookSubscription
     {
-        return $this->retrieve(self::KEY_PREFIX_ONE . $id, function () use ($id) {
+        return $this->memo(self::KEY_PREFIX_ONE . $id, function () use ($id) {
             /** @var \MyParcelNL\Pdk\Webhook\Response\GetWebhookSubscriptionsResponse $response */
             $response = $this->api->doRequest(
                 new GetWebhookSubscriptionRequest($id),
@@ -78,7 +78,7 @@ class WebhookSubscriptionRepository extends ApiRepository
      */
     public function getAll(): WebhookSubscriptionCollection
     {
-        return $this->retrieve(self::KEY_ALL, function () {
+        return $this->memo(self::KEY_ALL, function () {
             /** @var \MyParcelNL\Pdk\Webhook\Response\GetWebhookSubscriptionsResponse $response */
             $response = $this->api->doRequest(
                 new GetWebhookSubscriptionsRequest(),
@@ -119,11 +119,11 @@ class WebhookSubscriptionRepository extends ApiRepository
 
         $subscriptions->addIds($response->getIds());
 
-        $this->storage->delete($this->getKeyPrefix() . self::KEY_ALL);
+        $this->forgetMemo(self::KEY_ALL);
 
         foreach ($subscriptions as $subscription) {
             if ($subscription->id) {
-                $this->storage->delete($this->getKeyPrefix() . self::KEY_PREFIX_ONE . $subscription->id);
+                $this->forgetMemo(self::KEY_PREFIX_ONE . $subscription->id);
             }
         }
 
@@ -144,8 +144,8 @@ class WebhookSubscriptionRepository extends ApiRepository
                 ->doRequest(new DeleteWebhookSubscriptionRequest($id))
                 ->isOkResponse();
 
-            $this->storage->delete($this->getKeyPrefix() . self::KEY_ALL);
-            $this->storage->delete($this->getKeyPrefix() . self::KEY_PREFIX_ONE . $id);
+            $this->forgetMemo(self::KEY_ALL);
+            $this->forgetMemo(self::KEY_PREFIX_ONE . $id);
 
             return $isOk;
         } catch (\Exception $e) {

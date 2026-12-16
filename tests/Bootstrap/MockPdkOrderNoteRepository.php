@@ -9,7 +9,6 @@ use MyParcelNL\Pdk\App\Order\Model\PdkOrder;
 use MyParcelNL\Pdk\App\Order\Model\PdkOrderNote;
 use MyParcelNL\Pdk\App\Order\Repository\AbstractPdkOrderNoteRepository;
 use MyParcelNL\Pdk\Base\Support\Arr;
-use MyParcelNL\Pdk\Storage\Contract\StorageInterface;
 
 class MockPdkOrderNoteRepository extends AbstractPdkOrderNoteRepository
 {
@@ -19,13 +18,10 @@ class MockPdkOrderNoteRepository extends AbstractPdkOrderNoteRepository
     private $notes;
 
     /**
-     * @param  \MyParcelNL\Pdk\Storage\Contract\StorageInterface $storage
-     * @param  array                                             $orderNotes
+     * @param  array $orderNotes
      */
-    public function __construct(StorageInterface $storage, $orderNotes = [])
+    public function __construct($orderNotes = [])
     {
-        parent::__construct($storage);
-
         $this->notes = new PdkOrderNoteCollection(Arr::wrap($orderNotes));
     }
 

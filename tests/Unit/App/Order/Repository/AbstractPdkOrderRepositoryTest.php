@@ -11,7 +11,6 @@ use MyParcelNL\Pdk\App\Order\Contract\PdkOrderRepositoryInterface;
 use MyParcelNL\Pdk\App\Order\Model\PdkOrder;
 use MyParcelNL\Pdk\Base\Exception\ModelNotFoundException;
 use MyParcelNL\Pdk\Facade\Pdk;
-use MyParcelNL\Pdk\Storage\Contract\StorageInterface;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use Psr\Log\LoggerInterface;
 
@@ -61,7 +60,7 @@ it('gets order by api identifier', function () {
             return new PdkOrder();
         }
     }
-    $repository = new MockPdkOrderRepository(Pdk::get(StorageInterface::class));
+    $repository = new MockPdkOrderRepository();
     $order      = $repository->getByApiIdentifier('123');
 
     expect($order)
@@ -89,7 +88,7 @@ it('find() uses get() but logs a notice it should be implemented', function () {
             return new PdkOrder(['externalIdentifier' => $input]);
         }
     }
-    $repository = new FindMockPdkOrderRepository(Pdk::get(StorageInterface::class));
+    $repository = new FindMockPdkOrderRepository();
     $order      = $repository->find('123');
 
     expect($order)
@@ -122,7 +121,7 @@ it('exists() uses find() and returns false if find() returns null', function () 
             return null;
         }
     }
-    $repository = new ExistsNullMockPdkOrderRepository(Pdk::get(StorageInterface::class));
+    $repository = new ExistsNullMockPdkOrderRepository();
 
     expect($repository->exists('999'))->toBeFalse();
 });
@@ -140,7 +139,7 @@ it('exists() uses find() and returns true if find() returns an order', function 
             return new PdkOrder(['externalIdentifier' => $id]);
         }
     }
-    $repository = new ExistsTrueMockPdkOrderRepository(Pdk::get(StorageInterface::class));
+    $repository = new ExistsTrueMockPdkOrderRepository();
 
     expect($repository->exists('123'))->toBeTrue();
 });
@@ -155,7 +154,7 @@ it('findAll() uses getMany() but logs a notice it should be implemented', functi
             return new PdkOrder(['externalIdentifier' => $input]);
         }
     }
-    $repository = new FindAllMockPdkOrderRepository(Pdk::get(StorageInterface::class));
+    $repository = new FindAllMockPdkOrderRepository();
     $orders     = $repository->findAll(['1', '2', '3']);
 
     expect($orders)
@@ -183,7 +182,7 @@ it('findOrFail() always throws ModelNotFoundException unless implemented by a cl
             return new PdkOrder();
         }
     }
-    $repository = new FindOrFailMockPdkOrderRepository(Pdk::get(StorageInterface::class));
+    $repository = new FindOrFailMockPdkOrderRepository();
 
     $repository->findOrFail('123');
 })->throws(ModelNotFoundException::class);
@@ -198,7 +197,7 @@ it('all() returns empty collection and logs a notice it should be implemented', 
             return new PdkOrder();
         }
     }
-    $repository = new AllMockPdkOrderRepository(Pdk::get(StorageInterface::class));
+    $repository = new AllMockPdkOrderRepository();
     $orders     = $repository->all();
 
     expect($orders)

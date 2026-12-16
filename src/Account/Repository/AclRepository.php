@@ -16,7 +16,7 @@ final class AclRepository extends ApiRepository
      */
     public function getSubscriptionFeatures(): Collection
     {
-        return $this->retrieve('acl', function () {
+        return $this->memo('acl', function () {
             /** @var \MyParcelNL\Pdk\Account\Response\GetSubscriptionFeaturesResponse $response */
             $response = $this->api->doRequest(
                 new GetSubscriptionFeaturesRequest(),

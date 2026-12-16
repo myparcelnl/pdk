@@ -12,6 +12,7 @@ use MyParcelNL\Pdk\Api\Exception\ApiException;
 use MyParcelNL\Pdk\App\Api\Backend\PdkBackendActions;
 use MyParcelNL\Pdk\App\Order\Collection\PdkOrderCollection;
 use MyParcelNL\Pdk\App\Order\Collection\PdkOrderCollectionFactory;
+use MyParcelNL\Pdk\App\Order\Contract\PdkOrderRepositoryInterface;
 use MyParcelNL\Pdk\App\Order\Model\PdkOrder;
 use MyParcelNL\Pdk\App\Order\Model\PdkOrderLine;
 use MyParcelNL\Pdk\App\Order\Model\PdkProduct;
@@ -1303,3 +1304,53 @@ it('keeps stored dimensions when the form posts an empty physicalProperties obje
         ->and($physicalProperties['width'])
         ->toBe(20);
 })->with('order mode toggle');
+
+it('saves the exported order with its inherited shipment options through updateMany', function () {
+    $fakeCarrier = factory(Carrier::class)
+        ->withCarrier('POSTNL')
+        ->withAllCapabilities()
+        ->make();
+
+    factory(Settings::class)
+        ->withOrder(factory(OrderSettings::class)->withConceptShipments(true))
+        ->withCarrier(
+            $fakeCarrier->carrier,
+            factory(CarrierSettings::class)
+                ->withAllowSignature(true)
+                ->withExportSignature(true)
+        )
+        ->store();
+
+    $collection = factory(PdkOrderCollection::class)
+        ->push(
+            factory(PdkOrder::class)->withDeliveryOptions(
+                factory(DeliveryOptions::class)
+                    ->withCarrier($fakeCarrier)
+                    ->withShipmentOptions(factory(ShipmentOptions::class)->withSignature(TriStateService::INHERIT))
+            )
+        )
+        ->store()
+        ->make();
+
+    $orderId = $collection->first()->externalIdentifier;
+
+    MockApi::enqueue(new ExamplePostShipmentsResponse());
+
+    Actions::execute(PdkBackendActions::EXPORT_ORDERS, ['orderIds' => [$orderId]]);
+
+    $exportedOptions = getRequestOptions(
+        json_decode(MockApi::ensureLastRequest()->getBody()->getContents(), true),
+        false
+    );
+
+    /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockPdkOrderRepository $repository */
+    $repository = Pdk::get(PdkOrderRepositoryInterface::class);
+    $savedOrder = $repository->get($orderId);
+
+    expect($exportedOptions['signature'])
+        ->toBe(1)
+        ->and($savedOrder->shipments)
+        ->toHaveCount(1)
+        ->and($savedOrder->deliveryOptions->shipmentOptions->signature)
+        ->toBe(TriStateService::INHERIT);
+});

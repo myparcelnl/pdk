@@ -16,7 +16,7 @@ class AccountRepository extends ApiRepository
      */
     public function getAccount(): Account
     {
-        return $this->retrieve('account', function () {
+        return $this->memo('account', function () {
             /** @var GetAccountsResponse $response */
             $response = $this->api->doRequest(new GetAccountsRequest(), GetAccountsResponse::class);
 

@@ -7,7 +7,6 @@ namespace MyParcelNL\Pdk\Tests\Bootstrap;
 use MyParcelNL\Pdk\Base\Support\Arr;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Settings\Repository\AbstractPdkSettingsRepository;
-use MyParcelNL\Pdk\Storage\MemoryCacheStorage;
 
 class MockSettingsRepository extends AbstractPdkSettingsRepository
 {
@@ -17,13 +16,10 @@ class MockSettingsRepository extends AbstractPdkSettingsRepository
     private $settings = [];
 
     /**
-     * @param  \MyParcelNL\Pdk\Storage\MemoryCacheStorage $storage
-     * @param  array                                      $settings
+     * @param  array $settings
      */
-    public function __construct(MemoryCacheStorage $storage, array $settings = [])
+    public function __construct(array $settings = [])
     {
-        parent::__construct($storage);
-
         foreach ($settings as $key => $value) {
             $this->store($this->createSettingsKey($key), $value);
         }
@@ -58,9 +54,8 @@ class MockSettingsRepository extends AbstractPdkSettingsRepository
      *
      * @return void
      */
-    public function store(string $key, $value): void
+    protected function performStore(string $key, $value): void
     {
         Arr::set($this->settings, $key, $value);
-        $this->save($key, $value);
     }
 }

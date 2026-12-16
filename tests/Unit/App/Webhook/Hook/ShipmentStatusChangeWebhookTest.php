@@ -20,7 +20,6 @@ use MyParcelNL\Pdk\Base\Contract\CronServiceInterface;
 use MyParcelNL\Pdk\Base\Support\Collection;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Settings\Model\OrderSettings;
-use MyParcelNL\Pdk\Storage\Contract\StorageInterface;
 use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetShipmentsResponse;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockPdkOrderRepository;
@@ -144,7 +143,7 @@ function setWebhookAccountFeatures(array $features): void
 
 function useTrackingWebhookOrderRepository(): TrackingWebhookPdkOrderRepository
 {
-    $repository = new TrackingWebhookPdkOrderRepository(Pdk::get(StorageInterface::class));
+    $repository = new TrackingWebhookPdkOrderRepository();
     $webhookService = new ShipmentWebhookService(
         Pdk::get(\MyParcelNL\Pdk\Account\Contract\AccountFeaturesServiceInterface::class),
         $repository
@@ -161,7 +160,7 @@ function useTrackingWebhookOrderRepository(): TrackingWebhookPdkOrderRepository
 
 function useKnownOrdersWebhookOrderRepository(): void
 {
-    $repository     = new KnownOrdersWebhookPdkOrderRepository(Pdk::get(StorageInterface::class));
+    $repository     = new KnownOrdersWebhookPdkOrderRepository();
     $webhookService = new ShipmentWebhookService(
         Pdk::get(\MyParcelNL\Pdk\Account\Contract\AccountFeaturesServiceInterface::class),
         $repository
