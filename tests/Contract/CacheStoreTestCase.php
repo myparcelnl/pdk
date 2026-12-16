@@ -17,6 +17,9 @@ abstract class CacheStoreTestCase extends SimpleCacheTest
 {
     /**
      * Return a store with the given prefix and namespace. Make all stores of one test use the same backend.
+     *
+     * @param  string $cachePrefix    The namespace, a dot, a version and a dot.
+     * @param  string $cacheNamespace Without a dot at the end.
      */
     abstract protected function createCacheStore(string $cachePrefix, string $cacheNamespace): CacheInterface;
 
@@ -32,21 +35,34 @@ abstract class CacheStoreTestCase extends SimpleCacheTest
     public function clearTestNamespaces(): void
     {
         foreach (array_keys($this->namespaces) as $namespace) {
-            $this->createCacheStore($namespace . '1.', $namespace)
+            $this->createCacheStore($namespace . '.1.', $namespace)
                 ->clear();
         }
     }
 
     public function createSimpleCache(): CacheInterface
     {
-        return $this->createStore('ns.1.', 'ns.');
+        return $this->createStore('ns.1.', 'ns');
+    }
+
+    public function testClearKeepsNamespaceThatStartsWithSameText(): void
+    {
+        $storeOfShop1  = $this->createStore('ns.1.v1.', 'ns.1');
+        $storeOfShop12 = $this->createStore('ns.12.v1.', 'ns.12');
+
+        $storeOfShop1->set('key', 'shop 1');
+        $storeOfShop12->set('key', 'shop 12');
+
+        self::assertTrue($storeOfShop1->clear());
+        self::assertNull($storeOfShop1->get('key'));
+        self::assertSame('shop 12', $storeOfShop12->get('key'));
     }
 
     public function testClearOnlyRemovesOwnNamespace(): void
     {
-        $storeA = $this->createStore('ns.2.', 'ns.');
-        $storeB = $this->createStore('ns.1.', 'ns.');
-        $storeC = $this->createStore('other.1.', 'other.');
+        $storeA = $this->createStore('ns.2.', 'ns');
+        $storeB = $this->createStore('ns.1.', 'ns');
+        $storeC = $this->createStore('other.1.', 'other');
 
         $storeA->set('key', 'a');
         $storeB->set('key', 'b');
@@ -60,8 +76,8 @@ abstract class CacheStoreTestCase extends SimpleCacheTest
 
     public function testClearTreatsNamespaceAsLiteralText(): void
     {
-        $wildcardStore = $this->createStore('n_.1.', 'n_.');
-        $otherStore    = $this->createStore('nx.1.', 'nx.');
+        $wildcardStore = $this->createStore('n_.1.', 'n_');
+        $otherStore    = $this->createStore('nx.1.', 'nx');
 
         $wildcardStore->set('key', 'wildcard');
         $otherStore->set('key', 'other');
@@ -89,7 +105,7 @@ abstract class CacheStoreTestCase extends SimpleCacheTest
 
     public function testKeyOf64CharactersIncludingPrefix(): void
     {
-        $store = $this->createStore('ns.1.', 'ns.');
+        $store = $this->createStore('ns.1.', 'ns');
         $key   = str_repeat('a', 64 - strlen('ns.1.'));
 
         self::assertTrue($store->set($key, 'value'));
@@ -113,8 +129,8 @@ abstract class CacheStoreTestCase extends SimpleCacheTest
 
     public function testPrefixIsApplied(): void
     {
-        $storeOne = $this->createStore('ns.1.', 'ns.');
-        $storeTwo = $this->createStore('ns.2.', 'ns.');
+        $storeOne = $this->createStore('ns.1.', 'ns');
+        $storeTwo = $this->createStore('ns.2.', 'ns');
 
         $storeOne->set('key', 'one');
 
