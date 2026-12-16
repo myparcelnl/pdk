@@ -101,23 +101,32 @@ class CapabilitiesService extends AbstractShipmentApiService
      *                          - direction: string (optional) - Direction (outbound, inbound)
      *                          - pickup: array (optional) - Pickup location details
      *
-     * @param bool $filterSupported Whether to filter out carriers, delivery types, package types and options that are not supported by this PDK version.
-     * Defaults to return capabilities unfiltered.
-     *
      * @return RefCapabilitiesResponseCapabilityV2[] The capabilities response with available options
      * @throws \MyParcelNL\Sdk\Client\Generated\CoreApi\ApiException On API errors
      * @throws \InvalidArgumentException If required parameters are missing
      */
-    public function getCapabilities(array $parameters, bool $filterSupported = false): array
+    public function getCapabilities(array $parameters): array
+    {
+        $request = $this->createCapabilitiesRequest($parameters);
+
+        /** @var CapabilitiesResponsesCapabilitiesV2 $response */
+        $response = $this->shipmentApi->postCapabilities($request, $this->getUserAgent());
+
+        return $this->dropDeprecatedInsuranceShape($response->getResults());
+    }
+
+    /**
+     * Create the request that getCapabilities() sends. Its JSON does not depend on the order of the parameters, or on
+     * whether their names are in snake_case or camelCase.
+     *
+     * @param  array $parameters The parameters of getCapabilities()
+     */
+    public function createCapabilitiesRequest(array $parameters): CapabilitiesPostCapabilitiesRequestV2
     {
         /** @var CapabilitiesPostCapabilitiesRequestV2 $request */
         $request = $this->hydrateModel(CapabilitiesPostCapabilitiesRequestV2::class, $parameters);
 
-        /** @var CapabilitiesResponsesCapabilitiesV2 $response */
-        $response = $this->shipmentApi->postCapabilities($request, $this->getUserAgent());
-        $results  = $this->dropDeprecatedInsuranceShape($response->getResults());
-
-        return $filterSupported ? $this->filterSupportedCapabilities($results) : $results;
+        return $request;
     }
 
     /**
@@ -128,7 +137,7 @@ class CapabilitiesService extends AbstractShipmentApiService
      *
      * @return array<int, RefCapabilitiesResponseCapabilityV2|RefCapabilitiesContractDefinitionsResponseContractDefinitionsV2>
      */
-    private function filterSupportedCapabilities(array $models): array
+    public function filterSupportedCapabilities(array $models): array
     {
         $supported = SupportedCapabilitiesFilter::filter($models);
 

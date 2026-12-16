@@ -236,8 +236,8 @@ it('getCapabilities rejects incorrect parameter types before making a request', 
     );
 });
 
-// Tests for filterSupported behaviour on getCapabilities()
-it('getCapabilities returns API results unfiltered by default', function () {
+// Tests for filterSupportedCapabilities()
+it('getCapabilities returns API results unfiltered', function () {
     TestBootstrapper::hasApiKey('test-key');
 
     $service = new MockableCapabilitiesService();
@@ -262,7 +262,7 @@ it('getCapabilities returns API results unfiltered by default', function () {
         ->and($results[0]->getPackageTypes())->toEqual(['PACKAGE', 'PALLET']);
 });
 
-it('getCapabilities strips unregistered options from each capability when filterSupported is true', function () {
+it('filterSupportedCapabilities strips unregistered options from each capability', function () {
     TestBootstrapper::hasApiKey('test-key');
 
     $service = new MockableCapabilitiesService();
@@ -280,14 +280,11 @@ it('getCapabilities strips unregistered options from each capability when filter
         ],
     ])));
 
-    $results = $service->getCapabilities(
-        [
-            'carrier'      => 'POSTNL',
-            'recipient'    => ['country_code' => 'NL', 'postal_code' => '2132WT'],
-            'package_type' => 'PACKAGE',
-        ],
-        true
-    );
+    $results = $service->filterSupportedCapabilities($service->getCapabilities([
+        'carrier'      => 'POSTNL',
+        'recipient'    => ['country_code' => 'NL', 'postal_code' => '2132WT'],
+        'package_type' => 'PACKAGE',
+    ]));
 
     $serialised = json_decode(json_encode($results[0]), true);
 
@@ -316,7 +313,7 @@ it('getContractDefinitions returns API items unfiltered by default', function ()
         ->and($items[0]->getPackageTypes())->toEqual(['PACKAGE', 'PALLET']);
 });
 
-it('drops carriers, delivery types and package types that the SDK cannot send when filterSupported is true', function (string $key, string $method) {
+it('drops carriers, delivery types and package types that the SDK cannot send', function (string $key, string $method) {
     TestBootstrapper::hasApiKey('test-key');
 
     $service = new MockableCapabilitiesService();
@@ -336,7 +333,7 @@ it('drops carriers, delivery types and package types that the SDK cannot send wh
     ])));
 
     $models = 'getCapabilities' === $method
-        ? $service->getCapabilities(['recipient' => ['country_code' => 'NL']], true)
+        ? $service->filterSupportedCapabilities($service->getCapabilities(['recipient' => ['country_code' => 'NL']]))
         : $service->getContractDefinitions(null, true);
 
     expect($models)->toHaveCount(1)

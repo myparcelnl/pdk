@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Tests\Bootstrap;
 
 use MyParcelNL\Pdk\Base\FileSystemInterface;
+use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
+use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Language\Repository\LanguageRepository;
 use MyParcelNL\Pdk\Language\Service\AbstractLanguageService;
 
@@ -95,7 +97,7 @@ class MockAbstractLanguageService extends AbstractLanguageService
         $this->fileSystem->put($translationsPath, json_encode($translations));
 
         // Make the repository read the new translations
-        (fn () => $this->forgetMemo("translations_$language"))->call($this->repository);
+        Pdk::get(CacheInterface::class)->delete("translations.$language");
     }
 
     /**

@@ -7,7 +7,7 @@ namespace MyParcelNL\Pdk\Tests\Unit\App\Action\Capabilities;
 use Mockery;
 use MyParcelNL\Pdk\Api\Handler\CorsHandler;
 use MyParcelNL\Pdk\App\Action\Capabilities\CapabilitiesAction;
-use MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\CapabilitiesService;
+use MyParcelNL\Pdk\Carrier\Repository\CarrierCapabilitiesRepository;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\ApiException as CoreApiException;
@@ -33,17 +33,17 @@ it('handles OPTIONS preflight request', function () {
 
     mockPdkProperty(CorsHandler::class, $mockCorsHandler);
 
-    /** @var \Mockery\MockInterface&CapabilitiesService $mockService */
-    $mockService = Mockery::mock(CapabilitiesService::class);
-    $mockService->shouldNotReceive('getCapabilities');
+    /** @var \Mockery\MockInterface&CarrierCapabilitiesRepository $mockRepository */
+    $mockRepository = Mockery::mock(CarrierCapabilitiesRepository::class);
+    $mockRepository->shouldNotReceive('getCapabilities');
 
-    $action   = new CapabilitiesAction($mockService);
+    $action   = new CapabilitiesAction($mockRepository);
     $response = $action->handle($request);
 
     expect($response->getStatusCode())->toBe(204);
 });
 
-it('passes the JSON request body verbatim to the service and wraps the result under "results"', function () {
+it('passes the JSON request body verbatim to the repository and wraps the result under "results"', function () {
     $bodyShape = [
         'recipient'          => ['countryCode' => 'NL'],
         'physicalProperties' => ['weight' => ['value' => 2000, 'unit' => 'g']],
@@ -61,9 +61,9 @@ it('passes the JSON request body verbatim to the service and wraps the result un
         json_encode($bodyShape)
     );
 
-    /** @var \Mockery\MockInterface&CapabilitiesService $mockService */
-    $mockService = Mockery::mock(CapabilitiesService::class);
-    $mockService->shouldReceive('getCapabilities')
+    /** @var \Mockery\MockInterface&CarrierCapabilitiesRepository $mockRepository */
+    $mockRepository = Mockery::mock(CarrierCapabilitiesRepository::class);
+    $mockRepository->shouldReceive('getCapabilities')
         ->once()
         ->with($bodyShape, false)
         ->andReturn(['stub-result']);
@@ -76,14 +76,14 @@ it('passes the JSON request body verbatim to the service and wraps the result un
 
     mockPdkProperty(CorsHandler::class, $mockCorsHandler);
 
-    $action   = new CapabilitiesAction($mockService);
+    $action   = new CapabilitiesAction($mockRepository);
     $response = $action->handle($request);
 
     expect($response->getStatusCode())->toBe(200)
         ->and(json_decode($response->getContent(), true))->toEqual(['results' => ['stub-result']]);
 });
 
-it('forwards filterSupported=true from the query string to the service', function () {
+it('forwards filterSupported=true from the query string to the repository', function () {
     $request = Request::create(
         '/?filterSupported=true',
         'POST',
@@ -94,9 +94,9 @@ it('forwards filterSupported=true from the query string to the service', functio
         '{"cc":"NL"}'
     );
 
-    /** @var \Mockery\MockInterface&CapabilitiesService $mockService */
-    $mockService = Mockery::mock(CapabilitiesService::class);
-    $mockService->shouldReceive('getCapabilities')
+    /** @var \Mockery\MockInterface&CarrierCapabilitiesRepository $mockRepository */
+    $mockRepository = Mockery::mock(CarrierCapabilitiesRepository::class);
+    $mockRepository->shouldReceive('getCapabilities')
         ->once()
         ->with(['cc' => 'NL'], true)
         ->andReturn([]);
@@ -109,7 +109,7 @@ it('forwards filterSupported=true from the query string to the service', functio
 
     mockPdkProperty(CorsHandler::class, $mockCorsHandler);
 
-    $action   = new CapabilitiesAction($mockService);
+    $action   = new CapabilitiesAction($mockRepository);
     $response = $action->handle($request);
 
     expect($response->getStatusCode())->toBe(200);
@@ -118,9 +118,9 @@ it('forwards filterSupported=true from the query string to the service', functio
 it('passes through sdk core api error response', function () {
     $request = Request::create('/?foo=bar', 'POST', [], [], [], [], '{"invalid":true}');
 
-    /** @var \Mockery\MockInterface&CapabilitiesService $mockService */
-    $mockService = Mockery::mock(CapabilitiesService::class);
-    $mockService->shouldReceive('getCapabilities')
+    /** @var \Mockery\MockInterface&CarrierCapabilitiesRepository $mockRepository */
+    $mockRepository = Mockery::mock(CarrierCapabilitiesRepository::class);
+    $mockRepository->shouldReceive('getCapabilities')
         ->once()
         ->andThrow(new CoreApiException('invalid', 422, [], '{"errors":[{"code":"invalid_request"}]}'));
 
@@ -132,7 +132,7 @@ it('passes through sdk core api error response', function () {
 
     mockPdkProperty(CorsHandler::class, $mockCorsHandler);
 
-    $action   = new CapabilitiesAction($mockService);
+    $action   = new CapabilitiesAction($mockRepository);
     $response = $action->handle($request);
 
     expect($response->getStatusCode())->toBe(422)

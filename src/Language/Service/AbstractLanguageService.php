@@ -67,13 +67,15 @@ abstract class AbstractLanguageService implements LanguageServiceInterface
 
     /**
      * @return array<string, string>
+     * @throws \JsonException when the translation file is not valid JSON
      */
     public function getTranslations(?string $language = null): array
     {
         $lang = $this->getLanguageWithFallback($this->getIso2($language));
 
         return $this->repository->getTranslations($lang, function () use ($lang) {
-            return json_decode($this->fileSystem->get($this->getFilePath($lang)), true);
+            // Throw for an unreadable file, so that it is not cached.
+            return json_decode($this->fileSystem->get($this->getFilePath($lang)), true, 512, JSON_THROW_ON_ERROR);
         });
     }
 

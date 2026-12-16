@@ -8,6 +8,7 @@ use MyParcelNL\Pdk\Base\Factory\PdkFactory;
 use MyParcelNL\Pdk\Base\Pdk as PdkInstance;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Proposition\Service\PropositionService;
+use MyParcelNL\Pdk\Tests\Bootstrap\MockArrayCacheStore;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockPdkConfig;
 
 abstract class AbstractUsesMockPdkInstance implements BaseMock
@@ -37,6 +38,8 @@ abstract class AbstractUsesMockPdkInstance implements BaseMock
     {
         PdkFactory::setMode(PdkInstance::MODE_PRODUCTION);
         PdkFactory::create(MockPdkConfig::create($this->config));
+        // The cache is shared between PDK instances, and TestCase cannot reset it after reset() removes the instance
+        Pdk::get(MockArrayCacheStore::class)->reset();
         // Ensure each test starts without a preset proposition ID
         Pdk::get(PropositionService::class)->clearActivePropositionId();
     }

@@ -113,10 +113,10 @@ abstract class CacheStoreTestCase extends SimpleCacheTest
         }
     }
 
-    public function testKeyOf64CharactersIncludingPrefix(): void
+    public function testKeyOf128CharactersIncludingPrefix(): void
     {
         $store = $this->createStore('ns.1.', 'ns');
-        $key   = str_repeat('a', 64 - strlen('ns.1.'));
+        $key   = str_repeat('a', 128 - strlen('ns.1.'));
 
         self::assertTrue($store->set($key, 'value'));
         self::assertSame('value', $store->get($key));

@@ -10,11 +10,14 @@ use MyParcelNL\Pdk\Account\Model\Account;
 use MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface;
 use MyParcelNL\Pdk\App\Api\Backend\PdkBackendActions;
 use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
+use MyParcelNL\Pdk\Carrier\Repository\CarrierCapabilitiesRepository;
 use MyParcelNL\Pdk\Facade\AccountSettings;
 use MyParcelNL\Pdk\Facade\Actions;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Facade\Settings;
 use MyParcelNL\Pdk\Logger\Contract\PdkLoggerInterface;
+use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
+use MyParcelNL\Pdk\Settings\Model\AccountSettings as AccountSettingsModel;
 use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetAccountsResponse;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockImplicationsService;
@@ -29,6 +32,7 @@ use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinit
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
+use function MyParcelNL\Pdk\Tests\flushRepositoryMemo;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
 usesShared(new UsesMockPdkInstance(), new UsesApiMock(), new UsesSdkApiMock(), new UsesMockEachLogger());
@@ -355,4 +359,43 @@ it('clears the cache when the account is refreshed or removed', function (?strin
 })->with([
     'new api key'     => ['test-api-key'],
     'removed api key' => [null],
+]);
+
+it('has the contract definitions in the cache after a refresh, with one api request', function () {
+    executeUpdateAccount(['apiKey' => 'test-api-key']);
+
+    $queuedAfterRefresh = MockSdkApiHandler::getHandler()->count();
+
+    // The queue is empty, so a second request throws.
+    flushRepositoryMemo();
+    $contractDefinitions = Pdk::get(CarrierCapabilitiesRepository::class)->getContractDefinitions();
+
+    expect($queuedAfterRefresh)
+        ->toBe(0)
+        ->and($contractDefinitions)
+        ->toHaveCount(7);
+});
+
+it('does not store old settings from the cache again', function (callable $update) {
+    $settingsRepository = Pdk::get(PdkSettingsRepositoryInterface::class);
+    $accountKey         = Pdk::get('createSettingsKey')(AccountSettingsModel::ID);
+
+    $settingsRepository->store($accountKey, [AccountSettingsModel::API_KEY => 'old-key']);
+    $oldSettings = $settingsRepository->all();
+    $settingsRepository->store($accountKey, [AccountSettingsModel::API_KEY => 'new-key']);
+
+    // Another request that read the settings before the change puts them in the cache again.
+    Pdk::get(CacheInterface::class)->set('settings.all', $oldSettings);
+
+    $update();
+
+    expect($settingsRepository->get("$accountKey." . AccountSettingsModel::API_KEY))
+        ->toBe('new-key')
+        ->and($settingsRepository->get("$accountKey." . AccountSettingsModel::API_KEY_VALID))
+        ->toBeTrue();
+})->with([
+    'account refresh'  => [fn() => executeUpdateAccount([])],
+    'api key validity' => [
+        fn() => (fn() => $this->setApiKeyValidity(true))->call(Pdk::get(UpdateAccountAction::class)),
+    ],
 ]);
