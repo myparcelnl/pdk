@@ -34,17 +34,6 @@ class PdkWebhooksRepository extends Repository implements PdkWebhooksRepositoryI
         $this->apiRepository = $subscriptionRepository;
     }
 
-    /**
-     * @param  string $hook
-     *
-     * @return null|\MyParcelNL\Pdk\Webhook\Model\WebhookSubscription
-     */
-    public function get(string $hook): ?WebhookSubscription
-    {
-        return $this->getAll()
-            ->firstWhere('hook', $hook);
-    }
-
     public function getAll(): WebhookSubscriptionCollection
     {
         return $this->memo(self::MEMO_KEY_ALL, function () {
@@ -55,16 +44,6 @@ class PdkWebhooksRepository extends Repository implements PdkWebhooksRepositoryI
     public function getHashedUrl(): ?string
     {
         return $this->keyValueStore->get(Pdk::get('settingKeyWebhookHash'));
-    }
-
-    /**
-     * @param  string $hook
-     *
-     * @return bool
-     */
-    public function has(string $hook): bool
-    {
-        return null !== $this->get($hook);
     }
 
     public function remove(string $hook): void

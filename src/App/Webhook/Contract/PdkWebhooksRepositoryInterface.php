@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\App\Webhook\Contract;
 
 use MyParcelNL\Pdk\Webhook\Collection\WebhookSubscriptionCollection;
-use MyParcelNL\Pdk\Webhook\Model\WebhookSubscription;
 
 /**
  * The webhook repository is responsible for storing and retrieving webhook subscriptions.
@@ -16,11 +15,6 @@ use MyParcelNL\Pdk\Webhook\Model\WebhookSubscription;
 interface PdkWebhooksRepositoryInterface
 {
     /**
-     * Get a webhook subscription.
-     */
-    public function get(string $hook): ?WebhookSubscription;
-
-    /**
      * Get all webhook subscriptions.
      */
     public function getAll(): WebhookSubscriptionCollection;
@@ -29,11 +23,6 @@ interface PdkWebhooksRepositoryInterface
      * Get the hashed webhook url.
      */
     public function getHashedUrl(): ?string;
-
-    /**
-     * Check if a webhook subscription exists.
-     */
-    public function has(string $hook): bool;
 
     /**
      * Remove a webhook subscription.
