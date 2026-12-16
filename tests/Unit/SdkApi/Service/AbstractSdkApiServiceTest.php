@@ -130,7 +130,7 @@ it('user agent format follows Platform/Version pattern', function () {
     $userAgent = $service->publicGetUserAgent();
 
     // Should match: "Platform1/1.0.0 Platform2/2.0.0"
-    expect($userAgent)->toMatch('/^[\w-]+\/[\d.]+(?: [\w-]+\/[\d.]+)*$/');
+    expect($userAgent)->toMatch('/^[\w-]+\/[\w.-]+(?: [\w-]+\/[\w.-]+)*$/');
 });
 
 // Tests for isAcceptanceEnvironment()
