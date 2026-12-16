@@ -71,8 +71,8 @@ it('binds the cache interface', function () {
 });
 
 it('applies the prefix to every key', function () {
-    $version1 = new MockArrayCacheStore('a.1.', 'a.', 60);
-    $version2 = new MockArrayCacheStore('a.2.', 'a.', 60);
+    $version1 = new MockArrayCacheStore('a.1.', 'a', 60);
+    $version2 = new MockArrayCacheStore('a.2.', 'a', 60);
 
     $version1->set('key', 'one');
 
@@ -85,9 +85,9 @@ it('applies the prefix to every key', function () {
 });
 
 it('clears every key of the namespace, also of other prefixes, but not of another namespace', function () {
-    $version1 = new MockArrayCacheStore('a.1.', 'a.', 60);
-    $version2 = new MockArrayCacheStore('a.2.', 'a.', 60);
-    $other    = new MockArrayCacheStore('b.1.', 'b.', 60);
+    $version1 = new MockArrayCacheStore('a.1.', 'a', 60);
+    $version2 = new MockArrayCacheStore('a.2.', 'a', 60);
+    $other    = new MockArrayCacheStore('ab.1.', 'ab', 60);
 
     $version1->set('key', 'one');
     $version2->set('key', 'two');
@@ -104,7 +104,7 @@ it('clears every key of the namespace, also of other prefixes, but not of anothe
 });
 
 it('throws on an invalid key', function (string $method, array $arguments) {
-    (new MockArrayCacheStore('a.1.', 'a.', 60))->{$method}(...$arguments);
+    (new MockArrayCacheStore('a.1.', 'a', 60))->{$method}(...$arguments);
 })
     ->throws(InvalidArgumentException::class)
     ->with([
@@ -121,7 +121,7 @@ it('implements the psr-16 invalid argument exception', function () {
 });
 
 it('does not call the callback of remember when false is stored', function () {
-    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache = new MockArrayCacheStore('a.1.', 'a', 60);
     $calls = 0;
 
     $cache->set('key', false);
@@ -139,7 +139,7 @@ it('does not call the callback of remember when false is stored', function () {
 });
 
 it('removes the key on a ttl of zero', function () {
-    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache = new MockArrayCacheStore('a.1.', 'a', 60);
 
     $cache->set('key', 'value');
 
@@ -150,7 +150,7 @@ it('removes the key on a ttl of zero', function () {
 });
 
 it('uses the default time when the ttl is null', function () {
-    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache = new MockArrayCacheStore('a.1.', 'a', 60);
 
     $cache->set('key', 'value');
 
@@ -158,7 +158,7 @@ it('uses the default time when the ttl is null', function () {
 });
 
 it('does not store anything when the cache is disabled', function () {
-    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache = new MockArrayCacheStore('a.1.', 'a', 60);
 
     putenv('PDK_DISABLE_CACHE=1');
 
@@ -175,7 +175,7 @@ it('does not store anything when the cache is disabled', function () {
 });
 
 it('does not store a value that cannot be serialized', function () {
-    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache = new MockArrayCacheStore('a.1.', 'a', 60);
 
     expect($cache->set('key', fn() => 'closure'))
         ->toBeFalse()
@@ -184,7 +184,7 @@ it('does not store a value that cannot be serialized', function () {
 });
 
 it('returns the default for corrupt data without a warning', function () {
-    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache = new MockArrayCacheStore('a.1.', 'a', 60);
     $cache->putRaw('a.1.key', 'not serialized');
 
     $result   = null;
@@ -201,7 +201,7 @@ it('returns the default for corrupt data without a warning', function () {
 });
 
 it('returns the default for a class that no longer exists', function (string $payload) {
-    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache = new MockArrayCacheStore('a.1.', 'a', 60);
     $cache->putRaw('a.1.key', $payload);
 
     expect($cache->get('key', 'default'))
@@ -214,7 +214,7 @@ it('returns the default for a class that no longer exists', function (string $pa
 ]);
 
 it('uses the serialization of a driver that overrides it', function () {
-    $cache = new Base64CacheStore('a.1.', 'a.', 60);
+    $cache = new Base64CacheStore('a.1.', 'a', 60);
 
     $cache->set('key', ['foo' => 'bar']);
 
@@ -226,7 +226,7 @@ it('uses the serialization of a driver that overrides it', function () {
 });
 
 it('returns the default for an incomplete class inside an object property', function () {
-    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache = new MockArrayCacheStore('a.1.', 'a', 60);
     $cache->putRaw('a.1.key', 'O:8:"stdClass":1:{s:3:"foo";O:8:"Gone\Foo":0:{}}');
 
     expect($cache->get('key', 'default'))
@@ -236,7 +236,7 @@ it('returns the default for an incomplete class inside an object property', func
 });
 
 it('is a hit for a stored null', function () {
-    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache = new MockArrayCacheStore('a.1.', 'a', 60);
 
     $cache->set('key', null);
 
@@ -244,7 +244,7 @@ it('is a hit for a stored null', function () {
 });
 
 it('stores a value with a positive date interval ttl', function () {
-    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache = new MockArrayCacheStore('a.1.', 'a', 60);
 
     expect($cache->set('key', 'value', new DateInterval('PT2M')))
         ->toBeTrue()
@@ -255,7 +255,7 @@ it('stores a value with a positive date interval ttl', function () {
 });
 
 it('removes the key on a date interval ttl of zero or less', function (DateInterval $ttl) {
-    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache = new MockArrayCacheStore('a.1.', 'a', 60);
 
     $cache->set('key', 'value');
 
@@ -274,7 +274,7 @@ it('removes the key on a date interval ttl of zero or less', function (DateInter
 ]);
 
 it('does not read or write when the cache is disabled', function () {
-    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache = new MockArrayCacheStore('a.1.', 'a', 60);
     $cache->set('key', 'stored');
 
     putenv('PDK_DISABLE_CACHE=1');
@@ -300,7 +300,7 @@ it('does not read or write when the cache is disabled', function () {
 });
 
 it('forgets the recorded ttl on delete and clear', function () {
-    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache = new MockArrayCacheStore('a.1.', 'a', 60);
 
     $cache->set('deleted', 'value');
     $cache->set('cleared', 'value');
@@ -317,7 +317,7 @@ it('forgets the recorded ttl on delete and clear', function () {
 });
 
 it('casts integer array keys to strings in setMultiple', function () {
-    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache = new MockArrayCacheStore('a.1.', 'a', 60);
 
     $cache->setMultiple([1 => 'one', 2 => 'two']);
 
@@ -330,7 +330,7 @@ it('casts integer array keys to strings in setMultiple', function () {
 });
 
 it('keeps a numeric string key a string in getMultiple', function () {
-    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache = new MockArrayCacheStore('a.1.', 'a', 60);
 
     $cache->set('123', 'value');
 
@@ -344,13 +344,13 @@ it('keeps a numeric string key a string in getMultiple', function () {
 });
 
 it('throws for an invalid key when getMultiple is called', function () {
-    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache = new MockArrayCacheStore('a.1.', 'a', 60);
 
     expect(fn() => $cache->getMultiple(['valid', 'in{valid']))->toThrow(InvalidArgumentException::class);
 });
 
 it('throws a type error for a key that is not a string in the multiple methods', function (callable $call) {
-    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache = new MockArrayCacheStore('a.1.', 'a', 60);
 
     expect(fn() => $call($cache))->toThrow(TypeError::class);
 })->with([
@@ -365,7 +365,7 @@ it('throws a type error for a key that is not a string in the multiple methods',
 ]);
 
 it('keeps a value until its ttl has passed', function () {
-    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache = new MockArrayCacheStore('a.1.', 'a', 60);
 
     $cache->set('key', 'value', 10);
     $cache->travel(9);
@@ -385,7 +385,7 @@ it('logs a warning without the value when a value cannot be serialized', functio
     $logger = Pdk::get(LoggerInterface::class);
     $logger->clear();
 
-    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache = new MockArrayCacheStore('a.1.', 'a', 60);
     $cache->set('key', fn() => 'closure');
 
     $warnings = $logger->getLogs(LogLevel::WARNING);
@@ -405,7 +405,7 @@ it('logs a warning when it removes a corrupt payload', function (string $payload
     $logger = Pdk::get(LoggerInterface::class);
     $logger->clear();
 
-    $cache = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache = new MockArrayCacheStore('a.1.', 'a', 60);
     $cache->putRaw('a.1.key', $payload);
     $cache->get('key');
 
@@ -424,7 +424,7 @@ it('logs a warning when it removes a corrupt payload', function (string $payload
 ]);
 
 it('restores the unserialize callback setting after a read', function (string $payload) {
-    $cache    = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache    = new MockArrayCacheStore('a.1.', 'a', 60);
     $previous = ini_set('unserialize_callback_func', 'some_callback');
 
     try {
@@ -441,7 +441,7 @@ it('restores the unserialize callback setting after a read', function (string $p
 ]);
 
 it('returns the default for a class that no longer exists in a driver that overrides unserialize', function () {
-    $cache = new Base64CacheStore('a.1.', 'a.', 60);
+    $cache = new Base64CacheStore('a.1.', 'a', 60);
     $cache->putRaw('a.1.key', base64_encode('O:8:"Gone\Foo":0:{}'));
 
     expect($cache->get('key', 'default'))
@@ -451,7 +451,7 @@ it('returns the default for a class that no longer exists in a driver that overr
 });
 
 it('restores the error handler after a read', function (string $payload) {
-    $cache    = new MockArrayCacheStore('a.1.', 'a.', 60);
+    $cache    = new MockArrayCacheStore('a.1.', 'a', 60);
     $received = [];
 
     set_error_handler(static function (int $level, string $message) use (&$received) {

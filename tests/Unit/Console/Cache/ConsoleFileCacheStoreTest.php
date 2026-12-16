@@ -43,7 +43,7 @@ it('removes the file of a key', function () {
 
 it('clears only the files of the console cache', function () {
     $fileSystem = PdkFacade::get(FileSystemInterface::class);
-    $other      = Pdk::getCacheDir() . '/console/other.txt';
+    $other      = Pdk::getCacheDir() . '/console/consolex.txt';
     $cache      = createConsoleFileCacheStore();
 
     $cache->set('first', 'value');

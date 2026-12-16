@@ -55,7 +55,7 @@ abstract class AbstractCacheStore implements CacheInterface
      */
     public function clear(): bool
     {
-        return $this->flush($this->cacheNamespace);
+        return $this->flush($this->cacheNamespace . '.');
     }
 
     /**

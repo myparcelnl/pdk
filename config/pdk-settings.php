@@ -140,12 +140,12 @@ return [
     'disabledSettings' => value([]),
 
     /**
-     * Start of every cache key of this app. CacheInterface::clear() removes every key that starts with it, also the
-     * keys of earlier versions.
+     * Start of every cache key of this app, without the dot that follows it. CacheInterface::clear() removes every key
+     * that starts with the namespace and a dot, also the keys of earlier versions.
      */
 
     'cacheNamespace' => factory(function () {
-        return sprintf('%s.', PdkFacade::getAppInfo()->name);
+        return PdkFacade::getAppInfo()->name;
     }),
 
     /**
@@ -154,7 +154,7 @@ return [
 
     'cachePrefix' => factory(function () {
         return sprintf(
-            '%s%s.',
+            '%s.%s.',
             PdkFacade::get('cacheNamespace'),
             preg_replace('/[^A-Za-z0-9_]/', '_', PdkFacade::getAppInfo()->version)
         );

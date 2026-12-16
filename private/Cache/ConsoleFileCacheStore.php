@@ -13,12 +13,12 @@ use MyParcelNL\Pdk\Cache\AbstractCacheStore;
  */
 final class ConsoleFileCacheStore extends AbstractCacheStore
 {
-    public const NAMESPACE = 'console.';
+    public const NAMESPACE = 'console';
 
     public function __construct(private readonly FileSystemInterface $fileSystem)
     {
         // The TTL is not used: the files have no expiry time.
-        parent::__construct(self::NAMESPACE, self::NAMESPACE, PHP_INT_MAX);
+        parent::__construct(self::NAMESPACE . '.', self::NAMESPACE, PHP_INT_MAX);
     }
 
     protected function flush(string $namespace): bool

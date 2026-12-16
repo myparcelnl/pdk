@@ -18,7 +18,7 @@ it('builds the cache prefix from the app name and version', function (string $ve
     ]);
 
     expect($pdk->get('cacheNamespace'))
-        ->toBe('pest.')
+        ->toBe('pest')
         ->and($pdk->get('cachePrefix'))
         ->toBe($prefix);
 })->with([
@@ -42,5 +42,5 @@ it('binds the cache interface to an array cache store with the cache config', fu
         ->and($arguments)
         ->toBe([$pdk->get('cachePrefix'), $pdk->get('cacheNamespace'), $pdk->get('cacheDefaultTime')])
         ->and($arguments)
-        ->toBe(['pest.1_0_0.', 'pest.', 86400]);
+        ->toBe(['pest.1_0_0.', 'pest', 86400]);
 });
