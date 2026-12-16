@@ -797,3 +797,25 @@ it('skips a linked package type when its capabilities call fails', function () {
             ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
         ]);
 });
+
+it('resolves only package types that a shipping method is linked to', function () {
+    storeCarrierSettings([RefCapabilitiesSharedCarrierV2::POSTNL => true]);
+    factory(CheckoutSettings::class)
+        ->withAllowedShippingMethods(new Collection([
+            '-1'                                                   => ['flat_rate:1'],
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX => [],
+            'not_a_package_type'                                   => ['flat_rate:2'],
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE => ['flat_rate:3'],
+        ]))
+        ->store();
+
+    // Without a recipient country no capabilities are requested.
+    $config = DeliveryOptionsConfig::fromCart(new PdkCart([
+        'shippingMethod' => ['id' => 'flat_rate:3'],
+        'lines'          => [['quantity' => 1, 'product' => ['weight' => 1000, 'isDeliverable' => true]]],
+    ]));
+
+    expect($config->resolvedPackageTypes)->toBe([
+        ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+    ]);
+});
