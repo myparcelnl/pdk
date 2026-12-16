@@ -670,3 +670,95 @@ it('starts at the lightest package type of the shipping method for a product wit
     'fits in a mailbox' => [1000, ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX],
     'too heavy for a mailbox' => [2500, ShipmentResponsesDeliveryOptionsPackageTypeV2::SMALL_PACKAGE],
 ]);
+
+it('resolves the package type for each package type a shipping method can be linked to', function (
+    array $line,
+    array $expected
+) {
+    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    storeCarrierSettings([$carrier => true]);
+    factory(CheckoutSettings::class)
+        ->withAllowedShippingMethods(new Collection([
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE => ['flat_rate:1'],
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX => ['flat_rate:2'],
+        ]))
+        ->store();
+    factory(Shop::class)->withCarriers(factory(CarrierCollection::class)->push(
+        factory(Carrier::class)->withCarrier($carrier)->withCapabilityPackageTypes(['PACKAGE', 'MAILBOX'])
+    ))->store();
+    resetStorageCache();
+    // The cart uses the package method, so package is requested first and mailbox only for the second method.
+    enqueueCapabilitiesPerType([
+        'PACKAGE' => [capabilityResult('POSTNL', 777, ['PACKAGE'], ['STANDARD_DELIVERY'], 1, 23000)],
+        'MAILBOX' => [capabilityResult('POSTNL', 777, ['MAILBOX'], ['STANDARD_DELIVERY'], 1, 2000)],
+    ]);
+
+    $config = DeliveryOptionsConfig::fromCart(new PdkCart([
+        'shippingMethod' => ['id' => 'flat_rate:1', 'shippingAddress' => ['cc' => 'NL']],
+        'lines'          => [$line],
+    ]));
+
+    expect($config->packageType)
+        ->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE)
+        ->and($config->resolvedPackageTypes)
+        ->toBe($expected);
+})->with([
+    'fits in a mailbox' => [
+        [
+            'quantity' => 4,
+            'product'  => [
+                'weight'        => 200,
+                'isDeliverable' => true,
+                'settings'      => [
+                    'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                    'fitInMailbox' => 4,
+                ],
+            ],
+        ],
+        [
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+        ],
+    ],
+    'more items than fit in a mailbox' => [
+        [
+            'quantity' => 5,
+            'product'  => [
+                'weight'        => 200,
+                'isDeliverable' => true,
+                'settings'      => [
+                    'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                    'fitInMailbox' => 4,
+                ],
+            ],
+        ],
+        [
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+        ],
+    ],
+    'too heavy for a mailbox' => [
+        [
+            'quantity' => 1,
+            'product'  => [
+                'weight'        => 5000,
+                'isDeliverable' => true,
+            ],
+        ],
+        [
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+        ],
+    ],
+]);
+
+it('resolves no package types when no shipping method is linked to a package type', function () {
+    storeCarrierSettings([RefCapabilitiesSharedCarrierV2::POSTNL => true]);
+
+    // Without a recipient country no capabilities are requested.
+    $config = DeliveryOptionsConfig::fromCart(new PdkCart([
+        'lines' => [['quantity' => 1, 'product' => ['weight' => 1000, 'isDeliverable' => true]]],
+    ]));
+
+    expect($config->resolvedPackageTypes)->toBe([]);
+});

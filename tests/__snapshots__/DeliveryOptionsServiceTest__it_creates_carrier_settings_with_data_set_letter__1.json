@@ -1,5 +1,6 @@
 {
     "packageType": "letter",
+    "resolvedPackageTypes": [],
     "carrierSettings": {
         "postnl": {
             "allowOnlyRecipient": false,

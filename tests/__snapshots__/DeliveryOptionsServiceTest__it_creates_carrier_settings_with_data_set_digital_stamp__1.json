@@ -1,5 +1,6 @@
 {
     "packageType": "digital_stamp",
+    "resolvedPackageTypes": [],
     "carrierSettings": {
         "postnl": {
             "allowOnlyRecipient": false,
