@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\App\DeliveryOptions\Service;
 
+use GuzzleHttp\Psr7\Response;
 use MyParcelNL\Pdk\Account\Model\Shop;
 use MyParcelNL\Pdk\App\Cart\Model\PdkCart;
 use MyParcelNL\Pdk\App\DeliveryOptions\Contract\DeliveryOptionsServiceInterface;
@@ -761,4 +762,38 @@ it('resolves no package types when no shipping method is linked to a package typ
     ]));
 
     expect($config->resolvedPackageTypes)->toBe([]);
+});
+
+it('skips a linked package type when its capabilities call fails', function () {
+    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    storeCarrierSettings([$carrier => true]);
+    factory(CheckoutSettings::class)
+        ->withAllowedShippingMethods(new Collection([
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE => ['flat_rate:1'],
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX => ['flat_rate:2'],
+        ]))
+        ->store();
+    factory(Shop::class)->withCarriers(factory(CarrierCollection::class)->push(
+        factory(Carrier::class)->withCarrier($carrier)->withCapabilityPackageTypes(['PACKAGE', 'MAILBOX'])
+    ))->store();
+    resetStorageCache();
+    // Package succeeds for the cart, the extra call for mailbox fails.
+    MockSdkApiHandler::enqueue(
+        new ExampleCapabilitiesResponse([
+            capabilityResult('POSTNL', 777, ['PACKAGE'], ['STANDARD_DELIVERY'], 1, 23000),
+        ]),
+        new Response(500, [], '{}')
+    );
+
+    $config = DeliveryOptionsConfig::fromCart(new PdkCart([
+        'shippingMethod' => ['id' => 'flat_rate:1', 'shippingAddress' => ['cc' => 'NL']],
+        'lines'          => [['quantity' => 1, 'product' => ['weight' => 1000, 'isDeliverable' => true]]],
+    ]));
+
+    expect($config->packageType)
+        ->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE)
+        ->and($config->resolvedPackageTypes)
+        ->toBe([
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+        ]);
 });

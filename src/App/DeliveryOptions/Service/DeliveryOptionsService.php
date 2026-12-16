@@ -20,6 +20,7 @@ use MyParcelNL\Pdk\Carrier\Contract\CarrierRepositoryInterface;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Carrier\Service\CapabilitiesValidationService;
 use MyParcelNL\Pdk\Facade\FrontendData;
+use MyParcelNL\Pdk\Facade\Logger;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Facade\Settings;
 use MyParcelNL\Pdk\Settings\Model\CarrierSettings;
@@ -32,6 +33,7 @@ use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
 use MyParcelNL\Sdk\Services\Capabilities\SupportedCapabilitiesFilter;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 use MyParcelNL\Sdk\Support\Str;
+use Throwable;
 
 class DeliveryOptionsService implements DeliveryOptionsServiceInterface
 {
@@ -380,7 +382,18 @@ class DeliveryOptionsService implements DeliveryOptionsServiceInterface
                 continue;
             }
 
-            [$packageType] = $this->getValidCarrierOptions($cart, [$linkedType => $v2PackageType]);
+            // A failed capabilities call must not break the checkout. Without an entry, the checkout uses the
+            // linked package type, as it did before this map existed.
+            try {
+                [$packageType] = $this->getValidCarrierOptions($cart, [$linkedType => $v2PackageType]);
+            } catch (Throwable $throwable) {
+                Logger::warning('Could not resolve the package type for a linked shipping method', [
+                    'linkedPackageType' => $linkedType,
+                    'exception'         => $throwable->getMessage(),
+                ]);
+
+                continue;
+            }
 
             $resolved[$linkedType] = $packageType;
         }
