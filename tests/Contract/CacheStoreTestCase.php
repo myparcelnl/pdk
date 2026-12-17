@@ -87,6 +87,16 @@ abstract class CacheStoreTestCase extends SimpleCacheTest
         self::assertSame('other', $otherStore->get('key'));
     }
 
+    public function testCorruptPayloadIsMiss(): void
+    {
+        $store = $this->createStore('ns.1.', 'ns');
+
+        $this->putPayload($store, 'ns.1.key', 'not a payload');
+
+        self::assertSame('default', $store->get('key', 'default'));
+        self::assertFalse($store->has('key'));
+    }
+
     public function testDisableCacheTurnsOffStore(): void
     {
         $this->cache->set('key', 'value');
@@ -110,6 +120,22 @@ abstract class CacheStoreTestCase extends SimpleCacheTest
 
         self::assertTrue($store->set($key, 'value'));
         self::assertSame('value', $store->get($key));
+    }
+
+    public function testMissingClassIsMiss(): void
+    {
+        $store   = $this->createStore('ns.1.', 'ns');
+        $payload = (fn(): string => $this->serialize(new Model()))->call($store);
+        // The same length, so the payload stays valid.
+        $missing = str_replace(Model::class, str_repeat('X', strlen(Model::class)), $payload, $count);
+
+        if (0 === $count) {
+            self::markTestSkipped('The payload of this driver does not contain the class name as text.');
+        }
+
+        $this->putPayload($store, 'ns.1.key', $missing);
+
+        self::assertSame('default', $store->get('key', 'default'));
     }
 
     public function testPayloadIsReturnedByteForByte(): void
@@ -140,6 +166,22 @@ abstract class CacheStoreTestCase extends SimpleCacheTest
 
         self::assertSame('one', $storeOne->get('key'));
         self::assertSame('two', $storeTwo->get('key'));
+    }
+
+    public function testValueThatCannotBeSerializedIsNotStored(): void
+    {
+        $store = $this->createStore('ns.1.', 'ns');
+
+        self::assertFalse($store->set('key', static fn(): int => 1));
+        self::assertSame('default', $store->get('key', 'default'));
+    }
+
+    /**
+     * Write a payload that the driver did not serialize itself.
+     */
+    private function putPayload(CacheInterface $store, string $fullKey, string $payload): void
+    {
+        (fn(): bool => $this->put($fullKey, $payload, 60))->call($store);
     }
 
     /**
