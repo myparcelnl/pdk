@@ -6,7 +6,6 @@ namespace MyParcelNL\Pdk\Tests\Bootstrap;
 
 use MyParcelNL\Pdk\Api\Contract\ApiServiceInterface;
 use MyParcelNL\Pdk\Api\Contract\ClientAdapterInterface;
-use MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface;
 use MyParcelNL\Pdk\App\Api\Contract\BackendEndpointServiceInterface;
 use MyParcelNL\Pdk\App\Api\Contract\FrontendEndpointServiceInterface;
 use MyParcelNL\Pdk\App\Api\Contract\PdkActionsServiceInterface;
@@ -21,7 +20,6 @@ use MyParcelNL\Pdk\App\ShippingMethod\Contract\PdkShippingMethodRepositoryInterf
 use MyParcelNL\Pdk\App\Tax\Contract\TaxServiceInterface;
 use MyParcelNL\Pdk\App\Webhook\Contract\PdkWebhookManagerInterface;
 use MyParcelNL\Pdk\App\Webhook\Contract\PdkWebhookServiceInterface;
-use MyParcelNL\Pdk\App\Webhook\Contract\PdkWebhooksRepositoryInterface;
 use MyParcelNL\Pdk\Audit\Contract\AuditServiceInterface;
 use MyParcelNL\Pdk\Carrier\Repository\CarrierCapabilitiesRepository;
 use MyParcelNL\Pdk\SdkApi\Contract\SdkClientFactoryInterface;
@@ -38,8 +36,8 @@ use MyParcelNL\Pdk\Base\Model\AppInfo;
 use MyParcelNL\Pdk\Cache\ArrayCacheStore;
 use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
 use MyParcelNL\Pdk\Frontend\Contract\ViewServiceInterface;
+use MyParcelNL\Pdk\KeyValueStore\Contract\KeyValueStoreInterface;
 use MyParcelNL\Pdk\Language\Contract\LanguageServiceInterface;
-use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
 use MyParcelNL\Pdk\Tests\Api\Guzzle7ClientAdapter;
 use Psr\Log\LoggerInterface;
 use function DI\autowire;
@@ -88,6 +86,7 @@ class MockPdkConfig
             FileSystemInterface::class                  => get(MockFileSystem::class),
             FrontendEndpointServiceInterface::class     => get(MockFrontendEndpointService::class),
             InstallerServiceInterface::class            => get(MockInstallerService::class),
+            KeyValueStoreInterface::class               => get(MockKeyValueStore::class),
             LanguageServiceInterface::class             => get(MockLanguageService::class),
             /**
              * @todo v3.0.0 use PdkLoggerInterface. Leave it for now to test backwards compatibility. :)
@@ -95,7 +94,6 @@ class MockPdkConfig
             LoggerInterface::class                      => get(MockLogger::class),
             MigrationServiceInterface::class            => get(MockMigrationService::class),
             OrderStatusServiceInterface::class          => get(MockOrderStatusService::class),
-            PdkAccountRepositoryInterface::class        => get(MockPdkAccountRepository::class),
             PdkActionsServiceInterface::class           => get(MockPdkActionsService::class),
             PdkCartRepositoryInterface::class           => get(MockPdkCartRepository::class),
             PdkInterface::class                         => get(MockPdk::class),
@@ -105,8 +103,6 @@ class MockPdkConfig
             PdkShippingMethodRepositoryInterface::class => get(MockPdkShippingMethodRepository::class),
             PdkWebhookManagerInterface::class           => get(MockPdkWebhookManager::class),
             PdkWebhookServiceInterface::class           => get(MockPdkWebhookService::class),
-            PdkWebhooksRepositoryInterface::class       => get(MockPdkWebhooksRepository::class),
-            PdkSettingsRepositoryInterface::class       => get(MockSettingsRepository::class),
             TaxServiceInterface::class                  => get(MockTaxService::class),
             ViewServiceInterface::class                 => get(MockViewService::class),
 

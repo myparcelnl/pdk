@@ -203,6 +203,14 @@ return [
     }),
 
     /**
+     * Settings key where the account is saved.
+     */
+
+    'settingKeyAccount' => factory(function () {
+        return PdkFacade::get('createSettingsKey')('data_account');
+    }),
+
+    /**
      * Settings key where webhooks are saved
      */
 

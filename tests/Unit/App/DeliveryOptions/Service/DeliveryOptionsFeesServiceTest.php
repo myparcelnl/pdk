@@ -15,41 +15,44 @@ use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
 use MyParcelNL\Pdk\Settings\Model\CarrierSettings;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
-use MyParcelNL\Pdk\Tests\Bootstrap\MockSettingsRepository;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
-use function DI\autowire;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
 usesShared(
-    new UsesMockPdkInstance([
-        PdkSettingsRepositoryInterface::class => autowire(MockSettingsRepository::class)
-            ->constructorParameter('settings', [
-                CarrierSettings::ID => [
-                    'POSTNL' => [
-                        SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::MORNING)  => 1.3,
-                        SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::STANDARD) => 4.5,
-                        SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::EVENING)  => 3,
-                        SettingKey::priceDeliveryType(DeliveryOptions::DELIVERY_OPTION_MONDAY)   => 1.5,
-                        SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::SAME_DAY)  => 8.2,
-                        SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::PICKUP)           => 0.5,
-
-                        (new OnlyRecipientDefinition())->getPriceSettingsKey() => 0.7,
-                        (new SignatureDefinition())->getPriceSettingsKey()      => 1.1,
-                        (new PriorityDeliveryDefinition())->getPriceSettingsKey() => 2.2,
-
-                        SettingKey::pricePackageType(RefShipmentPackageTypeV2::DIGITAL_STAMP) => 3.6,
-                        SettingKey::pricePackageType(RefShipmentPackageTypeV2::MAILBOX)      => 4.8,
-                    ],
-                ],
-            ]),
-    ]),
+    new UsesMockPdkInstance(),
     new UsesAccountMock()
 );
+
+beforeEach(function () {
+    $repository = Pdk::get(PdkSettingsRepositoryInterface::class);
+
+    foreach ([
+        CarrierSettings::ID => [
+            'POSTNL' => [
+                SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::MORNING)  => 1.3,
+                SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::STANDARD) => 4.5,
+                SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::EVENING)  => 3,
+                SettingKey::priceDeliveryType(DeliveryOptions::DELIVERY_OPTION_MONDAY)   => 1.5,
+                SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::SAME_DAY)  => 8.2,
+                SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::PICKUP)           => 0.5,
+
+                (new OnlyRecipientDefinition())->getPriceSettingsKey() => 0.7,
+                (new SignatureDefinition())->getPriceSettingsKey()      => 1.1,
+                (new PriorityDeliveryDefinition())->getPriceSettingsKey() => 2.2,
+
+                SettingKey::pricePackageType(RefShipmentPackageTypeV2::DIGITAL_STAMP) => 3.6,
+                SettingKey::pricePackageType(RefShipmentPackageTypeV2::MAILBOX)      => 4.8,
+            ],
+        ],
+    ] as $id => $values) {
+        $repository->store(Pdk::get('createSettingsKey')($id), $values);
+    }
+});
 
 it('calculates fees based on delivery options', function (array $input, array $expectation) {
     /** @var DeliveryOptionsFeesService $service */

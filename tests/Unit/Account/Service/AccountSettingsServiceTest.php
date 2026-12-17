@@ -20,8 +20,8 @@ use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2
 
 usesShared(new UsesMockPdkInstance());
 
-beforeAll(function () {
-    /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockPdkAccountRepository $repository */
+beforeEach(function () {
+    /** @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface $repository */
     $repository = Pdk::get(PdkAccountRepositoryInterface::class);
 
     $repository->store(
@@ -75,7 +75,7 @@ it('gets carriers in the same order as stored', function () {
 });
 
 it('filters out carriers this PDK version does not support', function () {
-    /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockPdkAccountRepository $repository */
+    /** @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface $repository */
     $repository = Pdk::get(PdkAccountRepositoryInterface::class);
 
     $repository->store(
@@ -110,7 +110,7 @@ it('filters out carriers this PDK version does not support', function () {
 });
 
 it('filters out carriers that hydrated without a name', function () {
-    /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockPdkAccountRepository $repository */
+    /** @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface $repository */
     $repository = Pdk::get(PdkAccountRepositoryInterface::class);
 
     $repository->store(
@@ -142,7 +142,7 @@ it('filters out carriers that hydrated without a name', function () {
 });
 
 it('checks subscription features in non-existent account', function () {
-    /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockPdkAccountRepository $repository */
+    /** @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface $repository */
     $repository = Pdk::get(PdkAccountRepositoryInterface::class);
 
     $repository->store(null);

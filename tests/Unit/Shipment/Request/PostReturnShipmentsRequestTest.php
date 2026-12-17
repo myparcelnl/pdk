@@ -158,7 +158,7 @@ it('keeps the original carrier when it supports returns', function () {
 // Site 3 case 2: carrier does NOT support returns AND shop has a default → swap + notification.
 it('swaps to default carrier and emits a notification when the carrier lacks return support and shop has a default', function () {
     // Set the shop's defaultCarrier while keeping all carriers in the repository.
-    /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockPdkAccountRepository $repo */
+    /** @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface $repo */
     $repo    = Pdk::get(PdkAccountRepositoryInterface::class);
     $account = $repo->getAccount();
     $account->shops->first()->defaultCarrier = RefCapabilitiesSharedCarrierV2::POSTNL;
@@ -189,7 +189,7 @@ it('swaps to default carrier and emits a notification when the carrier lacks ret
 // export attempt surfaces a meaningful error rather than silently swapping to an unknown carrier.
 it('keeps the original carrier and emits no notification when the carrier lacks return support and shop has no default', function () {
     // Explicitly clear the defaultCarrier that ShopFactory sets by default.
-    /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockPdkAccountRepository $repo */
+    /** @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface $repo */
     $repo    = Pdk::get(PdkAccountRepositoryInterface::class);
     $account = $repo->getAccount();
     $account->shops->first()->defaultCarrier = null;

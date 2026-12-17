@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use MyParcelNL\Pdk\Account\Contract\AccountFeaturesServiceInterface;
-use MyParcelNL\Pdk\Account\Contract\AccountRepositoryInterface;
 use MyParcelNL\Pdk\Account\Contract\AccountSettingsServiceInterface;
 use MyParcelNL\Pdk\Account\Service\AccountSettingsService;
 use MyParcelNL\Pdk\Account\Service\PdkAccountFeaturesService;
@@ -11,6 +10,7 @@ use MyParcelNL\Pdk\Api\Contract\ApiServiceInterface;
 use MyParcelNL\Pdk\Api\Service\AddressesApiService;
 use MyParcelNL\Pdk\Api\Service\MyParcelApiService;
 use MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface;
+use MyParcelNL\Pdk\App\Account\Repository\PdkAccountRepository;
 use MyParcelNL\Pdk\App\Api\Contract\PdkActionsServiceInterface;
 use MyParcelNL\Pdk\App\Api\Service\PdkActionsService;
 use MyParcelNL\Pdk\Proposition\Service\PropositionService;
@@ -28,7 +28,9 @@ use MyParcelNL\Pdk\App\Order\Contract\PdkOrderOptionsServiceInterface;
 use MyParcelNL\Pdk\App\Order\Service\PdkOrderOptionsService;
 use MyParcelNL\Pdk\App\Service\DeliveryOptionsResetService;
 use MyParcelNL\Pdk\App\Webhook\Contract\PdkWebhookManagerInterface;
+use MyParcelNL\Pdk\App\Webhook\Contract\PdkWebhooksRepositoryInterface;
 use MyParcelNL\Pdk\App\Webhook\PdkWebhookManager;
+use MyParcelNL\Pdk\App\Webhook\Repository\PdkWebhooksRepository;
 use MyParcelNL\Pdk\Audit\Contract\AuditServiceInterface;
 use MyParcelNL\Pdk\Audit\Service\AuditService;
 use MyParcelNL\Pdk\Base\Concern\PdkInterface;
@@ -63,7 +65,7 @@ use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
 use MyParcelNL\Pdk\SdkApi\Contract\SdkClientFactoryInterface;
 use MyParcelNL\Pdk\SdkApi\Service\GuzzleSdkClientFactory;
 use MyParcelNL\Pdk\Settings\Contract\SettingsManagerInterface;
-use MyParcelNL\Pdk\Settings\Contract\SettingsRepositoryInterface;
+use MyParcelNL\Pdk\Settings\Repository\PdkSettingsRepository;
 use MyParcelNL\Pdk\Settings\SettingsManager;
 use MyParcelNL\Pdk\Shipment\Contract\DropOffServiceInterface;
 use MyParcelNL\Pdk\Shipment\Service\DropOffService;
@@ -71,7 +73,6 @@ use MyParcelNL\Pdk\Types\Contract\TriStateServiceInterface;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
 
 use function DI\autowire;
-use function DI\factory;
 use function DI\get;
 
 /**
@@ -207,18 +208,19 @@ return [
 
 
     /**
-     * @todo remove in v3.0.0
+     * Stores the account through the KeyValueStoreInterface that the plugin binds.
      */
-    PdkAccountRepositoryInterface::class       => factory(function () {
-        return \MyParcelNL\Pdk\Facade\Pdk::get(AccountRepositoryInterface::class);
-    }),
+    PdkAccountRepositoryInterface::class       => autowire(PdkAccountRepository::class),
 
     /**
-     * @todo remove in v3.0.0
+     * Stores the settings through the KeyValueStoreInterface that the plugin binds.
      */
-    PdkSettingsRepositoryInterface::class      => factory(function () {
-        return \MyParcelNL\Pdk\Facade\Pdk::get(SettingsRepositoryInterface::class);
-    }),
+    PdkSettingsRepositoryInterface::class      => autowire(PdkSettingsRepository::class),
+
+    /**
+     * Stores the webhook subscriptions through the KeyValueStoreInterface that the plugin binds.
+     */
+    PdkWebhooksRepositoryInterface::class      => autowire(PdkWebhooksRepository::class),
 
     /**
      * Handles executing pdk actions.

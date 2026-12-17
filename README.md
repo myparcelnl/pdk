@@ -176,6 +176,16 @@ To test the driver, extend `MyParcelNL\Pdk\Tests\Contract\CacheStoreTestCase`. I
 
 `tests/Unit/Cache/ArrayCacheStoreTest.php` is an example.
 
+### Writing a key-value store
+
+The PDK stores the account, the settings and the webhooks through `KeyValueStoreInterface`. The PDK has no implementation of it, so a plugin must bind its own. The store keeps scalars, arrays and `null`. It serializes a value when its platform needs that.
+
+The keys come from the `settingKey*` config entries and `createSettingsKey`. Set an entry in the plugin config only when the plugin stores the data under another key.
+
+To test the store, extend `MyParcelNL\Pdk\Tests\Contract\KeyValueStoreTestCase` and implement `createKeyValueStore()`. The tests write and remove the key `pdk_key_value_store_test`.
+
+`tests/Unit/KeyValueStore/MockKeyValueStoreTest.php` is an example.
+
 ### Linting
 
 We use Prettier to format .json, .yml, .md and .html files.

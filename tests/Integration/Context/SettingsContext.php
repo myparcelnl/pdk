@@ -10,6 +10,7 @@ use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Facade\Settings;
 use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
 use MyParcelNL\Pdk\Settings\Model\AccountSettings;
+use MyParcelNL\Pdk\Tests\Bootstrap\MockKeyValueStore;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
 use function MyParcelNL\Pdk\Tests\factory;
 
@@ -19,7 +20,7 @@ use function MyParcelNL\Pdk\Tests\factory;
 final class SettingsContext extends AbstractContext
 {
     /**
-     * @var \MyParcelNL\Pdk\Tests\Bootstrap\MockSettingsRepository
+     * @var \MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface
      */
     protected $settingsRepository;
 
@@ -28,14 +29,14 @@ final class SettingsContext extends AbstractContext
         $this->settingsRepository = Pdk::get(PdkSettingsRepositoryInterface::class);
 
         $this->onAfterScenario(function () {
-            /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockPdkAccountRepository $accountRepository */
+            /** @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface $accountRepository */
             $accountRepository = Pdk::get(PdkAccountRepositoryInterface::class);
 
             // Delete any account that was created during the test.
             $accountRepository->store(null);
 
-            // Wipe the settings repository.
-            $this->settingsRepository->reset();
+            // Wipe the stored settings.
+            Pdk::get(MockKeyValueStore::class)->reset();
         });
 
         $this->onBeforeScenario(function () {

@@ -33,7 +33,7 @@ final class AccountGeneralSettingsFactory extends AbstractModelFactory
      */
     protected function save(Model $model): void
     {
-        /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockPdkAccountRepository $accountRepository */
+        /** @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface $accountRepository */
         $accountRepository = Pdk::get(PdkAccountRepositoryInterface::class);
         $existingAccount   = $accountRepository->getAccount();
 
