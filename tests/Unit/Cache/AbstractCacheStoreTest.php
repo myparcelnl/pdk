@@ -400,6 +400,31 @@ it('logs a warning without the value when a value cannot be serialized', functio
         ->toBe(['key', 'exception', 'message']);
 });
 
+it('logs a warning when the backend cannot clear the cache', function (bool $flushed, array $expected) {
+    /** @var MockLogger $logger */
+    $logger = Pdk::get(LoggerInterface::class);
+    $logger->clear();
+
+    $cache = new class('a.1.', 'a', 60) extends MockArrayCacheStore {
+        public bool $flushed = true;
+
+        protected function flush(string $namespace): bool
+        {
+            return $this->flushed;
+        }
+    };
+
+    $cache->flushed = $flushed;
+
+    expect($cache->clear())
+        ->toBe($flushed)
+        ->and(array_column($logger->getLogs(LogLevel::WARNING), 'context'))
+        ->toBe($expected);
+})->with([
+    'failed'  => [false, [['namespace' => 'a']]],
+    'cleared' => [true, []],
+]);
+
 it('logs a warning when it removes a corrupt payload', function (string $payload, string $reason) {
     /** @var MockLogger $logger */
     $logger = Pdk::get(LoggerInterface::class);
