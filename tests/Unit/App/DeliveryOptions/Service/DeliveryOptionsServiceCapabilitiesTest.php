@@ -673,7 +673,9 @@ it('starts at the lightest package type of the shipping method for a product wit
 ]);
 
 it('resolves the package type for each package type a shipping method can be linked to', function (
+    string $shippingMethodId,
     array $line,
+    string $expectedPackageType,
     array $expected
 ) {
     $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
@@ -688,23 +690,25 @@ it('resolves the package type for each package type a shipping method can be lin
         factory(Carrier::class)->withCarrier($carrier)->withCapabilityPackageTypes(['PACKAGE', 'MAILBOX'])
     ))->store();
     resetStorageCache();
-    // The cart uses the package method, so package is requested first and mailbox only for the second method.
+    // The responses are used in order. Package comes first: the cart uses the package method, or has too many items
+    // for the mailbox method. Mailbox is requested only when the mailbox method can give a mailbox package.
     enqueueCapabilitiesPerType([
         'PACKAGE' => [capabilityResult('POSTNL', 777, ['PACKAGE'], ['STANDARD_DELIVERY'], 1, 23000)],
         'MAILBOX' => [capabilityResult('POSTNL', 777, ['MAILBOX'], ['STANDARD_DELIVERY'], 1, 2000)],
     ]);
 
     $config = DeliveryOptionsConfig::fromCart(new PdkCart([
-        'shippingMethod' => ['id' => 'flat_rate:1', 'shippingAddress' => ['cc' => 'NL']],
+        'shippingMethod' => ['id' => $shippingMethodId, 'shippingAddress' => ['cc' => 'NL']],
         'lines'          => [$line],
     ]));
 
     expect($config->packageType)
-        ->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE)
+        ->toBe($expectedPackageType)
         ->and($config->resolvedPackageTypes)
         ->toBe($expected);
 })->with([
     'fits in a mailbox' => [
+        'flat_rate:1',
         [
             'quantity' => 4,
             'product'  => [
@@ -716,12 +720,14 @@ it('resolves the package type for each package type a shipping method can be lin
                 ],
             ],
         ],
+        ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
         [
             ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
             ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
         ],
     ],
     'more items than fit in a mailbox' => [
+        'flat_rate:1',
         [
             'quantity' => 5,
             'product'  => [
@@ -733,12 +739,14 @@ it('resolves the package type for each package type a shipping method can be lin
                 ],
             ],
         ],
+        ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
         [
             ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
             ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
         ],
     ],
     'too heavy for a mailbox' => [
+        'flat_rate:1',
         [
             'quantity' => 1,
             'product'  => [
@@ -746,6 +754,26 @@ it('resolves the package type for each package type a shipping method can be lin
                 'isDeliverable' => true,
             ],
         ],
+        ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+        [
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+        ],
+    ],
+    'more items than fit in a mailbox, cart on the mailbox method' => [
+        'flat_rate:2',
+        [
+            'quantity' => 5,
+            'product'  => [
+                'weight'        => 200,
+                'isDeliverable' => true,
+                'settings'      => [
+                    'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                    'fitInMailbox' => 4,
+                ],
+            ],
+        ],
+        ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
         [
             ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
             ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
