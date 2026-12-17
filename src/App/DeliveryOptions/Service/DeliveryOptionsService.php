@@ -20,7 +20,6 @@ use MyParcelNL\Pdk\Carrier\Contract\CarrierRepositoryInterface;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Carrier\Service\CapabilitiesValidationService;
 use MyParcelNL\Pdk\Facade\FrontendData;
-use MyParcelNL\Pdk\Facade\Logger;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Facade\Settings;
 use MyParcelNL\Pdk\Settings\Model\CarrierSettings;
@@ -33,7 +32,6 @@ use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
 use MyParcelNL\Sdk\Services\Capabilities\SupportedCapabilitiesFilter;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 use MyParcelNL\Sdk\Support\Str;
-use Throwable;
 
 class DeliveryOptionsService implements DeliveryOptionsServiceInterface
 {
@@ -119,7 +117,6 @@ class DeliveryOptionsService implements DeliveryOptionsServiceInterface
 
         $settings = [
             'packageType'           => $packageType,
-            'resolvedPackageTypes'  => $this->getResolvedPackageTypes($cart),
             'carrierSettings'       => [],
             'basePrice'             => $this->currencyService->convertToEuros($cart->shipmentPrice),
             'priceStandardDelivery' => $showPriceSurcharge ? $cart->shipmentPrice : 0,
@@ -226,12 +223,10 @@ class DeliveryOptionsService implements DeliveryOptionsServiceInterface
      * 3. Per-package-type capabilities call → accurate weight limits for the specific package type
      *
      * @param  \MyParcelNL\Pdk\App\Cart\Model\PdkCart $cart
-     * @param  null|array<string, string>             $allowedTypes PDK name => V2 name. Defaults to the types
-     *                                                              of the shipping method of the cart.
      *
      * @return array{0: string, 1: \MyParcelNL\Pdk\Carrier\Collection\CarrierCollection}
      */
-    private function getValidCarrierOptions(PdkCart $cart, ?array $allowedTypes = null): array
+    private function getValidCarrierOptions(PdkCart $cart): array
     {
         $carrierSettings = Settings::get(CarrierSettings::ID);
 
@@ -248,10 +243,7 @@ class DeliveryOptionsService implements DeliveryOptionsServiceInterface
         $shippingAddress       = $cart->shippingMethod->shippingAddress;
         $cc                    = $shippingAddress->cc ?? null;
         $isBusiness            = $shippingAddress->isBusiness;
-        $candidatePackageTypes = $this->getCandidatePackageTypes(
-            $cart,
-            $allowedTypes ?? $this->getAvailablePackageTypes($cart)
-        );
+        $candidatePackageTypes = $this->getCandidatePackageTypes($cart);
 
         foreach ($candidatePackageTypes as $packageTypeName => $v2PackageType) {
             $weight           = $this->cartCalculationService->getCartWeightForPackageType($cart, $packageTypeName);
@@ -284,15 +276,15 @@ class DeliveryOptionsService implements DeliveryOptionsServiceInterface
      * the highest max weight across carriers is considered the "largest".
      *
      * @param  \MyParcelNL\Pdk\App\Cart\Model\PdkCart $cart
-     * @param  array<string, string>                  $allowedTypes PDK name => V2 name
      *
      * @return array<string, string> PDK package type name => V2 package type name
      */
-    private function getCandidatePackageTypes(PdkCart $cart, array $allowedTypes): array
+    private function getCandidatePackageTypes(PdkCart $cart): array
     {
         $shippingAddress = $cart->shippingMethod->shippingAddress;
         $cc              = $shippingAddress->cc ?? null;
         $isBusiness      = $shippingAddress->isBusiness;
+        $allowedTypes    = $this->getAvailablePackageTypes($cart);
         $cartTypes       = $this->cartCalculationService->getCartPackageTypes($cart);
 
         // Fetch capabilities for each allowed type to determine weight-based ordering.
@@ -347,58 +339,6 @@ class DeliveryOptionsService implements DeliveryOptionsServiceInterface
         });
 
         return $candidates;
-    }
-
-    /**
-     * Resolve the package type of the cart for each package type a shipping method is linked to.
-     *
-     * The checkout reads its context once, but the customer can change the shipping method after that.
-     * This map lets the checkout use the package type that fits the cart for the new shipping method,
-     * for example a package instead of a mailbox package when the products do not fit in a mailbox.
-     *
-     * @param  \MyParcelNL\Pdk\App\Cart\Model\PdkCart $cart
-     *
-     * @return array<string, string> Linked PDK package type name => resolved PDK package type name
-     */
-    private function getResolvedPackageTypes(PdkCart $cart): array
-    {
-        $allowedShippingMethods = Settings::get(
-            CheckoutSettings::ALLOWED_SHIPPING_METHODS,
-            CheckoutSettings::ID
-        ) ?? [];
-
-        $resolved = [];
-
-        foreach ($allowedShippingMethods as $linkedType => $shippingMethodIds) {
-            $linkedType = (string) $linkedType;
-
-            if (empty($shippingMethodIds) || (string) TriStateService::INHERIT === $linkedType) {
-                continue;
-            }
-
-            $v2PackageType = ApiMapperService::forPackageType()->v2NameFromLegacyName($linkedType);
-
-            if (! $v2PackageType) {
-                continue;
-            }
-
-            // A failed capabilities call must not break the checkout. Without an entry, the checkout uses the
-            // linked package type, as it did before this map existed.
-            try {
-                [$packageType] = $this->getValidCarrierOptions($cart, [$linkedType => $v2PackageType]);
-            } catch (Throwable $throwable) {
-                Logger::warning('Could not resolve the package type for a linked shipping method', [
-                    'linkedPackageType' => $linkedType,
-                    'exception'         => $throwable->getMessage(),
-                ]);
-
-                continue;
-            }
-
-            $resolved[$linkedType] = $packageType;
-        }
-
-        return $resolved;
     }
 
     /**

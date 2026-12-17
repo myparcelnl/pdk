@@ -24,8 +24,6 @@ use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
  * @property string $currency
  * @property string $locale
  * @property string $packageType
- * @property array<string, string> $resolvedPackageTypes Package type of the cart per package type a shipping
- *           method is linked to.
  * @property null|array $physicalProperties
  * @property string $pickupLocationsDefaultView
  * @property bool   $allowPickupLocationsViewSelection
@@ -47,7 +45,6 @@ class DeliveryOptionsConfig extends Model
         'locale'                         => null,
         'packageType'                    => DeliveryOptions::DEFAULT_PACKAGE_TYPE_NAME,
         'physicalProperties'             => null,
-        'resolvedPackageTypes'           => [],
         'pickupLocationsDefaultView'     => null,
         'allowPickupLocationsViewSelection' => true,
         'platform'                          => null,
@@ -67,7 +64,6 @@ class DeliveryOptionsConfig extends Model
         'locale'                            => 'string',
         'packageType'                       => 'string',
         'physicalProperties'                => 'array',
-        'resolvedPackageTypes'              => 'array',
         'pickupLocationsDefaultView'        => 'string',
         'allowPickupLocationsViewSelection' => 'boolean',
         'platform'                          => 'string',

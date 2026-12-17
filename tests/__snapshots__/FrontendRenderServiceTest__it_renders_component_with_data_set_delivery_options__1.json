@@ -7,7 +7,6 @@
             "currency": "EUR",
             "locale": "nl-NL",
             "packageType": "package",
-            "resolvedPackageTypes": [],
             "allowPickupLocationsViewSelection": true,
             "platform": "myparcel",
             "proposition": "myparcel-nederland",

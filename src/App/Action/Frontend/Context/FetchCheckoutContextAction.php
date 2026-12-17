@@ -7,6 +7,7 @@ namespace MyParcelNL\Pdk\App\Action\Frontend\Context;
 use MyParcelNL\Pdk\Api\Response\JsonResponse;
 use MyParcelNL\Pdk\App\Action\Contract\ActionInterface;
 use MyParcelNL\Pdk\App\Cart\Contract\PdkCartRepositoryInterface;
+use MyParcelNL\Pdk\App\Cart\Model\PdkCart;
 use MyParcelNL\Pdk\Context\Context;
 use MyParcelNL\Pdk\Context\Contract\ContextServiceInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -52,9 +53,34 @@ class FetchCheckoutContextAction implements ActionInterface
     {
         $context = $this->contextService->createContexts(
             [Context::ID_CHECKOUT],
-            ['cart' => $this->cartRepository->get($request->get('cart'))]
+            ['cart' => $this->getCart($request)]
         );
 
         return new JsonResponse(['context' => [$context->toArrayWithoutNull()]]);
+    }
+
+    /**
+     * Get the cart, with the shipping method that the consumer selected in the checkout. The checkout sends it, because
+     * the platform can still have the previous shipping method. The package type depends on it.
+     *
+     * @param  \Symfony\Component\HttpFoundation\Request $request
+     *
+     * @return \MyParcelNL\Pdk\App\Cart\Model\PdkCart
+     */
+    private function getCart(Request $request): PdkCart
+    {
+        $cart           = $this->cartRepository->get($request->get('cart'));
+        $shippingMethod = $request->get('shippingMethod');
+
+        if (! is_string($shippingMethod) || '' === $shippingMethod) {
+            return $cart;
+        }
+
+        // The repository can keep the cart for other callers, so change a copy.
+        $cart                     = clone $cart;
+        $cart->shippingMethod     = clone $cart->shippingMethod;
+        $cart->shippingMethod->id = $shippingMethod;
+
+        return $cart;
     }
 }
