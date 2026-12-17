@@ -9,6 +9,7 @@ namespace MyParcelNL\Pdk\App\Action\Backend\Account;
 use MyParcelNL\Pdk\Account\Model\Account;
 use MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface;
 use MyParcelNL\Pdk\App\Api\Backend\PdkBackendActions;
+use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
 use MyParcelNL\Pdk\Facade\AccountSettings;
 use MyParcelNL\Pdk\Facade\Actions;
 use MyParcelNL\Pdk\Facade\Pdk;
@@ -20,6 +21,7 @@ use MyParcelNL\Pdk\Tests\Bootstrap\MockImplicationsService;
 use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
 use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleContractDefinitionsResponse;
 use MyParcelNL\Pdk\Tests\Uses\UsesApiMock;
+use MyParcelNL\Pdk\Tests\Uses\UsesMockEachLogger;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
 use Psr\Log\LogLevel;
@@ -29,7 +31,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 use function MyParcelNL\Pdk\Tests\usesShared;
 
-usesShared(new UsesMockPdkInstance(), new UsesApiMock(), new UsesSdkApiMock());
+usesShared(new UsesMockPdkInstance(), new UsesApiMock(), new UsesSdkApiMock(), new UsesMockEachLogger());
 
 function executeUpdateAccount(
     ?array $settings,
@@ -335,3 +337,22 @@ it('refreshes ImplicationsService API config before calling it', function () {
         ->and(MockImplicationsService::getCallLog())
         ->toBe(['refreshApiConfig', 'getDefaultCarrierName']);
 });
+
+it('clears the cache when the account is refreshed or removed', function (?string $apiKey) {
+    $cache = Pdk::get(CacheInterface::class);
+    $cache->set('key', 'value');
+
+    executeUpdateAccount(['apiKey' => $apiKey]);
+
+    expect($cache->has('key'))
+        ->toBeFalse()
+        ->and(Pdk::get(PdkLoggerInterface::class)->getLogs(LogLevel::DEBUG))
+        ->toContain([
+            'level'   => LogLevel::DEBUG,
+            'message' => '[PDK]: Clearing the cache',
+            'context' => ['reason' => 'account_refresh'],
+        ]);
+})->with([
+    'new api key'     => ['test-api-key'],
+    'removed api key' => [null],
+]);

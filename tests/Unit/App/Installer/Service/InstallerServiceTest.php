@@ -6,17 +6,25 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\App\Installer\Service;
 
+use MyParcelNL\Pdk\App\Installer\Migration\AbstractTimestampedMigration;
 use MyParcelNL\Pdk\Base\Model\AppInfo;
+use MyParcelNL\Pdk\Base\Pdk as PdkBase;
 use MyParcelNL\Pdk\Base\Support\Arr;
+use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
 use MyParcelNL\Pdk\Facade\Installer;
 use MyParcelNL\Pdk\Facade\Pdk;
+use MyParcelNL\Pdk\Logger\Contract\PdkLoggerInterface;
 use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
 use MyParcelNL\Pdk\Settings\Model\CheckoutSettings;
+use MyParcelNL\Pdk\Tests\Bootstrap\MockFailingTimestampedMigration;
+use MyParcelNL\Pdk\Tests\Bootstrap\MockMigrationService;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
+use MyParcelNL\Pdk\Tests\Uses\UsesMockEachLogger;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Tests\Uses\UsesSettingsMock;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
+use RuntimeException;
 
 use function DI\factory;
 use function DI\value;
@@ -38,6 +46,7 @@ usesShared(
             ],
         ]),
     ]),
+    new UsesMockEachLogger(),
     new UsesAccountMock(),
     new UsesSettingsMock()
 );
@@ -53,6 +62,71 @@ function expectSettingsToContain(array $values): void
     $settings           = $settingsRepository->all();
 
     expect(Arr::dot($settings->toArray()))->toHaveKeysAndValues($values);
+}
+
+/**
+ * Reads a key from the cache when it runs and then caches a value under it.
+ */
+final class CacheReadingMigration extends AbstractTimestampedMigration
+{
+    public static mixed $cachedValue = null;
+
+    public static bool $throws = false;
+
+    public function __construct()
+    {
+        $this->setIdentity('2026_12_16_000000_cache_reading');
+    }
+
+    public function up(): void
+    {
+        $cache = Pdk::get(CacheInterface::class);
+
+        self::$cachedValue = $cache->get('key');
+        $cache->set('key', 'cached during the migration');
+
+        if (self::$throws) {
+            throw new RuntimeException('The migration failed');
+        }
+    }
+
+    public function down(): void
+    {
+        Pdk::get(CacheInterface::class)->set('key', 'cached during the uninstall');
+
+        if (self::$throws) {
+            throw new RuntimeException('The migration failed');
+        }
+    }
+}
+
+/**
+ * Throws when it runs. Its id sorts after CacheReadingMigration.
+ */
+final class ThrowingMigration extends AbstractTimestampedMigration
+{
+    public function __construct()
+    {
+        $this->setIdentity('2026_12_16_000001_throwing');
+    }
+
+    public function up(): void
+    {
+        throw new RuntimeException('The migration failed');
+    }
+}
+
+/**
+ * Return the reason of each cache clear in the debug log.
+ */
+function getCacheClearReasons(): array
+{
+    $logs = array_filter(
+        Pdk::get(PdkLoggerInterface::class)->getLogs(LogLevel::DEBUG),
+        static fn(array $log): bool => str_contains($log['message'], 'Clearing the cache')
+    );
+
+    return array_column(array_column($logs, 'context'), 'reason');
 }
 
 it('performs a fresh install of the app, filling default values from config', function () {
@@ -1101,3 +1175,168 @@ it('reports pending migrations without writing the applied list', function () {
         ->and($settingsRepository->get($appliedMigrationsKey))
         ->toBeEmpty();
 });
+
+it('clears the cache before and after the migrations of a fresh install', function () {
+    $cache = Pdk::get(CacheInterface::class);
+
+    Pdk::get(PdkSettingsRepositoryInterface::class)
+        ->store(Pdk::get('settingKeyInstalledVersion'), null);
+    $cache->set('key', 'value');
+
+    Installer::install();
+
+    expect($cache->has('key'))
+        ->toBeFalse()
+        ->and(getCacheClearReasons())
+        ->toBe(['install', 'install']);
+});
+
+it('keeps the cache when a migration that reported failure runs again', function () {
+    $cache = Pdk::get(CacheInterface::class);
+
+    MockMigrationService::addUpgradeMigration(MockFailingTimestampedMigration::class);
+
+    Pdk::get(PdkSettingsRepositoryInterface::class)
+        ->store(Pdk::get('settingKeyInstalledVersion'), '1.2.0');
+
+    Installer::install();
+
+    $cache->set('key', 'value');
+
+    Installer::install();
+
+    expect($cache->get('key'))
+        ->toBe('value')
+        ->and(getCacheClearReasons())
+        ->toBe(['upgrade', 'upgrade']);
+});
+
+it('clears the compiled container on a version change, but not when a failed migration runs again', function () {
+    $containerDir = PdkBase::getCacheDir() . '/installer-test';
+
+    MockMigrationService::addUpgradeMigration(MockFailingTimestampedMigration::class);
+
+    Pdk::get(PdkSettingsRepositoryInterface::class)
+        ->store(Pdk::get('settingKeyInstalledVersion'), '1.2.0');
+
+    mkdir($containerDir, 0755, true);
+
+    Installer::install();
+
+    expect(is_dir($containerDir))->toBeFalse();
+
+    mkdir($containerDir, 0755, true);
+
+    try {
+        Installer::install();
+
+        expect(is_dir($containerDir))->toBeTrue();
+    } finally {
+        Pdk::clearCache();
+    }
+});
+
+it('clears the cache when a migration is applied without a version change', function (string $otherMigration) {
+    $cache              = Pdk::get(CacheInterface::class);
+    $settingsRepository = Pdk::get(PdkSettingsRepositoryInterface::class);
+
+    $settingsRepository->store(Pdk::get('settingKeyInstalledVersion'), '1.2.0');
+    Installer::install();
+
+    // The other migration does not finish, so a migration stays pending.
+    MockMigrationService::addUpgradeMigration(CacheReadingMigration::class);
+    MockMigrationService::addUpgradeMigration($otherMigration);
+
+    try {
+        Installer::install();
+    } catch (RuntimeException $exception) {
+        // Expected for the migration that throws.
+    }
+
+    expect($settingsRepository->get(Pdk::get('settingKeyAppliedMigrations')))
+        ->toContain('2026_12_16_000000_cache_reading')
+        ->and(Installer::hasPendingMigrations())
+        ->toBeTrue()
+        ->and($cache->has('key'))
+        ->toBeFalse();
+})->with([
+    'another reports failure' => [MockFailingTimestampedMigration::class],
+    'another throws'          => [ThrowingMigration::class],
+]);
+
+it('runs the migrations of an upgrade without cached data, also after an attempt that threw', function () {
+    $cache = Pdk::get(CacheInterface::class);
+
+    MockMigrationService::addUpgradeMigration(CacheReadingMigration::class);
+
+    Pdk::get(PdkSettingsRepositoryInterface::class)
+        ->store(Pdk::get('settingKeyInstalledVersion'), '1.2.0');
+
+    $cache->set('key', 'cached before the upgrade');
+    CacheReadingMigration::$throws = true;
+
+    expect(fn() => Installer::install())
+        ->toThrow(RuntimeException::class)
+        ->and(CacheReadingMigration::$cachedValue)
+        ->toBeNull();
+
+    // Another request caches the value before the next attempt.
+    $cache->set('key', 'cached between the attempts');
+    CacheReadingMigration::$throws = false;
+
+    Installer::install();
+
+    expect(CacheReadingMigration::$cachedValue)
+        ->toBeNull()
+        ->and($cache->has('key'))
+        ->toBeFalse();
+});
+
+it('keeps the cache while another run has the claim', function () {
+    $cache              = Pdk::get(CacheInterface::class);
+    $settingsRepository = Pdk::get(PdkSettingsRepositoryInterface::class);
+
+    $settingsRepository->store(Pdk::get('settingKeyInstalledVersion'), '1.2.0');
+    $settingsRepository->store(Pdk::get('settingKeyMigrationLock'), time());
+    $cache->set('key', 'value');
+
+    Installer::install();
+
+    expect($cache->get('key'))->toBe('value');
+});
+
+it('clears the cache on uninstall', function () {
+    $cache = Pdk::get(CacheInterface::class);
+    $cache->set('key', 'value');
+
+    Installer::uninstall();
+
+    expect($cache->has('key'))
+        ->toBeFalse()
+        ->and(getCacheClearReasons())
+        ->toBe(['uninstall']);
+});
+
+it('leaves nothing in the cache after an uninstall', function (bool $throws) {
+    MockMigrationService::addUpgradeMigration(CacheReadingMigration::class);
+
+    Pdk::get(PdkSettingsRepositoryInterface::class)
+        ->store(Pdk::get('settingKeyInstalledVersion'), '1.2.0');
+
+    Installer::install();
+
+    CacheReadingMigration::$throws = $throws;
+
+    try {
+        Installer::uninstall();
+    } catch (RuntimeException $exception) {
+        // Expected for the migration that throws.
+    } finally {
+        CacheReadingMigration::$throws = false;
+    }
+
+    expect(Pdk::get(CacheInterface::class)->has('key'))->toBeFalse();
+})->with([
+    'down migrations succeed' => [false],
+    'a down migration throws' => [true],
+]);
