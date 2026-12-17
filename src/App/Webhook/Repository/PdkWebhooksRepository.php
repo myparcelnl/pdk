@@ -10,7 +10,6 @@ use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\KeyValueStore\Contract\KeyValueStoreInterface;
 use MyParcelNL\Pdk\Webhook\Collection\WebhookSubscriptionCollection;
 use MyParcelNL\Pdk\Webhook\Model\WebhookSubscription;
-use MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository;
 
 /**
  * Store the webhook subscriptions and the hashed webhook url in the KeyValueStoreInterface of the plugin. The keys are
@@ -18,20 +17,8 @@ use MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository;
  */
 class PdkWebhooksRepository extends Repository implements PdkWebhooksRepositoryInterface
 {
-    /**
-     * @var \MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository
-     */
-    protected $apiRepository;
-
-    /**
-     * @param  \MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository $subscriptionRepository
-     * @param  \MyParcelNL\Pdk\KeyValueStore\Contract\KeyValueStoreInterface    $keyValueStore
-     */
-    public function __construct(
-        WebhookSubscriptionRepository           $subscriptionRepository,
-        private readonly KeyValueStoreInterface $keyValueStore
-    ) {
-        $this->apiRepository = $subscriptionRepository;
+    public function __construct(private readonly KeyValueStoreInterface $keyValueStore)
+    {
     }
 
     public function getAll(): WebhookSubscriptionCollection
