@@ -21,8 +21,8 @@ class TestCase extends \PHPUnit\Framework\TestCase
     {
         return [
             MockAbstractLanguageService::class,
+            MockArrayCacheStore::class,
             MockLanguageService::class,
-            MockMemoryCacheStorage::class,
             MockOrderStatusService::class,
             MockPdkActionsService::class,
             MockPdkShippingMethodRepository::class,
