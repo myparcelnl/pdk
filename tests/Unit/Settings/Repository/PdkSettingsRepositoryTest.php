@@ -9,8 +9,10 @@ namespace MyParcelNL\Pdk\Settings\Repository;
 use InvalidArgumentException;
 use MyParcelNL\Pdk\Base\Support\Arr;
 use MyParcelNL\Pdk\Base\Support\SettingKey;
+use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Facade\Settings;
+use MyParcelNL\Pdk\Settings\Collection\SettingsModelCollection;
 use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
 use MyParcelNL\Pdk\Settings\Model\AccountSettings;
 use MyParcelNL\Pdk\Settings\Model\CarrierSettings;
@@ -134,10 +136,10 @@ it('gets a settings group through the settings facade', function () {
  */
 function createPluginLikeSettingsRepository(): PdkSettingsRepository
 {
-    return new class(Pdk::get(MockKeyValueStore::class)) extends PdkSettingsRepository {
+    return new class(Pdk::get(MockKeyValueStore::class), Pdk::get(CacheInterface::class)) extends PdkSettingsRepository {
         private array $settings = [];
 
-        public function getGroup(string $namespace)
+        public function getGroup(string $namespace, bool $fresh = false)
         {
             return Arr::get($this->settings, $namespace, []);
         }
@@ -294,4 +296,127 @@ it('removes the key on store() with null', function () {
         ->toBeFalse()
         ->and($repository->get($createSettingsKey('cursor')))
         ->toBeNull();
+});
+
+/**
+ * Return a new repository, as the next request gets. The cache and the key-value store keep their data.
+ */
+function nextRequestSettingsRepository(): PdkSettingsRepository
+{
+    return new PdkSettingsRepository(Pdk::get(MockKeyValueStore::class), Pdk::get(CacheInterface::class));
+}
+
+it('gets all settings from the cache in the next request', function () {
+    seedStoredSettings();
+
+    $store    = Pdk::get(MockKeyValueStore::class);
+    $settings = nextRequestSettingsRepository()->all();
+    $reads    = $store->getCallCount('get');
+
+    expect(nextRequestSettingsRepository()->all())
+        ->toEqual($settings)
+        ->and($settings->label->description)
+        ->toBe('stored description')
+        ->and($store->getCallCount('get'))
+        ->toBe($reads)
+        ->and(Pdk::get(CacheInterface::class)->ttlOf('settings.all'))
+        ->toBe(Pdk::get('cacheDefaultTime'));
+});
+
+it('returns the new settings from all() in the next request after store()', function () {
+    seedStoredSettings();
+
+    $repository = nextRequestSettingsRepository();
+    $repository->all();
+    $repository->store(Pdk::get('createSettingsKey')(LabelSettings::ID), [LabelSettings::DESCRIPTION => 'new']);
+
+    expect(nextRequestSettingsRepository()->all()->label->description)->toBe('new');
+});
+
+it('gets a single setting from the cache in the next request', function () {
+    seedStoredSettings();
+
+    $store = Pdk::get(MockKeyValueStore::class);
+    $group = Pdk::get('createSettingsKey')(LabelSettings::ID);
+    $key   = $group . '.' . LabelSettings::DESCRIPTION;
+
+    nextRequestSettingsRepository()->get($key);
+    $reads = $store->getCallCount('get');
+
+    expect(nextRequestSettingsRepository()->get($key))
+        ->toBe('stored description')
+        ->and($store->getCallCount('get'))
+        ->toBe($reads)
+        ->and(Pdk::get(CacheInterface::class)->ttlOf("settings.$group"))
+        ->toBe(Pdk::get('cacheDefaultTime'));
+});
+
+it('returns the new value from get() in the next request after store()', function (string $suffix, $value) {
+    seedStoredSettings();
+
+    $group = Pdk::get('createSettingsKey')(LabelSettings::ID);
+    $key   = $group . '.' . LabelSettings::DESCRIPTION;
+
+    nextRequestSettingsRepository()->get($key);
+    nextRequestSettingsRepository()->store($group . $suffix, $value);
+
+    expect(nextRequestSettingsRepository()->get($key))->toBe('new');
+})->with([
+    'a group'     => ['', [LabelSettings::DESCRIPTION => 'new']],
+    'one setting' => ['.' . LabelSettings::DESCRIPTION, 'new'],
+]);
+
+it('skips the cache with fresh and leaves it as it is', function () {
+    seedStoredSettings();
+
+    $repository = Pdk::get(PdkSettingsRepository::class);
+    $group      = Pdk::get('createSettingsKey')(LabelSettings::ID);
+    $key        = $group . '.' . LabelSettings::DESCRIPTION;
+
+    $repository->all();
+    $repository->get($key);
+
+    // Not through store(), so the cache still has the old value.
+    Pdk::get(MockKeyValueStore::class)->set($group, [LabelSettings::DESCRIPTION => 'written directly']);
+
+    expect($repository->all(fresh: true)->label->description)
+        ->toBe('written directly')
+        ->and($repository->get($key, fresh: true))
+        ->toBe('written directly')
+        ->and($repository->all()->label->description)
+        ->toBe('stored description')
+        ->and($repository->get($key))
+        ->toBe('stored description');
+});
+
+it('keeps stored carriers that are not in the cache on storeSettings() with a collection', function () {
+    $repository = Pdk::get(PdkSettingsRepository::class);
+    $store      = Pdk::get(MockKeyValueStore::class);
+    $key        = Pdk::get('createSettingsKey')(CarrierSettings::ID);
+
+    $store->set($key, ['carrierA' => [CarrierSettings::CUTOFF_TIME => '16:00']]);
+    $repository->get($key);
+    $store->set($key, [
+        'carrierA' => [CarrierSettings::CUTOFF_TIME => '16:00'],
+        'carrierB' => [CarrierSettings::CUTOFF_TIME => '17:00'],
+    ]);
+
+    $carriers = new SettingsModelCollection(['carrierA' => new CarrierSettings()]);
+    $carriers->id = CarrierSettings::ID;
+    $repository->storeSettings($carriers);
+
+    expect($store->get($key))->toHaveKeys(['carrierA', 'carrierB']);
+});
+
+it('reads the settings groups from the key-value store again when the cache is cleared', function () {
+    seedStoredSettings();
+
+    $repository = nextRequestSettingsRepository();
+    $repository->all();
+
+    Pdk::get(MockKeyValueStore::class)
+        ->set(Pdk::get('createSettingsKey')(LabelSettings::ID), [LabelSettings::DESCRIPTION => 'written directly']);
+    Pdk::get(CacheInterface::class)->clear();
+
+    expect($repository->all()->label->description)->toBe('written directly');
 });

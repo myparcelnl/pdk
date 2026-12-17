@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use MyParcelNL\Pdk\Base\Contract\Arrayable;
 use MyParcelNL\Pdk\Base\Repository\Repository;
 use MyParcelNL\Pdk\Base\Support\Arr;
+use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\KeyValueStore\Contract\KeyValueStoreInterface;
 use MyParcelNL\Pdk\Settings\Collection\SettingsModelCollection;
@@ -21,19 +22,33 @@ use MyParcelNL\Pdk\Settings\Model\Settings;
  */
 class PdkSettingsRepository extends Repository implements PdkSettingsRepositoryInterface
 {
+    private const CACHE_KEY_ALL   = 'settings.all';
+    private const CACHE_KEY_GROUP = 'settings.';
+
     public function __construct(
-        private readonly KeyValueStoreInterface $keyValueStore
+        private readonly KeyValueStoreInterface $keyValueStore,
+        private readonly CacheInterface         $cache
     ) {
     }
 
     /**
-     * Return the settings group stored under the namespace, or null when it is not stored. Remember it for the request.
+     * Return the settings group stored under the namespace, or null when it is not stored.
+     *
+     * @param  bool $fresh Skip the cache, for example to store the group again
      *
      * @return mixed
      */
-    public function getGroup(string $namespace)
+    public function getGroup(string $namespace, bool $fresh = false)
     {
-        return $this->memo($namespace, fn () => $this->keyValueStore->get($namespace));
+        if ($fresh) {
+            return $this->keyValueStore->get($namespace);
+        }
+
+        return $this->cache->remember(
+            key: self::CACHE_KEY_GROUP . $namespace,
+            ttl: null,
+            callback: fn () => $this->keyValueStore->get($namespace)
+        );
     }
 
     /**
@@ -47,8 +62,6 @@ class PdkSettingsRepository extends Repository implements PdkSettingsRepositoryI
     protected function performStore(string $key, $value): void
     {
         [$group, $path] = array_pad(explode('.', $key, 2), 2, null);
-
-        $this->forgetMemo($group);
 
         if (null === $path && null === $value) {
             $this->keyValueStore->delete($key);
@@ -74,7 +87,7 @@ class PdkSettingsRepository extends Repository implements PdkSettingsRepositoryI
     }
 
     /**
-     * Stores the value through performStore() and forgets the remembered settings, so the next all() reads them
+     * Stores the value through performStore() and deletes the settings cache, so the next all() and get() read it
      * again. A subclass overrides performStore(), not store().
      *
      * @param  string $key
@@ -86,40 +99,32 @@ class PdkSettingsRepository extends Repository implements PdkSettingsRepositoryI
     {
         $this->performStore($key, $value);
 
-        $this->forgetMemo(self::MEMO_KEY_ALL);
+        $this->cache->deleteMultiple([
+            self::CACHE_KEY_ALL,
+            self::CACHE_KEY_GROUP . explode('.', $key, 2)[0],
+        ]);
     }
 
-    /**
-     * @return \MyParcelNL\Pdk\Settings\Model\Settings
-     */
-    public function all(): Settings
+    public function all(bool $fresh = false): Settings
     {
-        return $this->memo(self::MEMO_KEY_ALL, function () {
-            $settings = new Settings();
+        if ($fresh) {
+            return $this->createSettings();
+        }
 
-            foreach ($settings->getAttributes() as $settingsId => $settingsModelOrCollection) {
-                if ($settingsModelOrCollection instanceof AbstractSettingsModel) {
-                    $settings = $this->updateSettingsFromModel($settings, $settingsModelOrCollection);
-                }
-
-                if ($settingsModelOrCollection instanceof SettingsModelCollection) {
-                    $settings = $this->updateSettingsFromCollection($settings, $settingsModelOrCollection, $settingsId);
-                }
-            }
-
-            return $settings;
-        });
+        return $this->cache->remember(
+            key: self::CACHE_KEY_ALL,
+            ttl: null,
+            callback: fn () => $this->createSettings()
+        );
     }
 
     /**
-     * @param  string $key
-     *
-     * @return mixed
+     * {@inheritDoc}
      */
-    public function get(string $key)
+    public function get(string $key, bool $fresh = false)
     {
         $parts = explode('.', $key);
-        $group = $this->getGroup(array_shift($parts));
+        $group = $this->getGroup(array_shift($parts), $fresh);
 
         if (empty($parts)) {
             return $group;
@@ -159,9 +164,29 @@ class PdkSettingsRepository extends Repository implements PdkSettingsRepositoryI
 
         /** @var array $existing */
         $id       = $settings->first()->id ?? $settings->id;
-        $existing = $this->get($this->createSettingsKey($id)) ?? [];
+        $existing = $this->get($this->createSettingsKey($id), fresh: true) ?? [];
 
         $this->store($this->createSettingsKey($settings->id), array_replace($existing, $settings->toStorableArray()));
+    }
+
+    /**
+     * Create the settings from the stored groups, without the cache.
+     */
+    private function createSettings(): Settings
+    {
+        $settings = new Settings();
+
+        foreach ($settings->getAttributes() as $settingsId => $settingsModelOrCollection) {
+            if ($settingsModelOrCollection instanceof AbstractSettingsModel) {
+                $settings = $this->updateSettingsFromModel($settings, $settingsModelOrCollection);
+            }
+
+            if ($settingsModelOrCollection instanceof SettingsModelCollection) {
+                $settings = $this->updateSettingsFromCollection($settings, $settingsModelOrCollection, $settingsId);
+            }
+        }
+
+        return $settings;
     }
 
     /**
@@ -186,15 +211,13 @@ class PdkSettingsRepository extends Repository implements PdkSettingsRepositoryI
         SettingsModelCollection $collection,
         string                  $settingsId
     ): Settings {
-        $category = $this->get($this->createSettingsKey($settingsId)) ?? [];
+        $category = $this->get($this->createSettingsKey($settingsId), fresh: true) ?? [];
 
         if (! is_array($category)) {
             $category = [];
         }
 
-        foreach (array_keys($category) as $key) {
-            $values = $this->get($this->createSettingsKey("$settingsId.$key"));
-
+        foreach ($category as $key => $values) {
             if (! is_array($values)) {
                 continue;
             }
@@ -221,10 +244,9 @@ class PdkSettingsRepository extends Repository implements PdkSettingsRepositoryI
     ): Settings {
         $id = $id ?? $model->id;
 
+        $group  = $this->get($this->createSettingsKey($id), fresh: true);
         $keys   = array_keys(Arr::except($model->getAttributes(), 'id'));
-        $values = array_map(function ($key) use ($id) {
-            return $this->get($this->createSettingsKey(implode('.', [$id, $key])));
-        }, $keys);
+        $values = array_map(static fn ($key) => Arr::get($group, $key), $keys);
 
         $attributes = array_combine($keys, $values);
 

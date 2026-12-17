@@ -12,17 +12,21 @@ interface PdkSettingsRepositoryInterface
 {
     /**
      * Retrieve all settings from your platform.
+     *
+     * @param  bool $fresh Skip the cache, for example to store the settings again
      */
-    public function all(): Settings;
+    public function all(bool $fresh = false): Settings;
 
     /**
      * Get a single setting's value from your platform by a dot separated setting identifier.
+     *
+     * @param  bool $fresh Skip the cache, for example to store the value again
      *
      * @see     \MyParcelNL\Pdk\Settings\Model\Settings
      * @example get('general.apiKey')
      * @example get('carrier.postnl.allowOnlyRecipient')
      */
-    public function get(string $key);
+    public function get(string $key, bool $fresh = false);
 
     /**
      * Store a single setting's value in your platform by a dot separated setting identifier.

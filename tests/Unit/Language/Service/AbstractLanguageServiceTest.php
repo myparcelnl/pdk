@@ -6,6 +6,9 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Language\Service;
 
+use JsonException;
+use MyParcelNL\Pdk\Base\FileSystemInterface;
+use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
 use MyParcelNL\Pdk\Facade\Language;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Language\Contract\LanguageServiceInterface;
@@ -154,4 +157,21 @@ it('translates nested associative arrays', function () {
                 'string_4'       => null,
             ],
         ]);
+});
+
+it('reads the translations again after a file with invalid json', function () {
+    /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockAbstractLanguageService $service */
+    $service    = Pdk::get(LanguageServiceInterface::class);
+    $fileSystem = Pdk::get(FileSystemInterface::class);
+    $path       = (fn() => $this->getFilePath('nl'))->call($service);
+    $valid      = $fileSystem->get($path);
+
+    Pdk::get(CacheInterface::class)->clear();
+    $fileSystem->put($path, '{"send_help":');
+
+    expect(fn() => $service->getTranslations('nl'))->toThrow(JsonException::class);
+
+    $fileSystem->put($path, $valid);
+
+    expect($service->getTranslations('nl'))->toHaveKey('send_help');
 });

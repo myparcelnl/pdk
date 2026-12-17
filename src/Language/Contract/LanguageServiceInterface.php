@@ -36,6 +36,7 @@ interface LanguageServiceInterface
      * @param  null|string $language
      *
      * @return array<string, string>
+     * @throws \JsonException when the translation file is not valid JSON
      */
     public function getTranslations(?string $language = null): array;
 

@@ -6,8 +6,8 @@ namespace MyParcelNL\Pdk\App\Action\Capabilities;
 
 use MyParcelNL\Pdk\Api\Handler\CorsHandler;
 use MyParcelNL\Pdk\App\Action\Contract\ActionInterface;
+use MyParcelNL\Pdk\Carrier\Repository\CarrierCapabilitiesRepository;
 use MyParcelNL\Pdk\Facade\Pdk;
-use MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\CapabilitiesService;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\ApiException as CoreApiException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,16 +16,16 @@ use Throwable;
 class CapabilitiesAction implements ActionInterface
 {
     /**
-     * @var \MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\CapabilitiesService
+     * @var \MyParcelNL\Pdk\Carrier\Repository\CarrierCapabilitiesRepository
      */
-    private $capabilitiesService;
+    private $capabilitiesRepository;
 
     /**
-     * @param  \MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\CapabilitiesService $capabilitiesService
+     * @param  \MyParcelNL\Pdk\Carrier\Repository\CarrierCapabilitiesRepository $capabilitiesRepository
      */
-    public function __construct(CapabilitiesService $capabilitiesService)
+    public function __construct(CarrierCapabilitiesRepository $capabilitiesRepository)
     {
-        $this->capabilitiesService = $capabilitiesService;
+        $this->capabilitiesRepository = $capabilitiesRepository;
     }
 
     /**
@@ -49,7 +49,7 @@ class CapabilitiesAction implements ActionInterface
             }
 
             $shouldFilter = $request->query->getBoolean('filterSupported', false);
-            $results      = $this->capabilitiesService->getCapabilities($body, $shouldFilter);
+            $results      = $this->capabilitiesRepository->getCapabilities($body, $shouldFilter);
             $response     = $this->createSymfonyResponse($results);
         } catch (Throwable $e) {
             $response = $this->createErrorResponse($e);

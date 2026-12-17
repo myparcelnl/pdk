@@ -7,7 +7,11 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\App\Account\Repository;
 
 use MyParcelNL\Pdk\Account\Model\Account;
+use MyParcelNL\Pdk\Account\Repository\AccountRepository;
+use MyParcelNL\Pdk\Api\Contract\ApiServiceInterface;
+use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
 use MyParcelNL\Pdk\Facade\Pdk;
+use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
 use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetAccountsResponse;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockKeyValueStore;
@@ -103,47 +107,94 @@ it('reads the account from the key in settingKeyAccount', function () {
     }
 });
 
-it('returns the stored account without force and the api account with force', function () {
-    TestBootstrapper::hasApiKey();
+/**
+ * Return a new repository, as the next request gets. The cache and the key-value store keep their data.
+ */
+function nextRequestAccountRepository(): PdkAccountRepository
+{
+    return new PdkAccountRepository(
+        new AccountRepository(Pdk::get(ApiServiceInterface::class)),
+        Pdk::get(PdkSettingsRepositoryInterface::class),
+        Pdk::get(MockKeyValueStore::class),
+        Pdk::get(CacheInterface::class)
+    );
+}
 
-    factory(Account::class)
-        ->withId(999)
-        ->store();
+it('gets the account from the cache in the next request', function () {
+    /** @var MockKeyValueStore $store */
+    $store = Pdk::get(MockKeyValueStore::class);
+    $store->set(Pdk::get('settingKeyAccount'), storedAccount(3));
 
-    MockApi::enqueue(new ExampleGetAccountsResponse());
+    $first = nextRequestAccountRepository()->getAccount();
+    $reads = $store->getCallCount('get');
 
-    $repository = Pdk::get(PdkAccountRepository::class);
-
-    $stored = $repository->getAccount();
-    $forced = $repository->getAccount(true);
-
-    expect($stored->id)
-        ->toBe(999)
-        ->and($forced->id)
-        ->toBe(120);
+    expect(nextRequestAccountRepository()->getAccount())
+        ->toEqual($first)
+        ->and($first->id)
+        ->toBe(3)
+        ->and($store->getCallCount('get'))
+        ->toBe($reads)
+        ->and(Pdk::get(CacheInterface::class)->ttlOf('account'))
+        ->toBe(86400);
 });
 
-it('returns the refreshed api account on a normal read after a forced read', function () {
-    TestBootstrapper::hasApiKey();
+it('returns the new account in the next request after store()', function () {
+    Pdk::get(MockKeyValueStore::class)
+        ->set(Pdk::get('settingKeyAccount'), storedAccount(3));
 
-    factory(Account::class)
-        ->withId(999)
-        ->store();
+    $repository = nextRequestAccountRepository();
+    $repository->getAccount();
+    $repository->store(new Account(storedAccount(4)));
+
+    $afterStore = nextRequestAccountRepository()->getAccount();
+
+    $repository->store(null);
+
+    expect($afterStore->id)
+        ->toBe(4)
+        ->and(nextRequestAccountRepository()->getAccount())
+        ->toBeNull();
+});
+
+it('gets the account from the api when none is stored, and does not cache it', function (bool $fresh) {
+    TestBootstrapper::hasApiKey();
 
     MockApi::enqueue(new ExampleGetAccountsResponse(), new ExampleGetAccountsResponse());
 
+    expect(nextRequestAccountRepository()->getAccount($fresh)->id)
+        ->toBe(120)
+        ->and(nextRequestAccountRepository()->getAccount($fresh)->id)
+        ->toBe(120)
+        ->and(MockApi::getMock()->count())
+        ->toBe(0);
+})->with(['normal read' => [false], 'fresh read' => [true]]);
+
+it('finds the first account in the next request after store()', function () {
+    $withoutAccount = nextRequestAccountRepository()->getAccount();
+
+    nextRequestAccountRepository()->store(new Account(storedAccount(3)));
+
+    expect($withoutAccount)
+        ->toBeNull()
+        ->and(nextRequestAccountRepository()->getAccount()->id)
+        ->toBe(3);
+});
+
+it('reads the stored account on a fresh read, not the cache or the api', function () {
+    TestBootstrapper::hasApiKey();
+    MockApi::enqueue(new ExampleGetAccountsResponse());
+
+    $cachedAccount = factory(Account::class)->withId(3)->withShops(1)->make();
+
+    Pdk::get(MockKeyValueStore::class)->set(Pdk::get('settingKeyAccount'), storedAccount(4));
+    Pdk::get(CacheInterface::class)->set('account', $cachedAccount);
+
     $repository = Pdk::get(PdkAccountRepository::class);
 
-    $forced              = $repository->getAccount(true);
-    $responsesAfterForce = MockApi::getMock()->count();
-    $normal              = $repository->getAccount();
-
-    expect($forced->id)
-        ->toBe(120)
-        ->and($responsesAfterForce)
-        ->toBe(1)
-        ->and($normal->id)
-        ->toBe(120)
+    expect($repository->getAccount(fresh: true)->id)
+        ->toBe(4)
+        ->and($repository->getAccount()->id)
+        ->toBe(3)
         ->and(MockApi::getMock()->count())
         ->toBe(1);
 });

@@ -151,7 +151,7 @@ class UpdateAccountAction implements ActionInterface
      */
     protected function setApiKeyValidity(bool $apiKeyIsValid): void
     {
-        $accountSettings = $this->pdkSettingsRepository->all()->account
+        $accountSettings = $this->pdkSettingsRepository->all(fresh: true)->account
             ->fill([
                 AccountSettings::API_KEY_VALID => $apiKeyIsValid,
             ]);
@@ -166,7 +166,7 @@ class UpdateAccountAction implements ActionInterface
      */
     protected function updateAccountSettings(array $settings): AccountSettings
     {
-        $existingSettings = $this->pdkSettingsRepository->all()->account;
+        $existingSettings = $this->pdkSettingsRepository->all(fresh: true)->account;
         $mergedData       = array_merge($existingSettings->toArray(), $settings);
         $accountSettings  = new AccountSettings($mergedData);
 
