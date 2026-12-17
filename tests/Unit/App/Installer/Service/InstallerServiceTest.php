@@ -89,6 +89,15 @@ final class CacheReadingMigration extends AbstractTimestampedMigration
             throw new RuntimeException('The migration failed');
         }
     }
+
+    public function down(): void
+    {
+        Pdk::get(CacheInterface::class)->set('key', 'cached during the uninstall');
+
+        if (self::$throws) {
+            throw new RuntimeException('The migration failed');
+        }
+    }
 }
 
 /**
@@ -1307,3 +1316,27 @@ it('clears the cache on uninstall', function () {
         ->and(getCacheClearReasons())
         ->toBe(['uninstall']);
 });
+
+it('leaves nothing in the cache after an uninstall', function (bool $throws) {
+    MockMigrationService::addUpgradeMigration(CacheReadingMigration::class);
+
+    Pdk::get(PdkSettingsRepositoryInterface::class)
+        ->store(Pdk::get('settingKeyInstalledVersion'), '1.2.0');
+
+    Installer::install();
+
+    CacheReadingMigration::$throws = $throws;
+
+    try {
+        Installer::uninstall();
+    } catch (RuntimeException $exception) {
+        // Expected for the migration that throws.
+    } finally {
+        CacheReadingMigration::$throws = false;
+    }
+
+    expect(Pdk::get(CacheInterface::class)->has('key'))->toBeFalse();
+})->with([
+    'down migrations succeed' => [false],
+    'a down migration throws' => [true],
+]);

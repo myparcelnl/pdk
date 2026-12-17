@@ -173,10 +173,17 @@ class InstallerService implements InstallerServiceInterface
 
         $installedVersion = $this->getInstalledVersion();
 
-        if ($installedVersion) {
+        if (! $installedVersion) {
+            return;
+        }
+
+        try {
             Logger::debug("Uninstalling $installedVersion");
             $this->executeUninstallation(...$args);
             $this->updateInstalledVersion(null);
+        } finally {
+            // A down migration can put data in the cache again, such as the settings with the API key.
+            $this->clearCachedData('uninstall');
         }
     }
 
