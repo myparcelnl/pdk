@@ -337,3 +337,99 @@ it('passes effective weight (raw + empty-weight setting) to the capability check
 
     $reset();
 });
+
+/**
+ * Calculate a 45 kg-style order against a carrier whose PACKAGE max is 31.5 kg and whose
+ * UNFRANKED type has no practical weight limit, with the given label amount.
+ */
+function calculateHeavyOrder(int $weight, int $labelAmount, bool $expectFallback): PdkOrder
+{
+    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+
+    factory(Shop::class)
+        ->withCarriers(
+            factory(CarrierCollection::class)
+                ->push(factory(Carrier::class)
+                    ->withCarrier($carrier)
+                    ->withCapabilityPackageTypes(['PACKAGE', 'UNFRANKED']))
+        )
+        ->store();
+
+    factory(Settings::class)
+        ->withCarrier($carrier)
+        ->store();
+
+    // PACKAGE + NL: the initial check in calculate(), and a cache hit in the fallback loop.
+    MockSdkApiHandler::enqueue(new ExampleCapabilitiesResponse([
+        pkgCapabilityResult($carrier, ['PACKAGE'], 1, 31500),
+    ]));
+
+    if ($expectFallback) {
+        // UNFRANKED + NL: only requested when PACKAGE does not fit.
+        MockSdkApiHandler::enqueue(new ExampleCapabilitiesResponse([
+            pkgCapabilityResult($carrier, ['UNFRANKED'], 1, 1000000),
+        ]));
+    }
+
+    $order = factory(PdkOrder::class)
+        ->withShippingAddress(factory(ShippingAddress::class)->withCc('NL'))
+        ->withPhysicalProperties(factory(PdkPhysicalProperties::class)->withManualWeight($weight))
+        ->withDeliveryOptions(
+            factory(DeliveryOptions::class)
+                ->withCarrier($carrier)
+                ->withLabelAmount($labelAmount)
+                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE)
+        )
+        ->make();
+
+    /** @var PdkOrderOptionsServiceInterface $service */
+    $service = Pdk::get(PdkOrderOptionsServiceInterface::class);
+
+    return $service->calculate($order);
+}
+
+it('keeps package when the weight per label fits, even though the total weight does not', function () {
+    $reset = mockPdkProperty('orderCalculators', [CapabilitiesPackageTypeCalculator::class]);
+
+    // 45000 g over 2 labels is 22500 g per label, below the 31500 g PACKAGE max.
+    $newOrder = calculateHeavyOrder(45000, 2, false);
+
+    expect($newOrder->deliveryOptions->packageType)->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE);
+
+    $reset();
+});
+
+it('falls back when the total weight does not fit a single label', function () {
+    $reset = mockPdkProperty('orderCalculators', [CapabilitiesPackageTypeCalculator::class]);
+
+    $newOrder = calculateHeavyOrder(45000, 1, true);
+
+    expect($newOrder->deliveryOptions->packageType)
+        ->not->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE);
+
+    $reset();
+});
+
+it('falls back when the weight per label is still too high', function () {
+    $reset = mockPdkProperty('orderCalculators', [CapabilitiesPackageTypeCalculator::class]);
+
+    // 70000 g over 2 labels is 35000 g per label, above the 31500 g PACKAGE max.
+    $newOrder = calculateHeavyOrder(70000, 2, true);
+
+    expect($newOrder->deliveryOptions->packageType)
+        ->not->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE);
+
+    $reset();
+});
+
+it('rounds the weight per label up to a whole gram', function () {
+    $reset = mockPdkProperty('orderCalculators', [CapabilitiesPackageTypeCalculator::class]);
+
+    // 63001 g over 2 labels is 31500.5 g, rounded up to 31501 g: just above the 31500 g max.
+    $newOrder = calculateHeavyOrder(63001, 2, true);
+
+    expect($newOrder->deliveryOptions->packageType)
+        ->not->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE);
+
+    $reset();
+});

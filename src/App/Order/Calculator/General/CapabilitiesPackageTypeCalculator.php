@@ -170,15 +170,21 @@ final class CapabilitiesPackageTypeCalculator extends AbstractPdkOrderOptionCalc
     }
 
     /**
-     * Effective shipping weight if the order were exported as the given package type.
-     * Delegates to the same rule WeightCalculator uses (mind manualWeight tristate).
+     * Effective shipping weight per label if the order were exported as the given package type.
+     * Delegates to the same rule WeightCalculator uses (mind manualWeight tristate), then divides
+     * it over the labels, because PdkOrderCollection::generateShipments() gives each label its
+     * own share of the weight. Rounded up, so the capability check never underestimates.
      */
     private function effectiveWeightFor(string $pdkPackageTypeName): int
     {
-        return $this->weightService->getEffectiveWeight(
+        $weight = $this->weightService->getEffectiveWeight(
             $this->order->physicalProperties,
             new PackageType(['name' => $pdkPackageTypeName])
         );
+
+        $labelAmount = max(1, (int) $this->order->deliveryOptions->labelAmount);
+
+        return (int) ceil($weight / $labelAmount);
     }
 
     /**

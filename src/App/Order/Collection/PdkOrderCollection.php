@@ -66,6 +66,13 @@ class PdkOrderCollection extends Collection
                 $newShipment = $order->createShipment();
                 // distribute weight equally over shipments (use original labelAmount so weight is exported correctly for multi-collo as well)
                 $newShipment->physicalProperties->weight /= $order->deliveryOptions->labelAmount;
+
+                // The export sends the customs weight in place of the shipment weight, so it needs the same split.
+                if ($order->customsDeclaration) {
+                    $newShipment->customsDeclaration->weight = (int) ceil(
+                        $order->customsDeclaration->weight / max(1, (int) $order->deliveryOptions->labelAmount)
+                    );
+                }
                 $newShipments->push($newShipment);
             }
         });

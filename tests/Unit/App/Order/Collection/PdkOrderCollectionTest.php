@@ -7,6 +7,14 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\App\Order\Collection;
 
 use MyParcelNL\Pdk\App\Order\Model\PdkOrder;
+use MyParcelNL\Pdk\App\Order\Model\PdkPhysicalProperties;
+use MyParcelNL\Pdk\App\Order\Model\ShippingAddress;
+use MyParcelNL\Pdk\Account\Model\Shop;
+use MyParcelNL\Pdk\Carrier\Collection\CarrierCollection;
+use MyParcelNL\Pdk\Shipment\Model\CustomsDeclaration;
+use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
+use MyParcelNL\Pdk\Shipment\Request\PostShipmentsRequest;
+use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 use MyParcelNL\Pdk\Base\Contract\WeightServiceInterface;
 use MyParcelNL\Pdk\Base\Support\Arr;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
@@ -18,6 +26,7 @@ use MyParcelNL\Pdk\Tests\Uses\UsesNotificationsMock;
 use MyParcelNL\Pdk\Facade\Notifications;
 use MyParcelNL\Pdk\Facade\Pdk;
 
+use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
 use function MyParcelNL\Pdk\Tests\mockPdkProperties;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
@@ -550,3 +559,78 @@ it('creates contact details from shipping address', function () {
         ->and($updatedShipment->recipient->company)
         ->toBe('Test Company');
 });
+
+it('gives each generated shipment the weight per label', function (int $colloMax, int $expectedShipments) {
+    factory(Shop::class)
+        ->withCarriers(
+            factory(CarrierCollection::class)->push(
+                factory(Carrier::class)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                    ->withCapabilityMultiCollo($colloMax)
+            )
+        )
+        ->store();
+
+    $pdkOrderCollection = new PdkOrderCollection([
+        factory(PdkOrder::class)
+            ->withExternalIdentifier('MP-1')
+            ->withShippingAddress(factory(ShippingAddress::class)->withCc('NL'))
+            ->withPhysicalProperties(factory(PdkPhysicalProperties::class)->withManualWeight(45000))
+            ->withDeliveryOptions(
+                factory(DeliveryOptions::class)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                    ->withLabelAmount(2)
+            )
+            ->make(),
+    ]);
+
+    $shipments = $pdkOrderCollection->generateShipments();
+
+    expect($shipments->count())
+        ->toBe($expectedShipments)
+        ->and($shipments->pluck('physicalProperties.weight')->all())
+        ->toEqual(array_fill(0, $expectedShipments, 22500));
+})->with([
+    'multicollo carrier: one shipment, sent with secondary shipments' => [10, 1],
+    'carrier without multicollo: one shipment per label'             => [1, 2],
+]);
+
+it('sends the weight per label for an order with a customs declaration', function (int $colloMax, int $expectedShipments) {
+    factory(Shop::class)
+        ->withCarriers(
+            factory(CarrierCollection::class)->push(
+                factory(Carrier::class)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                    ->withCapabilityMultiCollo($colloMax)
+            )
+        )
+        ->store();
+
+    $order = factory(PdkOrder::class)
+        ->withExternalIdentifier('MP-1')
+        ->withShippingAddress(factory(ShippingAddress::class)->withCc('US'))
+        ->withPhysicalProperties(factory(PdkPhysicalProperties::class)->withManualWeight(45000))
+        ->withCustomsDeclaration(factory(CustomsDeclaration::class)->withWeight(45000))
+        ->withDeliveryOptions(
+            factory(DeliveryOptions::class)
+                ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                ->withLabelAmount(2)
+        )
+        ->make();
+
+    $shipments = (new PdkOrderCollection([$order]))->generateShipments();
+    $body      = json_decode((new PostShipmentsRequest($shipments))->getBody(), true);
+    $sent      = $body['data']['shipments'];
+
+    expect($sent)
+        ->toHaveCount($expectedShipments)
+        ->and(array_column(array_column($sent, 'physical_properties'), 'weight'))
+        ->toEqual(array_fill(0, $expectedShipments, 22500))
+        ->and(array_column(array_column($sent, 'customs_declaration'), 'weight'))
+        ->toEqual(array_fill(0, $expectedShipments, 22500))
+        ->and($order->customsDeclaration->weight)
+        ->toBe(45000);
+})->with([
+    'multicollo carrier: one shipment, sent with secondary shipments' => [10, 1],
+    'carrier without multicollo: one shipment per label'             => [1, 2],
+]);
