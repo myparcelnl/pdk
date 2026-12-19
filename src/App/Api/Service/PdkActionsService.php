@@ -84,7 +84,10 @@ class PdkActionsService implements PdkActionsServiceInterface
         }
 
         if (is_string($input)) {
-            $request = Request::createFromGlobals();
+            // The host may already have moved uploaded files before triggering this action.
+            $request = empty($_FILES)
+                ? Request::createFromGlobals()
+                : new Request($_GET, $_POST, [], $_COOKIE, [], $_SERVER);
 
             foreach ($parameters as $key => $value) {
                 if (is_scalar($value) || is_array($value)) {
