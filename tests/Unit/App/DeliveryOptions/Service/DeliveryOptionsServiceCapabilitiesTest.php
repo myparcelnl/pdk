@@ -531,6 +531,53 @@ it('does not upgrade to digital stamp when the mailbox is too full', function ()
     expect($result['packageType'])->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE);
 });
 
+it('uses package instead of small package when the mailbox is too full', function () {
+    storeCarrierSettings([RefCapabilitiesSharedCarrierV2::POSTNL => true]);
+
+    factory(Shop::class)
+        ->withCarriers(
+            factory(CarrierCollection::class)
+                ->push(factory(Carrier::class)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                    ->withCapabilityPackageTypes(['PACKAGE', 'SMALL_PACKAGE', 'MAILBOX']))
+        )
+        ->store();
+
+    resetStorageCache();
+
+    // Small package has a lower max weight than package, so it is the next larger type after mailbox.
+    enqueueCapabilitiesPerType([
+        'PACKAGE'       => [capabilityResult('POSTNL', 100, ['PACKAGE'], ['STANDARD_DELIVERY'], 1, 23000)],
+        'SMALL_PACKAGE' => [capabilityResult('POSTNL', 100, ['SMALL_PACKAGE'], ['STANDARD_DELIVERY'], 1, 2000)],
+        'MAILBOX'       => [capabilityResult('POSTNL', 100, ['MAILBOX'], ['STANDARD_DELIVERY'], 1, 2000)],
+    ]);
+
+    /** @var DeliveryOptionsServiceInterface $service */
+    $service = Pdk::get(DeliveryOptionsServiceInterface::class);
+
+    // 6 items of which 5 fit in a mailbox: 120%. The 1800g fits within the max weight of a small package.
+    $result = $service->createAllCarrierSettings(new PdkCart([
+        'shippingMethod' => [
+            'shippingAddress' => ['cc' => 'NL'],
+        ],
+        'lines'          => [
+            [
+                'quantity' => 6,
+                'product'  => [
+                    'weight'        => 300,
+                    'isDeliverable' => true,
+                    'settings'      => [
+                        'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                        'fitInMailbox' => 5,
+                    ],
+                ],
+            ],
+        ],
+    ]));
+
+    expect($result['packageType'])->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE);
+});
+
 it('keeps digital stamp for a product with digital stamp as package type', function () {
     storePostNlWithDigitalStamp();
 

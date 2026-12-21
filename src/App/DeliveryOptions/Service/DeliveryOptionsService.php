@@ -270,7 +270,8 @@ class DeliveryOptionsService implements DeliveryOptionsServiceInterface
      *
      * Uses a "next fitting size" approach: if the desired type (e.g. mailbox) can't
      * accommodate the total order weight, tries the next larger type from the shipping
-     * method's allowed list (e.g. small_package → package). A digital stamp is never an upgrade.
+     * method's allowed list (e.g. small_package → package). A digital stamp is never an upgrade. When the products
+     * do not fit in a mailbox, the only candidate is package.
      *
      * Package type ordering is determined by capabilities weight limits — the type with
      * the highest max weight across carriers is considered the "largest".
@@ -301,6 +302,14 @@ class DeliveryOptionsService implements DeliveryOptionsServiceInterface
         // default type, starting at its lightest type.
         if (! isset($allowedTypes[$desiredType]) && ! $this->cartHasProductPackageType($cart)) {
             $desiredType = $this->resolveLightestType(array_keys($allowedTypes), $typeWeights) ?? $desiredType;
+        }
+
+        // Products that do not fit in a mailbox always go in a package, not in the next larger type.
+        if (
+            RefShipmentPackageTypeV2::MAILBOX === ApiMapperService::forPackageType()->v2NameFromLegacyName($desiredType)
+            && $this->cartCalculationService->calculateMailboxPercentage($cart) > 100.0
+        ) {
+            return [DeliveryOptions::DEFAULT_PACKAGE_TYPE_NAME => RefShipmentPackageTypeV2::PACKAGE];
         }
 
         $desiredWeight = $typeWeights[$desiredType] ?? null;
