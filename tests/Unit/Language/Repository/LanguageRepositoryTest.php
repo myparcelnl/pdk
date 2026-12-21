@@ -38,3 +38,14 @@ it('gets the translations of a language from the cache in the next request', fun
         ->and(Pdk::get(CacheInterface::class)->ttlOf('translations.nl'))
         ->toBe(604800);
 });
+
+it('reads the translations of a language from the cache once per request', function () {
+    $cache      = Pdk::get(CacheInterface::class);
+    $repository = new LanguageRepository(Pdk::get(ApiServiceInterface::class), $cache);
+
+    $repository->getTranslations('nl', static fn() => ['key' => 'first']);
+    // The cache no longer has them, so a second read from the cache would get these.
+    $cache->delete('translations.nl');
+
+    expect($repository->getTranslations('nl', static fn() => ['key' => 'second']))->toBe(['key' => 'first']);
+});

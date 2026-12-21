@@ -21,6 +21,9 @@ class LanguageRepository extends ApiRepository
     }
 
     /**
+     * Return the translations of the language. They do not change during a request, so this instance remembers them
+     * and does not unserialize them from the cache on each call.
+     *
      * @param  string   $language
      * @param  callable $callback
      *
@@ -28,6 +31,8 @@ class LanguageRepository extends ApiRepository
      */
     public function getTranslations(string $language, callable $callback): array
     {
-        return $this->cache->remember(key: "translations.$language", ttl: self::CACHE_TTL, callback: $callback);
+        $key = "translations.$language";
+
+        return $this->memo($key, fn () => $this->cache->remember(key: $key, ttl: self::CACHE_TTL, callback: $callback));
     }
 }
