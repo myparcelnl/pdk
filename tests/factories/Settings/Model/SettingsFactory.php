@@ -161,7 +161,7 @@ final class SettingsFactory extends AbstractModelFactory
      */
     protected function save(Model $model): void
     {
-        /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockSettingsRepository $repository */
+        /** @var \MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface $repository */
         $repository = Pdk::get(PdkSettingsRepositoryInterface::class);
 
         $repository->storeAllSettings($model);

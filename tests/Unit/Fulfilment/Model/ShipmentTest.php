@@ -78,7 +78,7 @@ it('returns empty fulfilment shipment when no pdk shipment is passed', function 
 // Site 4: when carrier is not pre-set and shop has a default, the raw V2 string is stored on the attribute.
 it('uses shop default carrier V2 string when carrier is not pre-set', function () {
     // Set the shop's defaultCarrier while keeping all carriers in the repository.
-    /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockPdkAccountRepository $repo */
+    /** @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface $repo */
     $repo    = Pdk::get(PdkAccountRepositoryInterface::class);
     $account = $repo->getAccount();
     $account->shops->first()->defaultCarrier = RefCapabilitiesSharedCarrierV2::POSTNL;
@@ -93,7 +93,7 @@ it('uses shop default carrier V2 string when carrier is not pre-set', function (
 // Site 4: when carrier is pre-set, it wins; shop default is not consulted.
 it('keeps pre-set carrier attribute when one is supplied', function () {
     // defaultCarrier is set — but since carrier is explicitly provided, the shop must not be consulted.
-    /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockPdkAccountRepository $repo */
+    /** @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface $repo */
     $repo    = Pdk::get(PdkAccountRepositoryInterface::class);
     $account = $repo->getAccount();
     $account->shops->first()->defaultCarrier = RefCapabilitiesSharedCarrierV2::POSTNL;
@@ -108,7 +108,7 @@ it('keeps pre-set carrier attribute when one is supplied', function () {
 // Site 4: when carrier is not pre-set and shop has no default, the raw attribute remains null (no throw).
 it('leaves carrier attribute null when carrier is not pre-set and shop has no default', function () {
     // Explicitly clear the defaultCarrier that ShopFactory sets by default.
-    /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockPdkAccountRepository $repo */
+    /** @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface $repo */
     $repo    = Pdk::get(PdkAccountRepositoryInterface::class);
     $account = $repo->getAccount();
     $account->shops->first()->defaultCarrier = null;

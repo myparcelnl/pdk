@@ -17,7 +17,6 @@ use MyParcelNL\Pdk\App\Order\Contract\PdkOrderRepositoryInterface;
 use MyParcelNL\Pdk\App\Order\Model\PdkOrder;
 use MyParcelNL\Pdk\App\Order\Model\PdkOrderLine;
 use MyParcelNL\Pdk\Facade\Pdk;
-use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
 use MyParcelNL\Pdk\Settings\Model\CarrierSettings;
 use MyParcelNL\Pdk\Settings\Model\Settings;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
@@ -454,8 +453,6 @@ it('insurance: resolves to exportInsuranceUpTo amount in micro-units when shipme
     // Order price 100000 → nearest tier in [0,10000,25000,50000,100000] = 100000, capped by
     // exportInsuranceUpTo (50000). 50000 cents (€500) → 500_000_000 micros.
     expect($content['shipmentOptions']['insurance']['amount'])->toBe(50000 * 10_000);
-
-    Pdk::get(PdkSettingsRepositoryInterface::class)->reset();
 });
 
 it('insurance: omits insurance from the response when exportInsurance is disabled in carrier settings', function () {
@@ -478,8 +475,6 @@ it('insurance: omits insurance from the response when exportInsurance is disable
 
     $content = json_decode($response->getContent(), true);
     expect($content['shipmentOptions'])->not()->toHaveKey('insurance');
-
-    Pdk::get(PdkSettingsRepositoryInterface::class)->reset();
 });
 
 it('insurance: preserves an explicit monetary amount already set on the order shipment options', function () {
@@ -508,6 +503,4 @@ it('insurance: preserves an explicit monetary amount already set on the order sh
 
     // The explicit amount (10000 ct) resolves to the nearest capabilities tier — exact match at the €100 floor.
     expect($content['shipmentOptions']['insurance']['amount'])->toBe(10000 * 10_000);
-
-    Pdk::get(PdkSettingsRepositoryInterface::class)->reset();
 });

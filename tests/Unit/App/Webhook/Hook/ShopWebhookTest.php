@@ -112,6 +112,7 @@ it('executes update subscription features action', function (string $hook, strin
     /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockLogger $logger */
     $logger = Pdk::get(LoggerInterface::class);
 
+    $repository->storeHashedUrl('https://example.com/hook/1234567890abcdef');
     $repository->store(new WebhookSubscriptionCollection([['hook' => $hook, 'url' => $repository->getHashedUrl()]]));
 
     TestBootstrapper::hasAccount();

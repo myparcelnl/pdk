@@ -4,27 +4,78 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Settings\Repository;
 
+use InvalidArgumentException;
 use MyParcelNL\Pdk\Base\Contract\Arrayable;
 use MyParcelNL\Pdk\Base\Repository\Repository;
 use MyParcelNL\Pdk\Base\Support\Arr;
 use MyParcelNL\Pdk\Facade\Pdk;
+use MyParcelNL\Pdk\KeyValueStore\Contract\KeyValueStoreInterface;
 use MyParcelNL\Pdk\Settings\Collection\SettingsModelCollection;
 use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
 use MyParcelNL\Pdk\Settings\Model\AbstractSettingsModel;
 use MyParcelNL\Pdk\Settings\Model\Settings;
 
-abstract class AbstractPdkSettingsRepository extends Repository implements PdkSettingsRepositoryInterface
+/**
+ * Store each settings group in the KeyValueStoreInterface of the plugin, under the key that "createSettingsKey" makes.
+ * Read all settings into a Settings model, or one setting by its dot-separated key.
+ */
+class PdkSettingsRepository extends Repository implements PdkSettingsRepositoryInterface
 {
+    public function __construct(
+        private readonly KeyValueStoreInterface $keyValueStore
+    ) {
+    }
+
     /**
-     * @param  string $namespace
+     * Return the settings group stored under the namespace, or null when it is not stored. Remember it for the request.
      *
-     * @return array|\MyParcelNL\Pdk\Settings\Model\AbstractSettingsModel
+     * @return mixed
      */
-    abstract public function getGroup(string $namespace);
+    public function getGroup(string $namespace)
+    {
+        return $this->memo($namespace, fn () => $this->keyValueStore->get($namespace));
+    }
+
+    /**
+     * Write the value under the key, or remove a key without a dot when the value is null. A dot-separated key writes
+     * one field inside its settings group, which must be an array.
+     *
+     * @param  mixed $value
+     *
+     * @throws InvalidArgumentException when the settings group of a dot-separated key is not an array
+     */
+    protected function performStore(string $key, $value): void
+    {
+        [$group, $path] = array_pad(explode('.', $key, 2), 2, null);
+
+        $this->forgetMemo($group);
+
+        if (null === $path && null === $value) {
+            $this->keyValueStore->delete($key);
+
+            return;
+        }
+
+        if (null === $path) {
+            $this->keyValueStore->set($key, $value);
+
+            return;
+        }
+
+        $values = $this->keyValueStore->get($group) ?? [];
+
+        if (! is_array($values)) {
+            throw new InvalidArgumentException(sprintf('The settings group "%s" is not an array', $group));
+        }
+
+        Arr::set($values, $path, $value);
+
+        $this->keyValueStore->set($group, $values);
+    }
 
     /**
      * Stores the value through performStore() and forgets the remembered settings, so the next all() reads them
-     * again. A plugin implements performStore(), not store().
+     * again. A subclass overrides performStore(), not store().
      *
      * @param  string $key
      * @param  mixed  $value
@@ -37,16 +88,6 @@ abstract class AbstractPdkSettingsRepository extends Repository implements PdkSe
 
         $this->forgetMemo(self::MEMO_KEY_ALL);
     }
-
-    /**
-     * Writes one setting value to the platform by its dot-separated key.
-     *
-     * @param  string $key
-     * @param  mixed  $value
-     *
-     * @return void
-     */
-    abstract protected function performStore(string $key, $value): void;
 
     /**
      * @return \MyParcelNL\Pdk\Settings\Model\Settings

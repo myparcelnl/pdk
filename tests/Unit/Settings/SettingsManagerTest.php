@@ -18,29 +18,29 @@ use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
 use MyParcelNL\Pdk\Settings\Model\CarrierSettings;
 use MyParcelNL\Pdk\Settings\Model\LabelSettings;
 use MyParcelNL\Pdk\Settings\Model\Settings as SettingsModel;
-use MyParcelNL\Pdk\Tests\Bootstrap\MockSettingsRepository;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 
-use function DI\autowire;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
 uses()->group('frontend', 'settings');
 
-\beforeEach(function () {
+usesShared(new UsesMockPdkInstance());
+
+beforeEach(function () {
     // Reset active proposition ID between tests.
     Pdk::get(PropositionService::class)->clearActivePropositionId();
-});
 
-usesShared(
-    new UsesMockPdkInstance([
-        PdkSettingsRepositoryInterface::class => autowire(MockSettingsRepository::class)->constructorParameter('settings', [
-            LabelSettings::ID => [
-                LabelSettings::DESCRIPTION => 'description',
-            ],
-        ]),
-    ])
-);
+    $repository = Pdk::get(PdkSettingsRepositoryInterface::class);
+
+    foreach ([
+        LabelSettings::ID => [
+            LabelSettings::DESCRIPTION => 'description',
+        ],
+    ] as $id => $values) {
+        $repository->store(Pdk::get('createSettingsKey')($id), $values);
+    }
+});
 
 it('returns all keys', function () {
     $settings = Settings::all();

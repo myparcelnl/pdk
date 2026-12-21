@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use MyParcelNL\Pdk\Api\Contract\ClientAdapterInterface;
-use MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface;
 use MyParcelNL\Pdk\App\Api\Contract\BackendEndpointServiceInterface;
 use MyParcelNL\Pdk\App\Api\Contract\FrontendEndpointServiceInterface;
 use MyParcelNL\Pdk\App\Cart\Contract\PdkCartRepositoryInterface;
@@ -11,12 +10,11 @@ use MyParcelNL\Pdk\App\Order\Contract\OrderStatusServiceInterface;
 use MyParcelNL\Pdk\App\Order\Contract\PdkOrderRepositoryInterface;
 use MyParcelNL\Pdk\App\ShippingMethod\Contract\PdkShippingMethodRepositoryInterface;
 use MyParcelNL\Pdk\App\Webhook\Contract\PdkWebhookServiceInterface;
-use MyParcelNL\Pdk\App\Webhook\Contract\PdkWebhooksRepositoryInterface;
 use MyParcelNL\Pdk\Base\Contract\CronServiceInterface;
 use MyParcelNL\Pdk\Frontend\Contract\ViewServiceInterface;
+use MyParcelNL\Pdk\KeyValueStore\Contract\KeyValueStoreInterface;
 use MyParcelNL\Pdk\Language\Contract\LanguageServiceInterface;
 use MyParcelNL\Pdk\Logger\Contract\PdkLoggerInterface;
-use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
 use Psr\Log\LoggerInterface;
 use function DI\autowire;
 use function DI\get;
@@ -55,12 +53,13 @@ return [
     #####
 
     /**
-     * Handles account data being saved and retrieved in your app.
+     * Stores the account, the settings and the webhooks in your app. The PDK repositories of these use it.
      *
-     * @see \MyParcelNL\Pdk\Account\Repository\AbstractAccountRepository
+     * @note Required for the account, the settings and the webhooks.
+     * @see  README.md "Writing a key-value store"
      */
 
-    PdkAccountRepositoryInterface::class => autowire(),
+    KeyValueStoreInterface::class => autowire(),
 
     /**
      * Handles conversion of your app's order data to PDK order data.
@@ -69,24 +68,6 @@ return [
      */
 
     PdkOrderRepositoryInterface::class => autowire(),
-
-    /**
-     * Handles webhook data being saved and retrieved in your app.
-     *
-     * @note Required for plugin settings.
-     * @see  \MyParcelNL\Pdk\App\Webhook\Repository\AbstractPdkWebhooksRepository
-     */
-
-    PdkWebhooksRepositoryInterface::class => autowire(),
-
-    /**
-     * Handles settings being saved and retrieved in your app.
-     *
-     * @note Required for plugin settings.
-     * @see  \MyParcelNL\Pdk\Settings\Repository\AbstractPdkSettingsRepository
-     */
-
-    PdkSettingsRepositoryInterface::class => autowire(),
 
     /**
      * Handles conversion of your app's cart data to PDK cart data.
