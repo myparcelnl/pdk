@@ -305,6 +305,46 @@ it('resolves cart package types from merged settings so child products inherit p
     expect($service->getCartPackageTypes($cart))->toBe([ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX]);
 });
 
+it('ignores products without package type when another product has one', function (array $packageTypes, array $expected) {
+    /** @var \MyParcelNL\Pdk\App\Cart\Contract\CartCalculationServiceInterface $service */
+    $service = Pdk::get(CartCalculationServiceInterface::class);
+
+    $cart = new PdkCart([
+        'lines' => array_map(static function ($packageType): array {
+            return [
+                'quantity' => 1,
+                'product'  => [
+                    'isDeliverable' => true,
+                    'weight'        => 1,
+                    'settings'      => ['packageType' => $packageType],
+                ],
+            ];
+        }, $packageTypes),
+    ]);
+
+    expect($service->getCartPackageTypes($cart))->toBe($expected);
+})->with([
+    'mailbox and no package type'          => [
+        [ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX, TriStateService::INHERIT],
+        [ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX],
+    ],
+    'only no package type'                 => [
+        [TriStateService::INHERIT, TriStateService::INHERIT],
+        [ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE],
+    ],
+    'mailbox, package and no package type' => [
+        [
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+            TriStateService::INHERIT,
+        ],
+        [
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+        ],
+    ],
+]);
+
 
 it('counts only deliverable lines in the cart weight', function (array $lines, int $expected) {
     factory(OrderSettings::class)->withEmptyParcelWeight(250)->store();

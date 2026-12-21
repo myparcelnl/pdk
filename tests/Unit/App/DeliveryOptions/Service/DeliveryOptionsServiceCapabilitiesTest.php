@@ -578,6 +578,64 @@ it('uses package instead of small package when the mailbox is too full', functio
     expect($result['packageType'])->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE);
 });
 
+it('lets mailbox products decide the package type of a cart with products without package type', function (
+    int $mailboxQuantity,
+    string $expected
+) {
+    storeCarrierSettings([RefCapabilitiesSharedCarrierV2::POSTNL => true]);
+
+    factory(Shop::class)
+        ->withCarriers(
+            factory(CarrierCollection::class)
+                ->push(factory(Carrier::class)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                    ->withCapabilityPackageTypes(['PACKAGE', 'MAILBOX']))
+        )
+        ->store();
+
+    resetStorageCache();
+
+    enqueueCapabilitiesPerType([
+        'PACKAGE' => [capabilityResult('POSTNL', 100, ['PACKAGE'], ['STANDARD_DELIVERY'], 1, 23000)],
+        'MAILBOX' => [capabilityResult('POSTNL', 100, ['MAILBOX'], ['STANDARD_DELIVERY'], 1, 2000)],
+    ]);
+
+    /** @var DeliveryOptionsServiceInterface $service */
+    $service = Pdk::get(DeliveryOptionsServiceInterface::class);
+
+    $result = $service->createAllCarrierSettings(new PdkCart([
+        'shippingMethod' => [
+            'shippingAddress' => ['cc' => 'NL'],
+        ],
+        'lines'          => [
+            [
+                'quantity' => $mailboxQuantity,
+                'product'  => [
+                    'weight'        => 100,
+                    'isDeliverable' => true,
+                    'settings'      => [
+                        'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                        'fitInMailbox' => 5,
+                    ],
+                ],
+            ],
+            [
+                'quantity' => 1,
+                'product'  => [
+                    'weight'        => 100,
+                    'isDeliverable' => true,
+                ],
+            ],
+        ],
+    ]));
+
+    expect($result['packageType'])->toBe($expected);
+})->with([
+    '2 of 5 in a mailbox' => [2, ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX],
+    '5 of 5 in a mailbox' => [5, ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX],
+    '6 of 5 in a mailbox' => [6, ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE],
+]);
+
 it('keeps digital stamp for a product with digital stamp as package type', function () {
     storePostNlWithDigitalStamp();
 

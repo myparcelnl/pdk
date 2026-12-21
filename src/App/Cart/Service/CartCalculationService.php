@@ -133,8 +133,9 @@ class CartCalculationService implements CartCalculationServiceInterface
      * Get the unique package types requested by products in the cart.
      *
      * Reads from mergedSettings so child variants inherit their parent product's
-     * package type. INHERIT (no parent or parent also INHERIT) resolves to the
-     * default package type.
+     * package type. Products with INHERIT (no parent or parent also INHERIT) do not
+     * count when another product has its own package type. When no product has one,
+     * the result is the default package type.
      *
      * @param  \MyParcelNL\Pdk\App\Cart\Model\PdkCart $cart
      *
@@ -142,18 +143,18 @@ class CartCalculationService implements CartCalculationServiceInterface
      */
     public function getCartPackageTypes(PdkCart $cart): array
     {
-        return $cart->lines
-            ->pluck('product.mergedSettings.packageType')
-            ->map(static function ($packageType) {
-                if ((new TriStateService())->cast($packageType) === TriStateService::INHERIT) {
-                    return DeliveryOptions::DEFAULT_PACKAGE_TYPE_NAME;
-                }
+        $triStateService = new TriStateService();
 
-                return $packageType;
+        $packageTypes = $cart->lines
+            ->pluck('product.mergedSettings.packageType')
+            ->reject(static function ($packageType) use ($triStateService): bool {
+                return TriStateService::INHERIT === $triStateService->cast($packageType);
             })
             ->unique()
             ->values()
             ->toArray();
+
+        return $packageTypes ?: [DeliveryOptions::DEFAULT_PACKAGE_TYPE_NAME];
     }
 
     /**

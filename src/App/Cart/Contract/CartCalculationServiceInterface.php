@@ -24,7 +24,8 @@ interface CartCalculationServiceInterface
     public function calculateShippingMethod(PdkCart $cart): PdkShippingMethod;
 
     /**
-     * Get the unique package types requested by products in the cart.
+     * Get the unique package types requested by products in the cart. Products without their own package type do not
+     * count when another product has one. When no product has one, the result is the default package type.
      *
      * @param  \MyParcelNL\Pdk\App\Cart\Model\PdkCart $cart
      *
