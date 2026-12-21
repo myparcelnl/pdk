@@ -9,6 +9,7 @@ use MyParcelNL\Pdk\Account\Repository\AccountRepository;
 use MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface;
 use MyParcelNL\Pdk\App\Action\Contract\ActionInterface;
 use MyParcelNL\Pdk\App\Api\Backend\PdkBackendActions;
+use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
 use MyParcelNL\Pdk\Carrier\Repository\CarrierCapabilitiesRepository;
 use MyParcelNL\Pdk\Context\Context;
 use MyParcelNL\Pdk\Facade\Actions;
@@ -60,7 +61,8 @@ class UpdateAccountAction implements ActionInterface
         AccountRepository                  $accountRepository,
         CarrierCapabilitiesRepository      $carrierCapabilitiesRepository,
         CapabilitiesService                $capabilitiesService,
-        ImplicationsService                $implicationsService
+        ImplicationsService                $implicationsService,
+        private readonly CacheInterface    $cache
     ) {
         $this->pdkSettingsRepository          = $pdkSettingsRepository;
         $this->pdkAccountRepository           = $pdkAccountRepository;
@@ -186,6 +188,10 @@ class UpdateAccountAction implements ActionInterface
      */
     protected function updateAndSaveAccount(AccountSettings $accountSettings): void
     {
+        // Clear everything, not only the account: the cached carriers and shop would still be those of the old API key.
+        Logger::debug('Clearing the cache', ['reason' => 'account_refresh']);
+        $this->cache->clear();
+
         if (! $accountSettings->apiKey) {
             $this->setApiKeyValidity(false);
             $this->pdkAccountRepository->store(null);
