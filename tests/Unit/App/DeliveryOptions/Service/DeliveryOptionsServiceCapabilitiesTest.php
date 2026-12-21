@@ -21,8 +21,6 @@ use MyParcelNL\Pdk\Settings\Model\CheckoutSettings;
 use MyParcelNL\Pdk\Settings\Model\OrderSettings;
 use MyParcelNL\Pdk\Settings\Model\Settings;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
-use MyParcelNL\Pdk\Storage\Contract\StorageInterface;
-use MyParcelNL\Pdk\Tests\Bootstrap\MockMemoryCacheStorage;
 use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
 use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleCapabilitiesResponse;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
@@ -33,6 +31,7 @@ use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 use function MyParcelNL\Pdk\Tests\factory;
+use function MyParcelNL\Pdk\Tests\flushRepositoryMemo;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
 uses()->group('checkout', 'capabilities');
@@ -113,20 +112,6 @@ function makeCart(string $cc, int $weight = 1000, int $quantity = 1): PdkCart
 }
 
 /**
- * Reset the memory cache storage so that stale CarrierRepository data
- * (from UsesAccountMock's default account) does not leak into the test.
- *
- * Must be called after factory(Shop::class)->store() when the test
- * configures carriers with specific package types.
- */
-function resetStorageCache(): void
-{
-    /** @var MockMemoryCacheStorage $storage */
-    $storage = Pdk::get(StorageInterface::class);
-    $storage->reset();
-}
-
-/**
  * Enqueue capabilities responses for each package type.
  *
  * getPackageTypeWeights() makes one capabilities call per allowed package type.
@@ -160,7 +145,7 @@ it('excludes carrier when package type is not in capabilities', function () {
         )
         ->store();
 
-    resetStorageCache();
+    flushRepositoryMemo();
 
     // Capabilities call for PACKAGE: only PostNL available for NL.
     enqueueCapabilitiesPerType([
@@ -192,7 +177,7 @@ it('sends isBusiness on the checkout carrier-filter request based on the recipie
         )
         ->store();
 
-    resetStorageCache();
+    flushRepositoryMemo();
 
     // Enough responses for the per-type weight aggregation plus the carrier-filter call.
     foreach (range(1, 5) as $ignored) {
@@ -233,7 +218,7 @@ it('excludes carriers when weight exceeds maximum', function () {
         )
         ->store();
 
-    resetStorageCache();
+    flushRepositoryMemo();
 
     // Max weight 23kg, cart weighs 25kg — carrier should be excluded.
     enqueueCapabilitiesPerType([
@@ -260,7 +245,7 @@ it('excludes carriers when weight is below minimum', function () {
         )
         ->store();
 
-    resetStorageCache();
+    flushRepositoryMemo();
 
     // Min weight 100g, cart weighs 50g — carrier should be excluded.
     enqueueCapabilitiesPerType([
@@ -293,7 +278,7 @@ it('excludes carriers with delivery options disabled', function () {
         )
         ->store();
 
-    resetStorageCache();
+    flushRepositoryMemo();
 
     enqueueCapabilitiesPerType([
         'PACKAGE' => [
@@ -335,7 +320,7 @@ it('keeps valid carriers when another carrier setting is malformed', function ()
         )
         ->store();
 
-    resetStorageCache();
+    flushRepositoryMemo();
 
     enqueueCapabilitiesPerType([
         'PACKAGE' => [capabilityResult($carrierName, 100, ['PACKAGE'])],
@@ -362,7 +347,7 @@ it('passes contract ID from capabilities to carrier settings output', function (
         )
         ->store();
 
-    resetStorageCache();
+    flushRepositoryMemo();
 
     enqueueCapabilitiesPerType([
         'PACKAGE' => [capabilityResult('POSTNL', 777, ['PACKAGE'])],
@@ -391,7 +376,7 @@ it('skips mailbox package type when mailbox percentage exceeds 100%', function (
         )
         ->store();
 
-    resetStorageCache();
+    flushRepositoryMemo();
 
     // Two capabilities calls: one for PACKAGE (heavier = tried during upgrade), one for MAILBOX.
     // Order depends on weight sorting — PACKAGE has higher max weight so is "larger".
@@ -441,7 +426,7 @@ it('upgrades to next fitting package type when desired type exceeds weight', fun
         )
         ->store();
 
-    resetStorageCache();
+    flushRepositoryMemo();
 
     // MAILBOX max 2000g, PACKAGE max 23000g. Cart weighs 2500g — too heavy for mailbox.
     enqueueCapabilitiesPerType([
@@ -487,7 +472,7 @@ it('normalizes max weight to grams when capabilities response uses kg', function
         )
         ->store();
 
-    resetStorageCache();
+    flushRepositoryMemo();
 
     // API returns mailbox max as 2 kg (= 2000 g). Without unit normalization, the PDK
     // would treat this as 2 g and reject the 1500 g cart.
@@ -532,7 +517,7 @@ it('adds known weight to config without changing carrier settings or adding a se
     factory(Shop::class)->withCarriers(factory(CarrierCollection::class)->push(
         factory(Carrier::class)->withCarrier($carrier)->withCapabilityPackageTypes(['PACKAGE'])
     ))->store();
-    resetStorageCache();
+    flushRepositoryMemo();
 
     $response = [capabilityResult('POSTNL', 777, ['PACKAGE'], ['STANDARD_DELIVERY', 'PICKUP'], 1, 31500)];
     // One ordinary selection request is expected; a spare response detects any extra weighted request.
@@ -559,7 +544,7 @@ it('uses packaging for the selected upgraded package in checkout config', functi
     factory(Shop::class)->withCarriers(factory(CarrierCollection::class)->push(
         factory(Carrier::class)->withCarrier($carrier)->withCapabilityPackageTypes(['PACKAGE', 'MAILBOX'])
     ))->store();
-    resetStorageCache();
+    flushRepositoryMemo();
     enqueueCapabilitiesPerType([
         'PACKAGE' => [capabilityResult('POSTNL', 777, ['PACKAGE'], ['STANDARD_DELIVERY'], 1, 23000)],
         'MAILBOX' => [capabilityResult('POSTNL', 777, ['MAILBOX'], ['STANDARD_DELIVERY'], 1, 2000)],
@@ -593,7 +578,7 @@ it('lets a product without package type follow the package type of the shipping 
     factory(Shop::class)->withCarriers(factory(CarrierCollection::class)->push(
         factory(Carrier::class)->withCarrier($carrier)->withCapabilityPackageTypes(['PACKAGE', 'MAILBOX'])
     ))->store();
-    resetStorageCache();
+    flushRepositoryMemo();
     // The shipping method allows one package type, so every capabilities call is for that type.
     $v2PackageType = ApiMapperService::forPackageType()->v2NameFromLegacyName($methodPackageType);
     $maxWeight = 'MAILBOX' === $v2PackageType ? 2000 : 23000;
@@ -653,7 +638,7 @@ it('starts at the lightest package type of the shipping method for a product wit
     factory(Shop::class)->withCarriers(factory(CarrierCollection::class)->push(
         factory(Carrier::class)->withCarrier($carrier)->withCapabilityPackageTypes(['SMALL_PACKAGE', 'MAILBOX'])
     ))->store();
-    resetStorageCache();
+    flushRepositoryMemo();
     // Small package comes first, so the lightest type is not simply the first allowed type.
     enqueueCapabilitiesPerType([
         'SMALL_PACKAGE' => [capabilityResult('POSTNL', 777, ['SMALL_PACKAGE'], ['STANDARD_DELIVERY'], 1, 5000)],

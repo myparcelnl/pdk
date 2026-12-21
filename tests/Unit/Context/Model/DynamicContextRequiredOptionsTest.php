@@ -8,14 +8,13 @@ namespace MyParcelNL\Pdk\Context\Model;
 
 use MyParcelNL\Pdk\App\Options\Definition\SignatureDefinition;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
-use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Settings\Model\CarrierSettings;
 use MyParcelNL\Pdk\Settings\Model\Settings;
-use MyParcelNL\Pdk\Storage\Contract\StorageInterface;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
 use function MyParcelNL\Pdk\Tests\factory;
+use function MyParcelNL\Pdk\Tests\flushRepositoryMemo;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
 uses()->group('context', 'carrier-settings');
@@ -28,9 +27,7 @@ it('dynamic context carrier settings has ENABLED for isRequired options', functi
         ->withOptionRequired('requiresSignature')
         ->store();
 
-    $storage = Pdk::get(StorageInterface::class);
-    $storage->delete('carrier:POSTNL');
-    $storage->delete('carrier:all');
+    flushRepositoryMemo();
 
     // Store default carrier settings — exportSignature defaults to INHERIT (-1)
     factory(Settings::class)
@@ -49,9 +46,7 @@ it('dynamic context resolves INHERIT to DISABLED for non-required options', func
         ->withAllCapabilities()
         ->store();
 
-    $storage = Pdk::get(StorageInterface::class);
-    $storage->delete('carrier:POSTNL');
-    $storage->delete('carrier:all');
+    flushRepositoryMemo();
 
     // exportSignature defaults to INHERIT (-1) in stored settings
     factory(Settings::class)
@@ -72,9 +67,7 @@ it('dynamic context enforces ENABLED for carrier without saved settings', functi
         ->withOptionRequired('requiresSignature')
         ->store();
 
-    $storage = Pdk::get(StorageInterface::class);
-    $storage->delete('carrier:DHL_PARCEL_CONNECT');
-    $storage->delete('carrier:all');
+    flushRepositoryMemo();
 
     // Only store settings for POSTNL — DHL_PARCEL_CONNECT has no saved settings
     factory(Settings::class)
@@ -94,9 +87,7 @@ it('dynamic context applies isSelectedByDefault for carrier without saved settin
         ->withOptionSelectedByDefault('requiresSignature')
         ->store();
 
-    $storage = Pdk::get(StorageInterface::class);
-    $storage->delete('carrier:DHL_PARCEL_CONNECT');
-    $storage->delete('carrier:all');
+    flushRepositoryMemo();
 
     // Only store settings for POSTNL — DHL_PARCEL_CONNECT has no saved settings
     factory(Settings::class)
@@ -116,9 +107,7 @@ it('dynamic context resolves INHERIT to ENABLED via isSelectedByDefault on saved
         ->withOptionSelectedByDefault('requiresSignature')
         ->store();
 
-    $storage = Pdk::get(StorageInterface::class);
-    $storage->delete('carrier:POSTNL');
-    $storage->delete('carrier:all');
+    flushRepositoryMemo();
 
     // Carrier has saved settings but exportSignature is INHERIT (default)
     factory(Settings::class)
@@ -139,9 +128,7 @@ it('dynamic context does not apply isSelectedByDefault for carrier with saved se
         ->withOptionSelectedByDefault('requiresSignature')
         ->store();
 
-    $storage = Pdk::get(StorageInterface::class);
-    $storage->delete('carrier:POSTNL');
-    $storage->delete('carrier:all');
+    flushRepositoryMemo();
 
     // Carrier has saved settings with signature explicitly DISABLED
     factory(Settings::class)
@@ -162,9 +149,7 @@ it('dynamic context carrier settings forces ENABLED even when explicitly DISABLE
         ->withOptionRequired('requiresSignature')
         ->store();
 
-    $storage = Pdk::get(StorageInterface::class);
-    $storage->delete('carrier:POSTNL');
-    $storage->delete('carrier:all');
+    flushRepositoryMemo();
 
     // Explicitly DISABLE signature
     factory(Settings::class)

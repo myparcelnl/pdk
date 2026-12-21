@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Tests\Bootstrap;
 
+use MyParcelNL\Pdk\Base\Concern\PdkInterface;
 use MyParcelNL\Pdk\Base\Facade;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Base\Support\Utils;
@@ -26,7 +27,6 @@ class TestCase extends \PHPUnit\Framework\TestCase
             MockPdkActionsService::class,
             MockPdkShippingMethodRepository::class,
             MockPdkWebhookManager::class,
-            MockPdkWebhooksRepository::class,
             SharedFactoryState::class,
         ];
     }
@@ -54,6 +54,17 @@ class TestCase extends \PHPUnit\Framework\TestCase
             } catch (Throwable $e) {
                 // Throwable, not Exception: a test that boots the PDK without a config file leaves a fatal Error behind, and PHPUnit 12 no longer turns it into an exception.
             }
+        }
+
+        try {
+            $pdk = Pdk::get(PdkInterface::class);
+        } catch (Throwable $e) {
+            // Same as above: the PDK may not be usable after the test.
+            return;
+        }
+
+        if ($pdk instanceof MockPdk) {
+            $pdk->resetRepositories();
         }
     }
 

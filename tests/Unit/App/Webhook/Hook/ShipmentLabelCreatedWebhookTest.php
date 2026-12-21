@@ -21,7 +21,6 @@ use MyParcelNL\Pdk\Base\Contract\CronServiceInterface;
 use MyParcelNL\Pdk\Base\Support\Collection;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Settings\Model\OrderSettings;
-use MyParcelNL\Pdk\Storage\Contract\StorageInterface;
 use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetShipmentsResponse;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockPdkOrderRepository;
@@ -264,7 +263,7 @@ it('dispatches update shipments for label created webhooks in shipments-only mod
 });
 
 it('skips label created webhook when the shipment reference is not an order in the shop', function (array $features) {
-    $repository = new class(Pdk::get(StorageInterface::class)) extends MockPdkOrderRepository {
+    $repository = new class() extends MockPdkOrderRepository {
         public function find($id): ?PdkOrder
         {
             return null;

@@ -90,7 +90,7 @@ class ShipmentRepository extends ApiRepository
             'positions' => $position,
         ]);
 
-        return $this->retrieve($request->getUniqueKey(), function () use ($request) {
+        return $this->memo($request->getUniqueKey(), function () use ($request) {
             /** @var \MyParcelNL\Pdk\Shipment\Response\GetLabelsResponse $response */
             $response = $this->api->doRequest($request, GetLabelsResponse::class);
 
@@ -120,7 +120,7 @@ class ShipmentRepository extends ApiRepository
             'positions' => $position,
         ]);
 
-        return $this->retrieve($request->getUniqueKey(), function () use ($request) {
+        return $this->memo($request->getUniqueKey(), function () use ($request) {
             /** @var \MyParcelNL\Pdk\Shipment\Response\GetLabelsPdfResponse $response */
             $response = $this->api->doRequest($request, GetLabelsPdfResponse::class);
 
@@ -162,7 +162,7 @@ class ShipmentRepository extends ApiRepository
     {
         $request = new GetShipmentsRequest($ids);
 
-        return $this->retrieve($request->getUniqueKey(), function () use ($request) {
+        return $this->memo($request->getUniqueKey(), function () use ($request) {
             /** @var \MyParcelNL\Pdk\Shipment\Response\GetShipmentsResponse $response */
             $response = $this->api->doRequest($request, GetShipmentsResponse::class);
 
@@ -180,7 +180,7 @@ class ShipmentRepository extends ApiRepository
     {
         $request = new GetShipmentsRequest([], ['parameters' => $parameters]);
 
-        return $this->retrieve($request->getUniqueKey(), function () use ($request) {
+        return $this->memo($request->getUniqueKey(), function () use ($request) {
             /** @var \MyParcelNL\Pdk\Shipment\Response\GetShipmentsResponse $response */
             $response = $this->api->doRequest($request, GetShipmentsResponse::class);
 
@@ -197,13 +197,9 @@ class ShipmentRepository extends ApiRepository
      */
     public function update(ShipmentCollection $collection, ?int $size = null): ShipmentCollection
     {
-        $request = new FetchShipmentsRequest($collection, $size);
+        /** @var \MyParcelNL\Pdk\Shipment\Response\GetShipmentsResponse $response */
+        $response = $this->api->doRequest(new FetchShipmentsRequest($collection, $size), GetShipmentsResponse::class);
 
-        return $this->retrieve($request->getUniqueKey(), function () use ($request) {
-            /** @var \MyParcelNL\Pdk\Shipment\Response\GetShipmentsResponse $response */
-            $response = $this->api->doRequest($request, GetShipmentsResponse::class);
-
-            return $response->getShipments();
-        });
+        return $response->getShipments();
     }
 }

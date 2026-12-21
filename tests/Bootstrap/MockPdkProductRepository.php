@@ -8,7 +8,6 @@ use MyParcelNL\Pdk\App\Order\Collection\PdkProductCollection;
 use MyParcelNL\Pdk\App\Order\Model\PdkProduct;
 use MyParcelNL\Pdk\App\Order\Repository\AbstractPdkPdkProductRepository;
 use MyParcelNL\Pdk\Settings\Model\ProductSettings;
-use MyParcelNL\Pdk\Storage\MemoryCacheStorage;
 use RuntimeException;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
 
@@ -59,12 +58,10 @@ class MockPdkProductRepository extends AbstractPdkPdkProductRepository
     private $saved;
 
     /**
-     * @param  \MyParcelNL\Pdk\Storage\MemoryCacheStorage $storage
-     * @param  array                                      $products
+     * @param  array $products
      */
-    public function __construct(MemoryCacheStorage $storage, array $products = self::DEFAULT_PRODUCTS)
+    public function __construct(array $products = self::DEFAULT_PRODUCTS)
     {
-        parent::__construct($storage);
         $this->reset($products);
     }
 
@@ -135,19 +132,6 @@ class MockPdkProductRepository extends AbstractPdkPdkProductRepository
     {
         $this->saved    = new PdkProductCollection($products);
         $this->products = $this->getFromStorage();
-    }
-
-    /**
-     * @param  string $key
-     * @param  mixed  $data
-     *
-     * @return mixed
-     */
-    public function save(string $key, $data)
-    {
-        $this->products->push($data);
-
-        return parent::save($key, $data);
     }
 
     /**

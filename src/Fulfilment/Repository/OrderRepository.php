@@ -29,7 +29,7 @@ class OrderRepository extends ApiRepository
     {
         $request = new GetOrderRequest($uuid);
 
-        return $this->retrieve($request->getUniqueKey(), function () use ($request) {
+        return $this->memo($request->getUniqueKey(), function () use ($request) {
             /** @var \MyParcelNL\Pdk\Fulfilment\Response\GetOrderResponse $response */
             $response = $this->api->doRequest($request, GetOrderResponse::class);
 
@@ -61,7 +61,7 @@ class OrderRepository extends ApiRepository
     {
         $request = new GetOrdersRequest(['parameters' => $parameters]);
 
-        return $this->retrieve($request->getUniqueKey(), function () use ($request) {
+        return $this->memo($request->getUniqueKey(), function () use ($request) {
             /** @var \MyParcelNL\Pdk\Fulfilment\Response\GetOrdersResponse $response */
             $response = $this->api->doRequest($request, GetOrdersResponse::class);
 

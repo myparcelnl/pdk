@@ -12,7 +12,6 @@ use MyParcelNL\Pdk\Base\Support\Collection;
 use MyParcelNL\Pdk\Carrier\Collection\CarrierCollection;
 use MyParcelNL\Pdk\Carrier\Contract\CarrierRepositoryInterface;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
-use MyParcelNL\Pdk\Storage\Contract\StorageInterface;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 
 /**
@@ -27,12 +26,10 @@ class CarrierRepository extends Repository implements CarrierRepositoryInterface
     private $accountSettingsService;
 
     /**
-     * @param  \MyParcelNL\Pdk\Storage\Contract\StorageInterface               $storage
      * @param  \MyParcelNL\Pdk\Account\Contract\AccountSettingsServiceInterface $accountSettingsService
      */
-    public function __construct(StorageInterface $storage, AccountSettingsServiceInterface $accountSettingsService)
+    public function __construct(AccountSettingsServiceInterface $accountSettingsService)
     {
-        parent::__construct($storage);
         $this->accountSettingsService = $accountSettingsService;
     }
 
@@ -43,7 +40,7 @@ class CarrierRepository extends Repository implements CarrierRepositoryInterface
      */
     public function find($carrierName): ?Carrier
     {
-        return $this->retrieve($this->getCacheKey($carrierName), function () use ($carrierName) {
+        return $this->memo($this->getCacheKey($carrierName), function () use ($carrierName) {
             return $this->findCarrierInCollection($carrierName);
         });
     }
@@ -122,7 +119,7 @@ class CarrierRepository extends Repository implements CarrierRepositoryInterface
      */
     public function all(): CarrierCollection
     {
-        return $this->retrieveAll(function () {
+        return $this->memo(self::MEMO_KEY_ALL, function () {
             return $this->accountSettingsService->getCarriers();
         });
     }
@@ -135,14 +132,6 @@ class CarrierRepository extends Repository implements CarrierRepositoryInterface
     public function exists($carrierName): bool
     {
         return null !== $this->find($carrierName);
-    }
-
-    /**
-     * @return string
-     */
-    protected function getKeyPrefix(): string
-    {
-        return 'carrier:';
     }
 
     /**

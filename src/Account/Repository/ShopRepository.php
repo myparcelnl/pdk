@@ -17,7 +17,7 @@ class ShopRepository extends ApiRepository
      */
     public function getShop(): Shop
     {
-        return $this->retrieve('shop', function () {
+        return $this->memo('shop', function () {
             /** @var \MyParcelNL\Pdk\Account\Response\GetShopsResponse $response */
             $response = $this->api->doRequest(new GetShopsRequest(), GetShopsResponse::class);
 

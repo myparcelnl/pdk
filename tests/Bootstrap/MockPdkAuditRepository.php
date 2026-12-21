@@ -29,26 +29,6 @@ class MockPdkAuditRepository implements PdkAuditRepositoryInterface
     }
 
     /**
-     * @param  string        $key
-     * @param  null|callable $callback
-     * @param  bool          $force
-     *
-     * @return \MyParcelNL\Pdk\Audit\Collection\AuditCollection
-     */
-    public function retrieve(string $key, ?callable $callback = null, bool $force = false)
-    {
-        return $this->audits;
-    }
-
-    /**
-     * @param  string $key
-     * @param  mixed  $data
-     *
-     * @return void
-     */
-    public function save(string $key, $data): void { }
-
-    /**
      * @param  \MyParcelNL\Pdk\Audit\Model\Audit $audit
      *
      * @return void

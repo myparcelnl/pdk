@@ -9,7 +9,6 @@ use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Carrier\Repository\CarrierCapabilitiesRepository;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\CapabilitiesService;
-use MyParcelNL\Pdk\Storage\Contract\StorageInterface;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\ObjectSerializer;
 use Throwable;
@@ -31,9 +30,9 @@ class MockCarrierCapabilitiesRepository extends CarrierCapabilitiesRepository
      */
     private $passthrough = false;
 
-    public function __construct(StorageInterface $storage, CapabilitiesService $apiService)
+    public function __construct(CapabilitiesService $apiService)
     {
-        parent::__construct($storage, $apiService);
+        parent::__construct($apiService);
     }
 
     /**

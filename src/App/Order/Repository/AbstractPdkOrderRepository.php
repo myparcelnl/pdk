@@ -134,16 +134,27 @@ abstract class AbstractPdkOrderRepository extends Repository implements PdkOrder
     }
 
     /**
+     * Forgets the remembered order, so the next get() loads it again, and returns the order unchanged. It does not
+     * write the order to the database: a plugin overrides this method to store the order.
+     *
+     * @TODO INT-2512: replace with save(), which the plugins implement to store the order.
+     *
      * @param  \MyParcelNL\Pdk\App\Order\Model\PdkOrder $order
      *
      * @return \MyParcelNL\Pdk\App\Order\Model\PdkOrder
      */
     public function update(PdkOrder $order): PdkOrder
     {
-        return $this->save($order->externalIdentifier, $order);
+        $this->forgetMemo((string) $order->externalIdentifier);
+
+        return $order;
     }
 
     /**
+     * Calls update() for each order, so it does not write the orders to the database either.
+     *
+     * @TODO INT-2512: replace with saveMany(), which the plugins implement to store the orders.
+     *
      * @param  \MyParcelNL\Pdk\App\Order\Collection\PdkOrderCollection $collection
      *
      * @return \MyParcelNL\Pdk\App\Order\Collection\PdkOrderCollection

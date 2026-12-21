@@ -4,122 +4,42 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Base\Repository;
 
-use MyParcelNL\Pdk\Base\Contract\RepositoryInterface;
-use MyParcelNL\Pdk\Storage\Contract\StorageInterface;
-
-class Repository implements RepositoryInterface
+class Repository
 {
-    /**
-     * @var \MyParcelNL\Pdk\Storage\Contract\StorageInterface
-     */
-    protected $storage;
+    protected const MEMO_KEY_ALL = 'all';
 
     /**
-     * @var array<string, string>
-     */
-    protected $storageHashMap = [];
-
-    /**
-     * @param  \MyParcelNL\Pdk\Storage\Contract\StorageInterface $storage
-     */
-    public function __construct(StorageInterface $storage)
-    {
-        $this->storage = $storage;
-    }
-
-    /**
-     * @return void
-     */
-    public function persist(): void
-    {
-        $prefix = $this->getKeyPrefix();
-
-        foreach ($this->storageHashMap as $key => $hash) {
-            $fullKey = $prefix . $key;
-            $data    = $this->storage->get($fullKey);
-
-            if ($hash === $this->generateDataHash($data)) {
-                continue;
-            }
-
-            $this->storage->set($fullKey, $data);
-            $this->storageHashMap[$fullKey] = $this->generateDataHash($data);
-        }
-    }
-
-    /**
-     * @param  string        $key
-     * @param  null|callable $callback
-     * @param  bool          $force
+     * Data this instance remembers for the current request.
      *
-     * @return mixed
+     * @var array<string, mixed>
      */
-    public function retrieve(string $key, ?callable $callback = null, bool $force = false)
+    private array $remembered = [];
+
+    /**
+     * Run the callback once per key and remember the result for this instance. A remembered null is also a hit.
+     *
+     * The memory belongs to this instance and lasts for the current request only. Another class cannot read or
+     * forget it, and it is never stored outside the request, so it can hold customer data and platform objects. Data
+     * that may be kept for longer than one request belongs in a cache, not here.
+     */
+    protected function memo(string $key, callable $callback, bool $force = false): mixed
     {
-        $fullKey = $this->getKeyPrefix() . $key;
-
-        if (null !== $callback && ($force || ! $this->storage->has($fullKey))) {
-            $data = $callback();
-
-            $this->storage->set($fullKey, $data);
+        if ($force || ! array_key_exists($key, $this->remembered)) {
+            $this->remembered[$key] = $callback();
         }
 
-        $value = $this->storage->get($fullKey);
+        $value = $this->remembered[$key];
 
         return is_object($value) ? clone $value : $value;
     }
 
-    /**
-     * @param  string $key
-     * @param  mixed  $data
-     *
-     * @return mixed
-     */
-    public function save(string $key, $data)
+    protected function forgetMemo(string $key): void
     {
-        $this->storage->set($this->getKeyPrefix() . $key, $data);
-        $this->storage->delete($this->getKeyPrefix() . $this->getAllStorageKey());
-
-        return $data;
+        unset($this->remembered[$key]);
     }
 
-    /**
-     * @param  mixed $data
-     *
-     * @return null|string
-     */
-    protected function generateDataHash($data): ?string
+    protected function flushMemo(): void
     {
-        if (! $data) {
-            return null;
-        }
-
-        return md5(var_export($data, true));
-    }
-
-    /**
-     * @return string
-     */
-    protected function getAllStorageKey(): string
-    {
-        return 'all';
-    }
-
-    /**
-     * @return string
-     */
-    protected function getKeyPrefix(): string
-    {
-        return '';
-    }
-
-    /**
-     * @param  callable $callback
-     *
-     * @return mixed
-     */
-    protected function retrieveAll(callable $callback)
-    {
-        return $this->retrieve($this->getAllStorageKey(), $callback);
+        $this->remembered = [];
     }
 }
