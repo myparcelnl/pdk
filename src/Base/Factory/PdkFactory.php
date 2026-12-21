@@ -159,7 +159,7 @@ class PdkFactory implements PdkFactoryInterface
             ...$configs
         );
 
-        if (Pdk::MODE_PRODUCTION === $mode && ! getenv('PDK_DISABLE_CACHE')) {
+        if (Pdk::MODE_PRODUCTION === $mode && ! getenv('PDK_DISABLE_CONTAINER_CACHE')) {
             $this->setupCache($builder);
         }
 

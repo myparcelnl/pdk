@@ -45,6 +45,8 @@ use MyParcelNL\Pdk\Base\Service\CountryService;
 use MyParcelNL\Pdk\Base\Service\CurrencyService;
 use MyParcelNL\Pdk\Base\Service\WeightService;
 use MyParcelNL\Pdk\Base\Service\ZipService;
+use MyParcelNL\Pdk\Cache\ArrayCacheStore;
+use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
 use MyParcelNL\Pdk\Carrier\Contract\CarrierRepositoryInterface;
 use MyParcelNL\Pdk\Carrier\Repository\CarrierRepository;
 use MyParcelNL\Pdk\Context\Contract\ContextServiceInterface;
@@ -65,13 +67,12 @@ use MyParcelNL\Pdk\Settings\Contract\SettingsRepositoryInterface;
 use MyParcelNL\Pdk\Settings\SettingsManager;
 use MyParcelNL\Pdk\Shipment\Contract\DropOffServiceInterface;
 use MyParcelNL\Pdk\Shipment\Service\DropOffService;
-use MyParcelNL\Pdk\Storage\Contract\StorageInterface;
-use MyParcelNL\Pdk\Storage\MemoryCacheStorage;
 use MyParcelNL\Pdk\Types\Contract\TriStateServiceInterface;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
 
 use function DI\autowire;
 use function DI\factory;
+use function DI\get;
 
 /**
  * Pre-defined services.
@@ -180,9 +181,14 @@ return [
     SdkClientFactoryInterface::class            => autowire(GuzzleSdkClientFactory::class),
 
     /**
-     * Default storage driver for all repositories. Defaults to in-memory storage. Can be replaced with a proper cache driver.
+     * Cache for data that may be kept for longer than one request. Defaults to an in-memory cache. A plugin can replace
+     * it with a persistent driver that extends AbstractCacheStore.
      */
-    StorageInterface::class                    => autowire(MemoryCacheStorage::class),
+    CacheInterface::class                      => autowire(ArrayCacheStore::class)->constructor(
+        get('cachePrefix'),
+        get('cacheNamespace'),
+        get('cacheDefaultTime')
+    ),
 
     /**
      * Handles weight calculations and unit conversions.
