@@ -6,6 +6,7 @@ namespace MyParcelNL\Pdk\Shipment\Request;
 
 use MyParcelNL\Pdk\Api\Request\Request;
 use MyParcelNL\Pdk\App\Api\Backend\PdkBackendActions;
+use MyParcelNL\Pdk\Base\Model\ContactDetails;
 use MyParcelNL\Pdk\Base\Support\Utils;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Carrier\Service\CapabilitiesValidationService;
@@ -16,6 +17,7 @@ use MyParcelNL\Pdk\Notification\Model\Notification;
 use MyParcelNL\Pdk\Shipment\Collection\ShipmentCollection;
 use MyParcelNL\Pdk\Shipment\Model\Shipment;
 use MyParcelNL\Pdk\Shipment\Concern\EncodesRecipient;
+use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentPostReturnShipmentsRequestDataReturnShipmentsInnerSender as ReturnShipmentSender;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 
 class PostReturnShipmentsRequest extends Request
@@ -121,13 +123,24 @@ class PostReturnShipmentsRequest extends Request
             ];
 
             // Add sender details from recipient data
-            $returnShipment['sender'] = $this->encodeRecipient($recipient);
+            $returnShipment['sender'] = $this->encodeSender($recipient);
 
 
             $returnShipments[] = Utils::filterNull($returnShipment);
         }
 
         return $returnShipments;
+    }
+
+    /**
+     * Encode the recipient of the original shipment as the sender of its return shipment.
+     */
+    private function encodeSender(ContactDetails $recipient): array
+    {
+        // The API rejects a sender with a field that is not in its schema, and a recipient has more fields.
+        $senderFields = array_flip(ReturnShipmentSender::attributeMap());
+
+        return array_intersect_key($this->encodeRecipient($recipient), $senderFields);
     }
 
     /**
