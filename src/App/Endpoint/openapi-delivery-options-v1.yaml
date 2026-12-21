@@ -144,8 +144,8 @@ components:
         shipmentOptions:
           type: object
           description: |
-            Shipment options following the Order API ShipmentOptions schema
-            (https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptions)
+            Shipment options following the Order API ShipmentOptionsInput schema
+            (https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsInput)
             with one key difference: insurance is flat. The amount is an integer in micros
             (e.g., 50000000 for €50) with currency next to it, instead of the Order API's nested
             amount object that holds micros and currency.
@@ -165,45 +165,45 @@ components:
                   description: Currency code (ISO 4217 alpha-3)
                   example: "EUR"
               additionalProperties: false
-            # All other options reference the Order API ShipmentOptions schema
+            # All other options reference their definition in the Order API spec
             additionalInsurance:
-              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommon/properties/additionalInsurance
+              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/additionalInsurance
             deliverAtPostalPoint:
-              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommon/properties/deliverAtPostalPoint
+              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/deliverAtPostalPoint
             freshFood:
-              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommon/properties/freshFood
+              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/freshFood
             frozen:
-              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommon/properties/frozen
+              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/frozen
             hideSender:
-              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommon/properties/hideSender
+              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/hideSender
             noTracking:
-              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommon/properties/noTracking
+              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/noTracking
             oversizedPackage:
-              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommon/properties/oversizedPackage
+              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/oversizedPackage
             printReturnLabelAtDropOff:
-              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommon/properties/printReturnLabelAtDropOff
+              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/printReturnLabelAtDropOff
             priorityDelivery:
-              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommon/properties/priorityDelivery
+              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/priorityDelivery
             recipientOnlyDelivery:
-              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommon/properties/recipientOnlyDelivery
+              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/recipientOnlyDelivery
             requiresAgeVerification:
-              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommon/properties/requiresAgeVerification
+              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/requiresAgeVerification
             requiresCashOnDelivery:
-              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommon/properties/requiresCashOnDelivery
+              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/requiresCashOnDelivery
             requiresReceiptCode:
-              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommon/properties/requiresReceiptCode
+              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/requiresReceiptCode
             requiresSignature:
-              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommon/properties/requiresSignature
+              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/requiresSignature
             returnContributionFee:
-              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommon/properties/returnContributionFee
+              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/returnContributionFee
             returnOnFirstFailedDelivery:
-              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommon/properties/returnOnFirstFailedDelivery
+              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/returnOnFirstFailedDelivery
             sameDayDelivery:
-              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommon/properties/sameDayDelivery
+              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/sameDayDelivery
             saturdayDelivery:
-              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommon/properties/saturdayDelivery
+              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/saturdayDelivery
             scheduledCollection:
-              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommon/properties/scheduledCollection
+              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/scheduledCollection
             customLabelText:
               $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsPackage/properties/customLabelText
         date:
