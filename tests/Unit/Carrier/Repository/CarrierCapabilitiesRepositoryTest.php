@@ -115,6 +115,28 @@ it('caches contract definitions and re-fetches them only when fresh data is aske
         ->and($mockService->capturedRequests)->toHaveCount(2);
 });
 
+it('caches the contract definitions of each carrier apart', function () {
+    TestBootstrapper::hasApiKey('test-key');
+
+    $mockService = new MockableCapabilitiesService();
+    $mockService->mockHandler->append(
+        new ExampleContractDefinitionsResponse([contractDefinitionFor('POSTNL')]),
+        new ExampleContractDefinitionsResponse([contractDefinitionFor('DHL_FOR_YOU')])
+    );
+
+    $repository = new CarrierCapabilitiesRepository($mockService, Pdk::get(CacheInterface::class));
+    $carrierOf  = static fn (string $carrier) => $repository->getContractDefinitions($carrier)->first()->carrier;
+
+    expect($carrierOf('POSTNL'))
+        ->toBe('POSTNL')
+        ->and($carrierOf('DHL_FOR_YOU'))
+        ->toBe('DHL_FOR_YOU')
+        ->and($carrierOf('POSTNL'))
+        ->toBe('POSTNL')
+        ->and($mockService->capturedRequests)
+        ->toHaveCount(2);
+});
+
 /**
  * Store the account settings and refresh the client, as UpdateAccountAction does.
  */

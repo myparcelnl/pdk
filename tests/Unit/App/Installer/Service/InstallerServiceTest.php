@@ -1441,6 +1441,12 @@ it('does not read the version, the applied migrations and the migration lock fro
     $cache->set("settings.$versionKey", '1.2.0');
     $cache->set("settings.$appliedKey", []);
 
+    // The repository reads these values when it does not skip the cache.
+    expect($repository->get($versionKey))
+        ->toBe('1.2.0')
+        ->and($repository->get($appliedKey))
+        ->toBe([]);
+
     $runs = count(getCacheClearReasons());
     Installer::install();
 
@@ -1450,6 +1456,9 @@ it('does not read the version, the applied migrations and the migration lock fro
     $store->set($versionKey, '1.2.0');
     $store->set($lockKey, time());
     $cache->set("settings.$lockKey", 0);
+
+    expect($repository->get($lockKey))->toBe(0);
+
     Installer::install();
 
     expect($store->get($versionKey))->toBe('1.2.0');
@@ -1466,6 +1475,9 @@ it('keeps the applied migrations when the cache has an old empty list', function
     Installer::install();
     MockMigrationService::addUpgradeMigration(MockFailingTimestampedMigration::class);
     Pdk::get(CacheInterface::class)->set("settings.$appliedKey", []);
+
+    // The repository reads this list when it does not skip the cache.
+    expect($repository->get($appliedKey))->toBe([]);
 
     Installer::install();
 

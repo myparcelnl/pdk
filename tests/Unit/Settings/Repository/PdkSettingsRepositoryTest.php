@@ -372,15 +372,20 @@ it('skips the cache with fresh and leaves it as it is', function () {
     $repository = Pdk::get(PdkSettingsRepository::class);
     $group      = Pdk::get('createSettingsKey')(LabelSettings::ID);
     $key        = $group . '.' . LabelSettings::DESCRIPTION;
+    $carriers   = Pdk::get('createSettingsKey')(CarrierSettings::ID);
 
     $repository->all();
     $repository->get($key);
+    $repository->get($carriers);
 
-    // Not through store(), so the cache still has the old value.
+    // Not through store(), so the cache still has the old values.
     Pdk::get(MockKeyValueStore::class)->set($group, [LabelSettings::DESCRIPTION => 'written directly']);
+    Pdk::get(MockKeyValueStore::class)->set($carriers, ['carrierA' => [CarrierSettings::CUTOFF_TIME => '18:00']]);
 
     expect($repository->all(fresh: true)->label->description)
         ->toBe('written directly')
+        ->and($repository->all(fresh: true)->carrier->get('carrierA')->getAttribute(CarrierSettings::CUTOFF_TIME))
+        ->toBe('18:00')
         ->and($repository->get($key, fresh: true))
         ->toBe('written directly')
         ->and($repository->all()->label->description)
