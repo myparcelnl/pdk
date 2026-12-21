@@ -146,7 +146,7 @@ final class DirectWriteMigration extends AbstractTimestampedMigration
 }
 
 /**
- * Reads the label settings and the account, changes another field of each and stores them. Its id sorts after
+ * Reads the label settings and the account from the database, changes another field of each and stores them. Its id sorts after
  * DirectWriteMigration.
  */
 final class ReadAndStoreMigration extends AbstractTimestampedMigration
@@ -159,14 +159,14 @@ final class ReadAndStoreMigration extends AbstractTimestampedMigration
     public function up(): void
     {
         $repository    = Pdk::get(PdkSettingsRepositoryInterface::class);
-        $labelSettings = $repository->all()->label;
+        $labelSettings = $repository->all(fresh: true)->label;
 
         $labelSettings->format = LabelSettings::FORMAT_A6;
 
         $repository->storeSettings($labelSettings);
 
         $accountRepository = Pdk::get(PdkAccountRepositoryInterface::class);
-        $account           = $accountRepository->getAccount();
+        $account           = $accountRepository->getAccount(fresh: true);
 
         $account->status = 2;
 
@@ -1246,7 +1246,7 @@ it('clears the cache before and after the migrations of a fresh install', functi
     expect($cache->has('key'))
         ->toBeFalse()
         ->and(getCacheClearReasons())
-        ->toBe(['install', 'migration', 'install']);
+        ->toBe(['install', 'install']);
 });
 
 it('keeps the cache when a migration that reported failure runs again', function () {
@@ -1266,7 +1266,7 @@ it('keeps the cache when a migration that reported failure runs again', function
     expect($cache->get('key'))
         ->toBe('value')
         ->and(getCacheClearReasons())
-        ->toBe(['upgrade', 'migration', 'upgrade']);
+        ->toBe(['upgrade', 'upgrade']);
 });
 
 it('clears the compiled container on a version change, but not when a failed migration runs again', function () {
@@ -1419,7 +1419,10 @@ it('keeps what a migration wrote directly when the next migration stores the set
         ->and($storedAccount['id'])
         ->toBe(987654)
         ->and($storedAccount['status'])
-        ->toBe(2);
+        ->toBe(2)
+        // One clear before and one after the run, none between the migrations.
+        ->and(getCacheClearReasons())
+        ->toBe(['upgrade', 'upgrade']);
 });
 
 it('does not read the version, the applied migrations and the migration lock from the cache', function () {

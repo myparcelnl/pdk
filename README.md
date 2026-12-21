@@ -159,8 +159,9 @@ It creates `src/Migration/YYYY_MM_DD_HHMMSS_<slug>.php` with empty `up()`/`down(
 The account and the settings are cached for longer than one request when the plugin has a persistent cache driver. In a migration:
 
 - Write them with `store()` of `PdkSettingsRepositoryInterface` or `PdkAccountRepositoryInterface`. It also deletes the cache of that data. A direct write to the database or through a function of the platform does not.
-- After a direct write, call `clear()` on `CacheInterface` when the migration calls `markFailed()`, or when the write runs in `down()` or in a cron job. The PDK clears the cache after each `up()` that succeeds, but not always after one that failed, and not after a `down()` or a cron job.
+- The PDK clears the cache once before and once after the migrations of an install, upgrade or uninstall, and not between two migrations. So a migration can read the old value of data that an earlier migration wrote directly.
 - Pass `fresh: true` to `get()`, `all()` or `getAccount()` when you change the settings or the account and store them again. Otherwise the migration can write old values back.
+- After a direct write, call `clear()` on `CacheInterface` when the migration calls `markFailed()`, or when the write runs in a cron job. A failed migration runs again on the next request, without a clear before or after it.
 
 ### Writing a cache driver
 

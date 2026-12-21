@@ -685,9 +685,6 @@ class InstallerService implements InstallerServiceInterface
                 }
 
                 $this->markMigrationApplied($migration);
-
-                // The next migration must not read data that was cached before this one wrote.
-                $this->clearCachedData('migration');
             });
     }
 
