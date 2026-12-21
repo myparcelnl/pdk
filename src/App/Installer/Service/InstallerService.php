@@ -10,6 +10,7 @@ use MyParcelNL\Pdk\App\Installer\Contract\MigrationServiceInterface;
 use MyParcelNL\Pdk\App\Installer\Contract\TimestampedMigrationInterface;
 use MyParcelNL\Pdk\App\Installer\Migration\AbstractTimestampedMigration;
 use MyParcelNL\Pdk\Base\Support\Collection;
+use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
 use MyParcelNL\Pdk\Facade\Logger;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Facade\Settings as SettingsFacade;
@@ -31,10 +32,12 @@ class InstallerService implements InstallerServiceInterface
     /**
      * @param  \MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface $settingsRepository
      * @param  \MyParcelNL\Pdk\App\Installer\Contract\MigrationServiceInterface $migrationService
+     * @param  \MyParcelNL\Pdk\Cache\Contract\CacheInterface                    $cache
      */
     public function __construct(
-        PdkSettingsRepositoryInterface $settingsRepository,
-        MigrationServiceInterface      $migrationService
+        PdkSettingsRepositoryInterface  $settingsRepository,
+        MigrationServiceInterface       $migrationService,
+        private readonly CacheInterface $cache
     ) {
         $this->settingsRepository = $settingsRepository;
         $this->migrationService   = $migrationService;
@@ -63,8 +66,16 @@ class InstallerService implements InstallerServiceInterface
             return;
         }
 
+        $versionChanged    = $installedVersion !== $currentVersion;
+        $appliedMigrations = $this->getAppliedMigrations();
+        $reason            = $installedVersion ? 'upgrade' : 'install';
+
         try {
-            Pdk::clearCache();
+            // Not for a pending migration alone: one that reports failure runs on every request.
+            if ($versionChanged) {
+                Pdk::clearCache();
+                $this->clearCachedData($reason);
+            }
 
             if ($installedVersion) {
                 Logger::debug("Migrating from $installedVersion to $currentVersion");
@@ -77,6 +88,11 @@ class InstallerService implements InstallerServiceInterface
             $this->updateInstalledVersion($currentVersion);
         } finally {
             $this->releaseMigrationRun();
+
+            // Data that was cached before or during a migration can differ from what the migration wrote.
+            if ($versionChanged || $this->getAppliedMigrations() !== $appliedMigrations) {
+                $this->clearCachedData($reason);
+            }
         }
     }
 
@@ -153,13 +169,21 @@ class InstallerService implements InstallerServiceInterface
     public function uninstall(...$args): void
     {
         Pdk::clearCache();
+        $this->clearCachedData('uninstall');
 
         $installedVersion = $this->getInstalledVersion();
 
-        if ($installedVersion) {
+        if (! $installedVersion) {
+            return;
+        }
+
+        try {
             Logger::debug("Uninstalling $installedVersion");
             $this->executeUninstallation(...$args);
             $this->updateInstalledVersion(null);
+        } finally {
+            // A down migration can put data in the cache again, such as the settings with the API key.
+            $this->clearCachedData('uninstall');
         }
     }
 
@@ -662,5 +686,14 @@ class InstallerService implements InstallerServiceInterface
 
                 $this->markMigrationApplied($migration);
             });
+    }
+
+    /**
+     * Clear the data in the cache. Pdk::clearCache() removes only the compiled container.
+     */
+    private function clearCachedData(string $reason): void
+    {
+        Logger::debug('Clearing the cache', ['reason' => $reason]);
+        $this->cache->clear();
     }
 }

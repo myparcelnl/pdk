@@ -72,6 +72,11 @@ it('executes "update account" action', function (string $hook, string $expectedC
         ],
         [
             'level'   => 'debug',
+            'message' => '[PDK]: Clearing the cache',
+            'context' => ['reason' => 'account_refresh'],
+        ],
+        [
+            'level'   => 'debug',
             'message' => '[PDK]: Webhook processed',
             'context' => ['hook' => $expectedClass],
         ],
