@@ -3,6 +3,96 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.0.0-beta.2](https://github.com/myparcelnl/pdk/compare/v6.0.0-beta.1...v6.0.0-beta.2) (2026-12-21)
+
+### ⚠ BREAKING CHANGES
+
+* - getAccount() of PdkAccountRepositoryInterface has the parameter bool
+$fresh = false instead of $force: getAccount(true) now returns the
+stored account from the database, use getAccount() of AccountRepository
+to fetch it from the API
+- all() and get() of PdkSettingsRepositoryInterface and getGroup() of
+PdkSettingsRepository have a new parameter bool $fresh = false: a class
+that implements or overrides them adds it
+- getCapabilities() of CarrierCapabilitiesRepository has a new parameter
+bool $filterSupported = false: a subclass that overrides it adds it
+- CapabilitiesAction needs a CarrierCapabilitiesRepository in its
+constructor instead of a CapabilitiesService
+- getCapabilities() of CapabilitiesService no longer has the parameter
+$filterSupported: use getCapabilities() of
+CarrierCapabilitiesRepository, or pass the result to
+filterSupportedCapabilities()
+- PdkAccountRepository, PdkSettingsRepository, ShopRepository,
+AclRepository, LanguageRepository and CarrierCapabilitiesRepository need
+a CacheInterface in their constructor: a subclass with its own
+constructor passes it to parent::__construct()
+- a cache driver must support keys of 128 characters, prefix included:
+CacheStoreTestCase tests it
+- when shops with their own settings share one cache backend, the plugin
+must put the shop id in the config entry cacheNamespace
+* - InstallerService and UpdateAccountAction need a CacheInterface in
+their constructor: a subclass with its own constructor passes it to
+parent::__construct()
+* - PdkAccountRepositoryInterface, PdkSettingsRepositoryInterface and
+PdkWebhooksRepositoryInterface default to the PDK repositories: a plugin
+that uses one of them binds KeyValueStoreInterface
+- removes AbstractPdkAccountRepository, AbstractPdkSettingsRepository
+and AbstractPdkWebhooksRepository: bind KeyValueStoreInterface, or
+extend PdkAccountRepository, PdkSettingsRepository or
+PdkWebhooksRepository
+- removes the deprecated AbstractAccountRepository,
+AbstractSettingsRepository, AccountRepositoryInterface and
+SettingsRepositoryInterface: use the Pdk* repositories and interfaces
+- removes the test utilities MockPdkAccountRepository,
+MockSettingsRepository and MockPdkWebhooksRepository: use the PDK
+repositories with MockKeyValueStore
+- removes get() and has() from PdkWebhooksRepositoryInterface: use
+getAll() and search the collection
+* - removes StorageInterface and MemoryCacheStorage: use CacheInterface,
+which extends Psr\SimpleCache\CacheInterface, and ArrayCacheStore, the
+default binding
+- removes the test utility MockMemoryCacheStorage: use
+MockArrayCacheStore
+- a cache driver extends AbstractCacheStore and implements getPayload(),
+put(), forget() and flush() with string payloads; AbstractCacheStore
+serializes the values
+- PDK_DISABLE_CACHE no longer turns off the compiled container cache:
+set PDK_DISABLE_CONTAINER_CACHE instead
+- PDK_DISABLE_CACHE now turns off the data cache
+* - Repository has no constructor and ApiRepository::__construct() takes
+only an ApiServiceInterface: remove the StorageInterface argument from
+subclass constructors and the parent::__construct($storage) call
+- removes the Repository::$storage property: call forgetMemo($key) where
+a subclass deleted a key from it, and read from the platform where it
+checked a key with has()
+- removes Repository::retrieve(), use memo($key, $callback, $force)
+- removes Repository::save(), call forgetMemo($key) after a write, or
+flushMemo() to forget every key
+- removes Repository::retrieveAll(), getAllStorageKey(), persist(),
+generateDataHash(), getKeyPrefix() and $storageHashMap
+- removes RepositoryInterface: remove it from the implements and extends
+lists of your classes and interfaces
+- AbstractPdkOrderRepository::update() and updateMany() no longer keep
+the updated order in memory: they forget it, and the next get() in the
+same request loads the order and remembers it again
+- repositories no longer share one storage: each one remembers its own
+data, so deleting a key from StorageInterface no longer clears what a
+repository remembers. Call a method of that repository instead
+- AbstractPdkAccountRepository::store() and
+AbstractPdkSettingsRepository::store() are final: implement
+performStore() to write to your platform. store() calls it and then
+forgets the remembered account or settings, so the next getAccount() or
+all() in the same request reads the new data
+
+### :sparkles: New Features
+
+* add a contract test case for cache drivers ([#613](https://github.com/myparcelnl/pdk/issues/613)) ([d499ba8](https://github.com/myparcelnl/pdk/commit/d499ba8b8e095304e3c97bb225e6d7579e5acf6c))
+* cache the account, settings, capabilities and translations ([#617](https://github.com/myparcelnl/pdk/issues/617)) ([c6eb12a](https://github.com/myparcelnl/pdk/commit/c6eb12aea379c726e00f66e0352a1b8d34749bb8))
+* clear the cache on install, upgrade and account refresh ([#615](https://github.com/myparcelnl/pdk/issues/615)) ([54963ae](https://github.com/myparcelnl/pdk/commit/54963aef50ea85864a5dcb1374b3e1cc28c1389b))
+* remember repository data per instance with memo() ([#609](https://github.com/myparcelnl/pdk/issues/609)) ([0d5b9a6](https://github.com/myparcelnl/pdk/commit/0d5b9a6b000e9eebaf5e2b7327223864daae000a))
+* replace StorageInterface with a PSR-16 CacheInterface ([#611](https://github.com/myparcelnl/pdk/issues/611)) ([a5ffa9a](https://github.com/myparcelnl/pdk/commit/a5ffa9a20a1a58bdcb16bc947f03d77161c47b00))
+* store account, settings and webhooks through a KeyValueStoreInterface in the pdk ([#614](https://github.com/myparcelnl/pdk/issues/614)) ([07faaa1](https://github.com/myparcelnl/pdk/commit/07faaa151376e50f090d5bd56b5f02a5136f5e89))
+
 ## [6.0.0-beta.1](https://github.com/myparcelnl/pdk/compare/v5.3.5...v6.0.0-beta.1) (2026-12-15)
 
 ### ⚠ BREAKING CHANGES
