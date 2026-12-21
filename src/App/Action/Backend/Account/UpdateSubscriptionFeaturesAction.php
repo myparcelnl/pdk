@@ -51,7 +51,7 @@ final class UpdateSubscriptionFeaturesAction implements ActionInterface
      */
     public function handle(Request $request): Response
     {
-        $account = $this->pdkAccountRepository->getAccount();
+        $account = $this->pdkAccountRepository->getAccount(fresh: true);
         $whoami  = $this->whoamiService->getWhoami();
 
         $features = new Collection($whoami->getFeatures() ?? []);

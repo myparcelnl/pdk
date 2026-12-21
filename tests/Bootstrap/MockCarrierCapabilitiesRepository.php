@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Tests\Bootstrap;
 
 use MyParcelNL\Pdk\Account\Contract\AccountSettingsServiceInterface;
+use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Carrier\Repository\CarrierCapabilitiesRepository;
 use MyParcelNL\Pdk\Facade\Pdk;
@@ -30,9 +31,9 @@ class MockCarrierCapabilitiesRepository extends CarrierCapabilitiesRepository
      */
     private $passthrough = false;
 
-    public function __construct(CapabilitiesService $apiService)
+    public function __construct(CapabilitiesService $apiService, CacheInterface $cache)
     {
-        parent::__construct($apiService);
+        parent::__construct($apiService, $cache);
     }
 
     /**
@@ -56,13 +57,14 @@ class MockCarrierCapabilitiesRepository extends CarrierCapabilitiesRepository
      * Return permissive capabilities for the requested carrier (or all known carriers).
      *
      * @param  array $args
+     * @param  bool  $filterSupported
      *
      * @return \MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseCapabilityV2[]
      */
-    public function getCapabilities(array $args): array
+    public function getCapabilities(array $args, bool $filterSupported = false): array
     {
         if ($this->passthrough) {
-            return parent::getCapabilities($args);
+            return parent::getCapabilities($args, $filterSupported);
         }
 
         $carrierName = $args['carrier'] ?? null;

@@ -156,9 +156,18 @@ composer console generate:migration <slug>
 
 It creates `src/Migration/YYYY_MM_DD_HHMMSS_<slug>.php` with empty `up()`/`down()` methods — implement `up()`; `down()` is optional and defaults to a no-op. Run `composer console help generate:migration` for the available options.
 
+The account and the settings are cached for longer than one request when the plugin has a persistent cache driver. In a migration:
+
+- Write them with `store()` of `PdkSettingsRepositoryInterface` or `PdkAccountRepositoryInterface`. It also deletes the cache of that data. A direct write to the database or through a function of the platform does not.
+- The PDK clears the cache once before and once after the migrations of an install, upgrade or uninstall, and not between two migrations. So a migration can read the old value of data that an earlier migration wrote directly.
+- Pass `fresh: true` to `get()`, `all()` or `getAccount()` when you change the settings or the account and store them again. Otherwise the migration can write old values back.
+- After a direct write, call `clear()` on `CacheInterface` when the migration calls `markFailed()`, or when the write runs in a cron job. A failed migration runs again on the next request, without a clear before or after it.
+
 ### Writing a cache driver
 
 A plugin gets a persistent cache by binding `CacheInterface` to its own driver. The driver extends `AbstractCacheStore`, which handles the key prefix, the serialization and the TTL. The driver only reads and writes strings in `getPayload()`, `put()`, `forget()` and `flush()`.
+
+The cache holds the settings, with the API key, and the account. Protect the backend as well as you protect the database. When several shops with their own settings share one backend, override `cacheNamespace` in the plugin config, so that it holds the id of the shop, such as `myparcelnl.12`. Without it, one shop reads the settings of another.
 
 To test the driver, extend `MyParcelNL\Pdk\Tests\Contract\CacheStoreTestCase`. It runs the PSR-16 tests of [cache/integration-tests](https://github.com/php-cache/integration-tests) and the PDK rules for namespaces and prefixes.
 
@@ -166,7 +175,7 @@ To test the driver, extend `MyParcelNL\Pdk\Tests\Contract\CacheStoreTestCase`. I
 2. Implement `createCacheStore($cachePrefix, $cacheNamespace)`. Every store that it returns uses the same backend. The namespace has no dot at the end. The prefix is the namespace, a dot, the plugin version and a dot. `clear()` calls `flush()` with the namespace and a dot, and `flush()` removes every key that starts with that text. So `clear()` also removes the keys of earlier versions.
 3. Override `advanceTime(int $seconds)` to move the clock of the backend. The default calls `sleep()`.
 4. Call `beforeAll()` of the `UsesMockWcPdkInstance` or `UsesMockPsPdkInstance` class of the plugin in `setUpBeforeClass()`, and `afterAll()` in `tearDownAfterClass()`. `AbstractCacheStore` logs through the `Logger` facade when it cannot serialize a value or read a payload, and the facade needs a Pdk instance.
-5. Skip each test of `cache/integration-tests` that the backend cannot pass, with a reason, in `$skippedTests`. For a backend with short keys, these are `testBasicUsageWithLongKey` (a key of 300 characters), and `testSetValidKeys` and `testSetMultipleValidKeys` (64 characters plus the prefix). The PDK tests in `CacheStoreTestCase` cannot be skipped.
+5. Skip each test of `cache/integration-tests` that the backend cannot pass, with a reason, in `$skippedTests`. For example `testBasicUsageWithLongKey`, which stores a key of 300 characters. The PDK tests in `CacheStoreTestCase` cannot be skipped. One of them stores a key of 128 characters with the prefix, so every driver must support that length.
 
    ```php
    protected array $skippedTests = [

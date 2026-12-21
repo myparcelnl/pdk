@@ -6,9 +6,11 @@ namespace MyParcelNL\Pdk\App\Action\Backend\Debug;
 
 use MyParcelNL\Pdk\App\Api\Backend\PdkBackendActions;
 use MyParcelNL\Pdk\Api\Contract\ApiServiceInterface;
+use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
 use MyParcelNL\Pdk\Facade\Actions;
 use MyParcelNL\Pdk\Facade\Logger;
 use MyParcelNL\Pdk\Facade\Notifications;
+use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Notification\Model\Notification;
 use MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\CapabilitiesService;
 use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
@@ -159,5 +161,11 @@ it('updates account settings with empty array', function () {
     expect($response)->toBeInstanceOf(Response::class);
 });
 
+it('clears the cache, because the cached data is from the other environment', function () {
+    $cache = Pdk::get(CacheInterface::class);
+    $cache->set('capabilities.test', 'other environment');
 
+    Pdk::get(SwitchToProductionApiAction::class)->handle(new Request());
 
+    expect($cache->has('capabilities.test'))->toBeFalse();
+});

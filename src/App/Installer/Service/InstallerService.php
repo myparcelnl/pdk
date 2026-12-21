@@ -142,7 +142,7 @@ class InstallerService implements InstallerServiceInterface
         // the settings repository cannot do and every platform would have to build itself.
         // Accepted because the gap is one database round trip wide, is only open in the
         // minutes after an update, and before this there was no claim at all.
-        $claimedAt = (int) $this->settingsRepository->get($key);
+        $claimedAt = (int) $this->settingsRepository->get($key, fresh: true);
 
         if (time() - $claimedAt < $timeout) {
             return false;
@@ -242,7 +242,7 @@ class InstallerService implements InstallerServiceInterface
      */
     protected function getInstalledVersion(): ?string
     {
-        return $this->settingsRepository->get(Pdk::get('settingKeyInstalledVersion'));
+        return $this->settingsRepository->get(Pdk::get('settingKeyInstalledVersion'), fresh: true);
     }
 
     /**
@@ -271,7 +271,7 @@ class InstallerService implements InstallerServiceInterface
      */
     protected function getAppliedMigrations(): array
     {
-        $stored = $this->settingsRepository->get(Pdk::get('settingKeyAppliedMigrations'));
+        $stored = $this->settingsRepository->get(Pdk::get('settingKeyAppliedMigrations'), fresh: true);
 
         return is_array($stored) ? $stored : [];
     }
@@ -293,7 +293,7 @@ class InstallerService implements InstallerServiceInterface
     protected function seedAppliedMigrationsFromInstalledVersion(Collection $allMigrations): void
     {
         $key    = Pdk::get('settingKeyAppliedMigrations');
-        $stored = $this->settingsRepository->get($key);
+        $stored = $this->settingsRepository->get($key, fresh: true);
 
         // The repository returns an empty array for a never-stored key, indistinguishable
         // from a deliberately-empty list; treat empty as "not yet seeded". Re-seeding is

@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\App\Installer\Service;
 
+use MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface;
 use MyParcelNL\Pdk\App\Installer\Migration\AbstractTimestampedMigration;
 use MyParcelNL\Pdk\Base\Model\AppInfo;
 use MyParcelNL\Pdk\Base\Pdk as PdkBase;
@@ -13,9 +14,11 @@ use MyParcelNL\Pdk\Base\Support\Arr;
 use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
 use MyParcelNL\Pdk\Facade\Installer;
 use MyParcelNL\Pdk\Facade\Pdk;
+use MyParcelNL\Pdk\KeyValueStore\Contract\KeyValueStoreInterface;
 use MyParcelNL\Pdk\Logger\Contract\PdkLoggerInterface;
 use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
 use MyParcelNL\Pdk\Settings\Model\CheckoutSettings;
+use MyParcelNL\Pdk\Settings\Model\LabelSettings;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockFailingTimestampedMigration;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockMigrationService;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
@@ -113,6 +116,61 @@ final class ThrowingMigration extends AbstractTimestampedMigration
     public function up(): void
     {
         throw new RuntimeException('The migration failed');
+    }
+}
+
+/**
+ * Writes the label settings and the account to the key-value store, not through the repositories.
+ */
+final class DirectWriteMigration extends AbstractTimestampedMigration
+{
+    public function __construct()
+    {
+        $this->setIdentity('2026_12_16_000000_direct_write');
+    }
+
+    public function up(): void
+    {
+        $store = Pdk::get(KeyValueStoreInterface::class);
+
+        // These reads put the old values in the cache.
+        Pdk::get(PdkSettingsRepositoryInterface::class)->all();
+        Pdk::get(PdkAccountRepositoryInterface::class)->getAccount();
+
+        $store->set(
+            Pdk::get('createSettingsKey')(LabelSettings::ID),
+            [LabelSettings::DESCRIPTION => 'from migration A']
+        );
+        $store->set(Pdk::get('settingKeyAccount'), ['id' => 987654, 'platformId' => 1]);
+    }
+}
+
+/**
+ * Reads the label settings and the account from the database, changes another field of each and stores them. Its id sorts after
+ * DirectWriteMigration.
+ */
+final class ReadAndStoreMigration extends AbstractTimestampedMigration
+{
+    public function __construct()
+    {
+        $this->setIdentity('2026_12_16_000001_read_and_store');
+    }
+
+    public function up(): void
+    {
+        $repository    = Pdk::get(PdkSettingsRepositoryInterface::class);
+        $labelSettings = $repository->all(fresh: true)->label;
+
+        $labelSettings->format = LabelSettings::FORMAT_A6;
+
+        $repository->storeSettings($labelSettings);
+
+        $accountRepository = Pdk::get(PdkAccountRepositoryInterface::class);
+        $account           = $accountRepository->getAccount(fresh: true);
+
+        $account->status = 2;
+
+        $accountRepository->store($account);
     }
 }
 
@@ -1340,3 +1398,88 @@ it('leaves nothing in the cache after an uninstall', function (bool $throws) {
     'down migrations succeed' => [false],
     'a down migration throws' => [true],
 ]);
+
+it('keeps what a migration wrote directly when the next migration stores the settings and the account', function () {
+    MockMigrationService::addUpgradeMigration(DirectWriteMigration::class);
+    MockMigrationService::addUpgradeMigration(ReadAndStoreMigration::class);
+
+    Pdk::get(PdkSettingsRepositoryInterface::class)
+        ->store(Pdk::get('settingKeyInstalledVersion'), '1.2.0');
+
+    Installer::install();
+
+    $store         = Pdk::get(KeyValueStoreInterface::class);
+    $stored        = $store->get(Pdk::get('createSettingsKey')(LabelSettings::ID));
+    $storedAccount = $store->get(Pdk::get('settingKeyAccount'));
+
+    expect($stored[LabelSettings::DESCRIPTION])
+        ->toBe('from migration A')
+        ->and($stored[LabelSettings::FORMAT])
+        ->toBe(LabelSettings::FORMAT_A6)
+        ->and($storedAccount['id'])
+        ->toBe(987654)
+        ->and($storedAccount['status'])
+        ->toBe(2)
+        // One clear before and one after the run, none between the migrations.
+        ->and(getCacheClearReasons())
+        ->toBe(['upgrade', 'upgrade']);
+});
+
+it('does not read the version, the applied migrations and the migration lock from the cache', function () {
+    $repository = Pdk::get(PdkSettingsRepositoryInterface::class);
+    $store      = Pdk::get(KeyValueStoreInterface::class);
+    $cache      = Pdk::get(CacheInterface::class);
+
+    $versionKey = Pdk::get('settingKeyInstalledVersion');
+    $appliedKey = Pdk::get('settingKeyAppliedMigrations');
+    $lockKey    = Pdk::get('settingKeyMigrationLock');
+
+    $repository->store($versionKey, '1.2.0');
+    Installer::install();
+
+    // Another request caches values from before the upgrade again.
+    $cache->set("settings.$versionKey", '1.2.0');
+    $cache->set("settings.$appliedKey", []);
+
+    // The repository reads these values when it does not skip the cache.
+    expect($repository->get($versionKey))
+        ->toBe('1.2.0')
+        ->and($repository->get($appliedKey))
+        ->toBe([]);
+
+    $runs = count(getCacheClearReasons());
+    Installer::install();
+
+    expect(count(getCacheClearReasons()))->toBe($runs);
+
+    // Another request has the claim, but the cache has the value from before it.
+    $store->set($versionKey, '1.2.0');
+    $store->set($lockKey, time());
+    $cache->set("settings.$lockKey", 0);
+
+    expect($repository->get($lockKey))->toBe(0);
+
+    Installer::install();
+
+    expect($store->get($versionKey))->toBe('1.2.0');
+});
+
+it('keeps the applied migrations when the cache has an old empty list', function () {
+    $repository = Pdk::get(PdkSettingsRepositoryInterface::class);
+    $appliedKey = Pdk::get('settingKeyAppliedMigrations');
+
+    $repository->store(Pdk::get('settingKeyInstalledVersion'), '1.2.0');
+    $repository->store($appliedKey, ['applied_before']);
+
+    // clear() at the start of install() would remove this, so use a run without a version change.
+    Installer::install();
+    MockMigrationService::addUpgradeMigration(MockFailingTimestampedMigration::class);
+    Pdk::get(CacheInterface::class)->set("settings.$appliedKey", []);
+
+    // The repository reads this list when it does not skip the cache.
+    expect($repository->get($appliedKey))->toBe([]);
+
+    Installer::install();
+
+    expect(Pdk::get(KeyValueStoreInterface::class)->get($appliedKey))->toContain('applied_before');
+});
