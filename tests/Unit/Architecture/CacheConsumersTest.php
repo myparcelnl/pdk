@@ -27,6 +27,7 @@ arch('only these classes use the cache')
         // Classes that a test file declares in the namespace of the code that it tests.
         Base64CacheStore::class,
         CacheReadingMigration::class,
+        // Classes that may cache data.
         AclRepository::class,
         CarrierCapabilitiesRepository::class,
         InstallerService::class,
