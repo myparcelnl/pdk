@@ -40,6 +40,77 @@ The PDK actions read their parameters from the query string (`$request->query`),
 
 PDK 6 requires `symfony/http-foundation` 5.4, 6.3, 6.4 or 7: the versions that Symfony still maintained when PHP 8.3 came out. Older versions are not supported.
 
+### StorageInterface is removed
+
+In PDK 5, a repository kept its data for the current request in `StorageInterface`. In PDK 6, it keeps that data itself, with `memo()`. Change each class in your plugin that extends one of these classes:
+
+| PDK class                             | Used for                                                             |
+| ------------------------------------- | -------------------------------------------------------------------- |
+| `AbstractPdkCartRepository`           | `PdkCartRepositoryInterface`                                         |
+| `AbstractPdkOrderRepository`          | `PdkOrderRepositoryInterface`                                        |
+| `AbstractPdkOrderNoteRepository`      | `PdkOrderNoteRepositoryInterface`                                    |
+| `AbstractPdkPdkProductRepository`     | `PdkProductRepositoryInterface`                                      |
+| `AbstractPdkShippingMethodRepository` | `PdkShippingMethodRepositoryInterface`                               |
+| `Repository`                          | Your own repositories, such as one for `PdkAuditRepositoryInterface` |
+| `ApiRepository`                       | Your own repositories that call the MyParcel API                     |
+
+The repositories for the account, the settings and the webhooks are not in this table, because the PDK now has its own. See [The PDK stores the account, the settings and the webhooks](#the-pdk-stores-the-account-the-settings-and-the-webhooks).
+
+In each of these classes:
+
+- Remove the `StorageInterface` parameter from its constructor and from the `parent::__construct()` call. `Repository` itself has no constructor any more.
+- Replace these methods:
+
+| PDK 5                                                       | PDK 6                                                                  |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `$this->retrieve($key, $callback)`                          | `$this->memo($key, $callback)`                                         |
+| `$this->save($key, $data)` after a write to your platform   | `$this->forgetMemo($key)`. It does not return the data                 |
+| `$this->save($key, $data)` to remember data that you loaded | `$this->memo($key, fn () => $data, true)`                              |
+| `$this->storage->delete($key)`                              | `$this->forgetMemo($key)`, or `$this->flushMemo()` to forget every key |
+
+If your plugin deletes cached settings or a cached account from `StorageInterface`, for example in a migration, remove that code. The PDK does this when the settings or the account are stored.
+
+### The PDK stores the account, the settings and the webhooks
+
+In PDK 5, your plugin had its own repositories that wrote the account, the settings and the webhook subscriptions to your platform. PDK 6 has these repositories. Your plugin only tells them where to store the data, with an implementation of `MyParcelNL\Pdk\KeyValueStore\Contract\KeyValueStoreInterface`. Bind it in your PDK config:
+
+```php
+// WpOptionsStore is a class in your plugin.
+KeyValueStoreInterface::class => autowire(WpOptionsStore::class),
+```
+
+1. Write the implementation on the permanent storage of your platform, such as `wp_options`. "Writing a key-value store" in the [README](README.md) describes the rules and the tests. `get()` must also read the values that your plugin stored before the update, such as arrays in JSON.
+2. Remove your own account, settings and webhooks repositories, and their bindings. `AbstractPdkAccountRepository`, `AbstractPdkSettingsRepository` and `AbstractPdkWebhooksRepository` are removed. If your plugin does more than store the data, extend `PdkAccountRepository`, `PdkSettingsRepository` or `PdkWebhooksRepository` instead. To change how the account or the settings are stored, override `performStore()`, because `store()` is final.
+3. Look up the keys in the database of an existing shop, and compare them with the default keys below. Do not compare only the config entries: the code of your plugin can add a prefix to a key that already has one. When a key differs, set the config entry to the full key in the database, such as `'settingKeyAccount' => value('account_data')`. Otherwise the plugin does not find the API key, the settings or the webhooks of an existing shop after the update.
+
+| Data                  | Config entry            | Default key, for a plugin named `myparcelnl`                                                                                    |
+| --------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Account               | `settingKeyAccount`     | `myparcelnl_data_account`                                                                                                       |
+| Webhook subscriptions | `settingKeyWebhooks`    | `myparcelnl_webhooks`                                                                                                           |
+| Webhook URL           | `settingKeyWebhookHash` | `myparcelnl_webhook_hash`                                                                                                       |
+| Settings              | `settingKeyPrefix`      | `myparcelnl_account`, `myparcelnl_order`, `myparcelnl_label`, `myparcelnl_customs`, `myparcelnl_checkout`, `myparcelnl_carrier` |
+
+If your plugin sets `settingKeyPrefix`, each default key starts with that value instead of `myparcelnl_`.
+
+### Optional: keep data in a cache
+
+PDK 6 can keep data such as the capabilities, the account, the settings and the translations for longer than one request, so it calls the API and reads the database less often. You do not have to use this: without a cache driver, the PDK keeps the data for the current request only, as before.
+
+To use it, write a cache driver for your platform and bind it to `MyParcelNL\Pdk\Cache\Contract\CacheInterface`, as described in "Writing a cache driver" in the [README](README.md). Then:
+
+- Put the id of the shop in the config entry `cacheNamespace` when several shops with their own settings use one cache, such as `myparcelnl.12`. Otherwise one shop reads the settings of another. The cache is cleared per namespace, so clear the namespace of each shop when a merchant changes an API key for all shops.
+- Follow the cache rules in "Writing a migration" in the README for each migration that changes the settings or the account.
+
+### Changed methods, constructors and settings
+
+These changes apply to every plugin, also one without a cache driver.
+
+- `getAccount(true)` of `PdkAccountRepositoryInterface` no longer fetches the account from the API. It reads the stored account from your platform. PHP gives no error for the old call, so search your plugin for it. To fetch the account again, run the `PdkBackendActions::UPDATE_ACCOUNT` action. If you need only the data from the API, use `MyParcelNL\Pdk\Account\Repository\AccountRepository::getAccount()`. That account has no carriers, so do not store it as it is.
+- `all()` and `get()` of `PdkSettingsRepositoryInterface` have a new parameter `bool $fresh = false`. With `true`, they read the settings from your platform, not from the cache. Pass `fresh: true` when you change settings and store them again.
+- If your plugin extends `InstallerService` or `UpdateAccountAction` and has its own constructor, add a `MyParcelNL\Pdk\Cache\Contract\CacheInterface` as the last argument of `parent::__construct()`.
+- The environment variable `PDK_DISABLE_CACHE` no longer turns off the compiled container. It now turns off the cache for data. If you set it because the cache folder is read-only, or to load config changes during development, set `PDK_DISABLE_CONTAINER_CACHE` instead.
+- The PDK requires `psr/simple-cache` `^3.0`. Raise that requirement if your plugin or another package in it requires version 1 or 2.
+
 ### Test utilities
 
 The test utilities that the PDK ships in `tests/`, such as `TestCase`, `usesShared()` and the PHPUnit hooks, now work with Pest 4 and 5 (PHPUnit 12 and 13). PDK 5 used Pest 1.
@@ -48,3 +119,6 @@ The test utilities that the PDK ships in `tests/`, such as `TestCase`, `usesShar
 - Register `MyParcelNL\Pdk\Tests\Hook\ClearContainerCacheHook` in your `phpunit.xml` as `<extensions><bootstrap class="…"/></extensions>`, not as `<extension class="…"/>`.
 - The PDK `TestCase` no longer has `assertMatchesJsonSnapshot()`. Use `expect($value)->toMatchSnapshot()`, which writes the snapshots to `tests/.pest/snapshots`.
 - A dataset row with string keys passes each value to the test parameter with the same name. Rename the keys to the parameter names, or remove the keys.
+- `MockPdkAccountRepository`, `MockSettingsRepository` and `MockPdkWebhooksRepository` are removed. Use the PDK repositories in your tests. They store their data in `MockKeyValueStore`. To start a test with stored data, call `set()` on it.
+- `MockMemoryCacheStorage` is removed. Use `MockArrayCacheStore`. `MockPdkConfig` binds it and `MockKeyValueStore`, so remove your own binding of the old mocks.
+- If a test double extends `CarrierCapabilitiesRepository`, pass a `CapabilitiesService` and a `CacheInterface` to its constructor, and add the parameter `bool $filterSupported = false` to `getCapabilities()`.

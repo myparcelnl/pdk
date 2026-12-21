@@ -167,6 +167,16 @@ The account and the settings are cached for longer than one request when the plu
 
 A plugin gets a persistent cache by binding `CacheInterface` to its own driver. The driver extends `AbstractCacheStore`, which handles the key prefix, the serialization and the TTL. The driver only reads and writes strings in `getPayload()`, `put()`, `forget()` and `flush()`.
 
+Bind the driver in the PDK config of the plugin. Pass the config entries, because php-di cannot find them itself:
+
+```php
+CacheInterface::class => autowire(MyCacheDriver::class)->constructor(
+    get('cachePrefix'),
+    get('cacheNamespace'),
+    get('cacheDefaultTime')
+),
+```
+
 The cache holds the settings, with the API key, and the account. Protect the backend as well as you protect the database. When several shops with their own settings share one backend, override `cacheNamespace` in the plugin config, so that it holds the id of the shop, such as `myparcelnl.12`. Without it, one shop reads the settings of another.
 
 To test the driver, extend `MyParcelNL\Pdk\Tests\Contract\CacheStoreTestCase`. It runs the PSR-16 tests of [cache/integration-tests](https://github.com/php-cache/integration-tests) and the PDK rules for namespaces and prefixes.
