@@ -16,7 +16,7 @@ final class ClearContainerCacheHook implements Extension
 
     public function bootstrap(Configuration $configuration, Facade $facade, ParameterCollection $parameters): void
     {
-        putenv('PDK_DISABLE_CACHE=1');
+        putenv('PDK_DISABLE_CONTAINER_CACHE=1');
 
         $this->deleteDirectoryContents(self::CACHE_DIR);
     }
