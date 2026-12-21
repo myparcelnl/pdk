@@ -58,7 +58,7 @@ it('passes carrier to delivery options', function (string $carrierName) {
 // HasCarrierAttribute: when carrier attribute is unset, returns the shop's default carrier.
 it('resolves to shop default carrier when carrier attribute is unset', function () {
     // UsesAccountMock sets up a shop with all carriers. Mutate its defaultCarrier.
-    /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockPdkAccountRepository $repo */
+    /** @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface $repo */
     $repo    = Pdk::get(PdkAccountRepositoryInterface::class);
     $account = $repo->getAccount();
     $account->shops->first()->defaultCarrier = RefCapabilitiesSharedCarrierV2::POSTNL;
@@ -75,7 +75,7 @@ it('resolves to shop default carrier when carrier attribute is unset', function 
 // HasCarrierAttribute: when carrier attribute is unset and shop has no default, throws RuntimeException.
 it('throws RuntimeException when carrier attribute is unset and shop has no default', function () {
     // Explicitly clear the defaultCarrier that ShopFactory sets by default.
-    /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockPdkAccountRepository $repo */
+    /** @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface $repo */
     $repo    = Pdk::get(PdkAccountRepositoryInterface::class);
     $account = $repo->getAccount();
     $account->shops->first()->defaultCarrier = null;

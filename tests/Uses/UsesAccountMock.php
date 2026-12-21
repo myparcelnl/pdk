@@ -33,9 +33,9 @@ final class UsesAccountMock implements BaseMock
      */
     public function afterEach(): void
     {
-        /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockPdkAccountRepository $accountRepository */
+        /** @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface $accountRepository */
         $accountRepository = Pdk::get(PdkAccountRepositoryInterface::class);
 
-        $accountRepository->deleteAccount();
+        $accountRepository->store(null);
     }
 }

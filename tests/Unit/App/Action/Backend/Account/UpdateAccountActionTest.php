@@ -17,7 +17,6 @@ use MyParcelNL\Pdk\Logger\Contract\PdkLoggerInterface;
 use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetAccountsResponse;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockImplicationsService;
-use MyParcelNL\Pdk\Tests\Bootstrap\MockPdkAccountRepository;
 use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
 use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleContractDefinitionsResponse;
 use MyParcelNL\Pdk\Tests\Uses\UsesApiMock;
@@ -60,9 +59,9 @@ function executeUpdateAccount(
 }
 
 it('fetches account with shops and carrier capabilities', function () {
-    /** @var MockPdkAccountRepository $accountRepository */
+    /** @var PdkAccountRepositoryInterface $accountRepository */
     $accountRepository = Pdk::get(PdkAccountRepositoryInterface::class);
-    $accountRepository->deleteAccount();
+    $accountRepository->store(null);
 
     expect(AccountSettings::getAccount())->toBeNull();
 
@@ -82,6 +81,8 @@ it('fetches account with shops and carrier capabilities', function () {
 });
 
 it('fetches new account and carrier data from api when called with empty array', function () {
+    executeUpdateAccount(['apiKey' => 'test-api-key']);
+
     $existingAccount = AccountSettings::getAccount();
 
     expect($existingAccount)->toBeInstanceOf(Account::class);
@@ -202,7 +203,7 @@ it('preserves the prior default carrier when ImplicationsService returns null', 
             ],
         ],
     ]);
-    /** @var MockPdkAccountRepository $repo */
+    /** @var PdkAccountRepositoryInterface $repo */
     $repo = Pdk::get(PdkAccountRepositoryInterface::class);
     $repo->store($previousAccount);
 
@@ -270,7 +271,7 @@ it('falls back to carry-forward when the resolved carrier is not in the shop\'s 
             ],
         ],
     ]);
-    /** @var MockPdkAccountRepository $repo */
+    /** @var PdkAccountRepositoryInterface $repo */
     $repo = Pdk::get(PdkAccountRepositoryInterface::class);
     $repo->store($previousAccount);
 
@@ -305,7 +306,7 @@ it('uses the in-memory shop carriers (not the persisted account) as the availabi
             ],
         ],
     ]);
-    /** @var MockPdkAccountRepository $repo */
+    /** @var PdkAccountRepositoryInterface $repo */
     $repo = Pdk::get(PdkAccountRepositoryInterface::class);
     $repo->store($previousAccount);
 

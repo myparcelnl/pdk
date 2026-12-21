@@ -10,7 +10,6 @@ use MyParcelNL\Pdk\Api\Contract\ClientAdapterInterface;
 use MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface;
 use MyParcelNL\Pdk\Base\Contract\ConfigInterface;
 use MyParcelNL\Pdk\Facade\Pdk;
-use MyParcelNL\Pdk\Tests\Bootstrap\MockPdkAccountRepository;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockPdkFactory;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
 use MyParcelNL\Pdk\Tests\Integration\Api\Adapter\BehatMyParcelClientAdapter;
@@ -43,7 +42,6 @@ final class PdkContext extends AbstractContext
             ApiServiceInterface::class           => get(BehatMyParcelApiService::class),
             ClientAdapterInterface::class        => get(BehatMyParcelClientAdapter::class),
             ConfigInterface::class               => get(BehatConfig::class),
-            PdkAccountRepositoryInterface::class => get(MockPdkAccountRepository::class),
         ]);
 
         $this->onBeforeScenario(function () {
