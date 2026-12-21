@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Settings\Repository;
 
+use MyParcelNL\Pdk\Base\Support\Arr;
 use MyParcelNL\Pdk\Base\Support\SettingKey;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Facade\Settings;
@@ -12,6 +13,7 @@ use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
 use MyParcelNL\Pdk\Settings\Model\AccountSettings;
 use MyParcelNL\Pdk\Settings\Model\CarrierSettings;
 use MyParcelNL\Pdk\Settings\Model\LabelSettings;
+use MyParcelNL\Pdk\Settings\Repository\AbstractPdkSettingsRepository;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockSettingsRepository;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
@@ -120,4 +122,54 @@ it('gets a settings group through the settings facade', function () {
             AccountSettings::API_KEY_VALID => true,
             AccountSettings::ENVIRONMENT   => null,
         ]);
+});
+
+/**
+ * A settings repository like the one in a plugin: performStore() writes to its own storage.
+ */
+function createPluginLikeSettingsRepository(): AbstractPdkSettingsRepository
+{
+    return new class extends AbstractPdkSettingsRepository {
+        private array $settings = [];
+
+        public function getGroup(string $namespace)
+        {
+            return Arr::get($this->settings, $namespace, []);
+        }
+
+        protected function performStore(string $key, $value): void
+        {
+            Arr::set($this->settings, $key, $value);
+        }
+    };
+}
+
+it('returns new settings from all() in the same request after store()', function () {
+    $repository        = createPluginLikeSettingsRepository();
+    $createSettingsKey = Pdk::get('createSettingsKey');
+
+    $repository->all();
+
+    $repository->store($createSettingsKey(LabelSettings::ID), [LabelSettings::DESCRIPTION => 'stored directly']);
+
+    expect($repository->all()->label->description)->toBe('stored directly');
+});
+
+it('returns new settings from all() in the same request after storeSettings() and storeAllSettings()', function () {
+    $repository = createPluginLikeSettingsRepository();
+
+    $repository->all();
+
+    $repository->storeSettings(new LabelSettings([LabelSettings::DESCRIPTION => 'first']));
+    $afterStoreSettings = $repository->all()->label->description;
+
+    $settings = $repository->all();
+    $settings->label->description = 'second';
+    $repository->storeAllSettings($settings);
+    $afterStoreAllSettings = $repository->all()->label->description;
+
+    expect($afterStoreSettings)
+        ->toBe('first')
+        ->and($afterStoreAllSettings)
+        ->toBe('second');
 });

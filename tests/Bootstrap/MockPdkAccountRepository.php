@@ -27,11 +27,11 @@ final class MockPdkAccountRepository extends AbstractPdkAccountRepository
      *
      * @return null|\MyParcelNL\Pdk\Account\Model\Account
      */
-    public function store(?Account $account): ?Account
+    protected function performStore(?Account $account): ?Account
     {
         $this->storedAccount = $account;
 
-        return $this->save('account', $account);
+        return $account;
     }
 
     /**

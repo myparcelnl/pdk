@@ -12,7 +12,6 @@ use MyParcelNL\Pdk\Api\Contract\ApiServiceInterface;
 use MyParcelNL\Pdk\Base\Repository\ApiRepository;
 use MyParcelNL\Pdk\Base\Support\Collection;
 use MyParcelNL\Pdk\Proposition\Proposition;
-use MyParcelNL\Pdk\Storage\MemoryCacheStorage;
 
 class MockRepository extends ApiRepository
 {
@@ -22,12 +21,11 @@ class MockRepository extends ApiRepository
     private $values;
 
     /**
-     * @param  \MyParcelNL\Pdk\Storage\MemoryCacheStorage       $storage
      * @param  \MyParcelNL\Pdk\Api\Contract\ApiServiceInterface $api
      */
-    public function __construct(MemoryCacheStorage $storage, ApiServiceInterface $api)
+    public function __construct(ApiServiceInterface $api)
     {
-        parent::__construct($storage, $api);
+        parent::__construct($api);
 
         $this->values = new Collection([
             'account' => $this->getAccount(),
@@ -50,7 +48,7 @@ class MockRepository extends ApiRepository
      */
     public function getAccount(): Account
     {
-        return $this->retrieve('account', function () {
+        return $this->memo('account', function () {
             return new Account([
                 'id'          => 4,
                 'platform_id' => Proposition::MYPARCEL_ID,
@@ -75,7 +73,7 @@ class MockRepository extends ApiRepository
      */
     public function getShopWithParameters(int $shopId): Shop
     {
-        return $this->retrieve('shop', function () use ($shopId) {
+        return $this->memo('shop', function () use ($shopId) {
             /** @var \MyParcelNL\Pdk\Account\Response\GetShopsResponse $response */
             $response = $this->api->doRequest(new GetShopRequest($shopId), GetShopsResponse::class);
 

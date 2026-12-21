@@ -7,7 +7,6 @@ namespace MyParcelNL\Pdk\Carrier\Repository;
 use MyParcelNL\Pdk\Base\Repository\Repository;
 use MyParcelNL\Pdk\Carrier\Collection\CarrierCollection;
 use MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\CapabilitiesService;
-use MyParcelNL\Pdk\Storage\Contract\StorageInterface;
 
 /**
  * This repository defines a basic caching wrapper around the CoreApi CapabilitiesService
@@ -19,13 +18,10 @@ class CarrierCapabilitiesRepository extends Repository
     protected CapabilitiesService $apiService;
 
     /**
-     * @param  \MyParcelNL\Pdk\Storage\Contract\StorageInterface $storage
      * @param  \MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\CapabilitiesService  $apiService
      */
-    public function __construct(StorageInterface $storage, CapabilitiesService $apiService)
+    public function __construct(CapabilitiesService $apiService)
     {
-        parent::__construct($storage);
-
         $this->apiService = $apiService;
     }
 
@@ -47,7 +43,7 @@ class CarrierCapabilitiesRepository extends Repository
     {
         $cacheKey = "contractDefinitions.$carrier";
 
-        return $this->retrieve($cacheKey, function () use ($carrier) {
+        return $this->memo($cacheKey, function () use ($carrier) {
             $contractDefinitions = $this->apiService->getContractDefinitions($carrier, true);
             // Convert contract definitions to an array so they can be cast into Carrier models
             // The SDK models serialize to nested stdClass objects, not associative arrays.
@@ -70,7 +66,7 @@ class CarrierCapabilitiesRepository extends Repository
     {
         $cacheKey = 'capabilities.' . md5(json_encode($args));
 
-        return $this->retrieve($cacheKey, function () use ($args) {
+        return $this->memo($cacheKey, function () use ($args) {
             return $this->apiService->getCapabilities($args);
         });
     }

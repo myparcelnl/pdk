@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Carrier\Contract;
 
 use MyParcelNL\Pdk\Base\Contract\ModelRepositoryInterface;
-use MyParcelNL\Pdk\Base\Contract\RepositoryInterface;
 use MyParcelNL\Pdk\Carrier\Collection\CarrierCollection;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
 
@@ -13,7 +12,7 @@ use MyParcelNL\Pdk\Carrier\Model\Carrier;
  * Repository for retrieving Carrier models from account data.
  * Provides type-safe lookups for carriers by V2 name, legacy name, or ID.
  */
-interface CarrierRepositoryInterface extends ModelRepositoryInterface, RepositoryInterface
+interface CarrierRepositoryInterface extends ModelRepositoryInterface
 {
     /**
      * Find a carrier by its V2 format name (e.g., "POSTNL", "DHL_FOR_YOU").

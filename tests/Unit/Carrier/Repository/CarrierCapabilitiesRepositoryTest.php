@@ -7,9 +7,7 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Carrier\Repository;
 
 use GuzzleHttp\Psr7\Response;
-use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\MockableCapabilitiesService;
-use MyParcelNL\Pdk\Storage\Contract\StorageInterface;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
 use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleContractDefinitionsResponse;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
@@ -32,10 +30,7 @@ it('returns capabilities for a given recipient country', function () {
         ],
     ])));
 
-    $repository = new CarrierCapabilitiesRepository(
-        Pdk::get(StorageInterface::class),
-        $mockService
-    );
+    $repository = new CarrierCapabilitiesRepository($mockService);
 
     $result = $repository->getCapabilities(['recipient' => ['country_code' => 'NL']]);
 
@@ -59,10 +54,7 @@ it('caches capabilities by recipient country', function () {
         ],
     ])));
 
-    $repository = new CarrierCapabilitiesRepository(
-        Pdk::get(StorageInterface::class),
-        $mockService
-    );
+    $repository = new CarrierCapabilitiesRepository($mockService);
 
     $first = $repository->getCapabilities(['recipient' => ['country_code' => 'NL']]);
     $second = $repository->getCapabilities(['recipient' => ['country_code' => 'NL']]);
@@ -101,10 +93,7 @@ it('caches contract definitions and re-fetches them only when fresh data is aske
         ])
     );
 
-    $repository = new CarrierCapabilitiesRepository(
-        Pdk::get(StorageInterface::class),
-        $mockService
-    );
+    $repository = new CarrierCapabilitiesRepository($mockService);
 
     $repository->getContractDefinitions();
     $repository->getContractDefinitions();

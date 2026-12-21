@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Settings\Contract;
 
-use MyParcelNL\Pdk\Base\Contract\RepositoryInterface;
 use MyParcelNL\Pdk\Settings\Collection\SettingsModelCollection;
 use MyParcelNL\Pdk\Settings\Model\AbstractSettingsModel;
 use MyParcelNL\Pdk\Settings\Model\Settings;
 
-interface PdkSettingsRepositoryInterface extends RepositoryInterface
+interface PdkSettingsRepositoryInterface
 {
     /**
      * Retrieve all settings from your platform.

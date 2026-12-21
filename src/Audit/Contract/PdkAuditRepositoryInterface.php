@@ -6,9 +6,8 @@ namespace MyParcelNL\Pdk\Audit\Contract;
 
 use MyParcelNL\Pdk\Audit\Collection\AuditCollection;
 use MyParcelNL\Pdk\Audit\Model\Audit;
-use MyParcelNL\Pdk\Base\Contract\RepositoryInterface;
 
-interface PdkAuditRepositoryInterface extends RepositoryInterface
+interface PdkAuditRepositoryInterface
 {
     /**
      * Get all audits from the database.

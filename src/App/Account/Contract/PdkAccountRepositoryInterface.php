@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\App\Account\Contract;
 
 use MyParcelNL\Pdk\Account\Model\Account;
-use MyParcelNL\Pdk\Base\Contract\RepositoryInterface;
 
-interface PdkAccountRepositoryInterface extends RepositoryInterface
+interface PdkAccountRepositoryInterface
 {
     /**
      * Get the account data from the storage or the api.
