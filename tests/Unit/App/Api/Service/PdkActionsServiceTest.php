@@ -38,6 +38,28 @@ it('executes actions', function () {
         ]);
 });
 
+it('executes a named action after the host has moved an upload', function () {
+    $originalFiles = $_FILES;
+    $upload        = [
+        'name'     => 'invoice.pdf',
+        'type'     => 'application/pdf',
+        'tmp_name' => __DIR__ . '/already-moved.pdf',
+        'error'    => UPLOAD_ERR_OK,
+        'size'     => 123,
+    ];
+
+    try {
+        $_FILES = ['invoice' => $upload];
+
+        $actions = Pdk::get(PdkActionsServiceInterface::class);
+        $actions->execute(PdkBackendActions::FETCH_ORDERS, ['orderIds' => 1]);
+
+        expect($_FILES)->toBe(['invoice' => $upload]);
+    } finally {
+        $_FILES = $originalFiles;
+    }
+});
+
 it('can label an action as automatic', function () {
     /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockPdkActionsService $actions */
     $actions = Pdk::get(PdkActionsServiceInterface::class);
