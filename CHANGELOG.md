@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.3.8](https://github.com/myparcelnl/pdk/compare/v5.3.7...v5.3.8) (2026-12-22)
+
+### :bug: Bug Fixes
+
+* **checkout:** use the selected shipping method for the checkout context ([#616](https://github.com/myparcelnl/pdk/issues/616)) ([93e432e](https://github.com/myparcelnl/pdk/commit/93e432ed9ca8e3f6eb5d8194b6f7ce45e18f4c2c)), closes [myparcelnl/js-pdk#547](https://github.com/myparcelnl/js-pdk/issues/547)
+
 ## [5.3.7](https://github.com/myparcelnl/pdk/compare/v5.3.6...v5.3.7) (2026-12-18)
 
 ### :bug: Bug Fixes
