@@ -270,7 +270,8 @@ class DeliveryOptionsService implements DeliveryOptionsServiceInterface
      *
      * Uses a "next fitting size" approach: if the desired type (e.g. mailbox) can't
      * accommodate the total order weight, tries the next larger type from the shipping
-     * method's allowed list (e.g. small_package → package).
+     * method's allowed list (e.g. small_package → package). A digital stamp is never an upgrade. When the products
+     * do not fit in a mailbox, the only candidate is package.
      *
      * Package type ordering is determined by capabilities weight limits — the type with
      * the highest max weight across carriers is considered the "largest".
@@ -303,6 +304,14 @@ class DeliveryOptionsService implements DeliveryOptionsServiceInterface
             $desiredType = $this->resolveLightestType(array_keys($allowedTypes), $typeWeights) ?? $desiredType;
         }
 
+        // Products that do not fit in a mailbox always go in a package, not in the next larger type.
+        if (
+            RefShipmentPackageTypeV2::MAILBOX === ApiMapperService::forPackageType()->v2NameFromLegacyName($desiredType)
+            && $this->cartCalculationService->calculateMailboxPercentage($cart) > 100.0
+        ) {
+            return [DeliveryOptions::DEFAULT_PACKAGE_TYPE_NAME => RefShipmentPackageTypeV2::PACKAGE];
+        }
+
         $desiredWeight = $typeWeights[$desiredType] ?? null;
 
         $candidates = [];
@@ -312,6 +321,12 @@ class DeliveryOptionsService implements DeliveryOptionsServiceInterface
 
             // Only include the desired type and types that are heavier (upgrade path).
             if ($packageTypeName !== $desiredType && Utils::compareNullableInts($typeWeight, $desiredWeight) < 0) {
+                continue;
+            }
+
+            // A digital stamp is smaller than the other types, even if its max weight is not lower, so it is never an
+            // upgrade.
+            if (RefShipmentPackageTypeV2::DIGITAL_STAMP === $v2PackageType && $packageTypeName !== $desiredType) {
                 continue;
             }
 

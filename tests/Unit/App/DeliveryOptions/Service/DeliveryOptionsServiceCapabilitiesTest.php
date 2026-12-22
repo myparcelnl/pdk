@@ -475,6 +475,194 @@ it('upgrades to next fitting package type when desired type exceeds weight', fun
     expect($result['packageType'])->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE);
 });
 
+/**
+ * Store a PostNL carrier with package, mailbox and digital stamp, with the same max weight for mailbox and digital
+ * stamp, as PostNL has.
+ */
+function storePostNlWithDigitalStamp(): void
+{
+    storeCarrierSettings([RefCapabilitiesSharedCarrierV2::POSTNL => true]);
+
+    factory(Shop::class)
+        ->withCarriers(
+            factory(CarrierCollection::class)
+                ->push(factory(Carrier::class)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                    ->withCapabilityPackageTypes(['PACKAGE', 'MAILBOX', 'DIGITAL_STAMP']))
+        )
+        ->store();
+
+    resetStorageCache();
+
+    enqueueCapabilitiesPerType([
+        'PACKAGE'       => [capabilityResult('POSTNL', 100, ['PACKAGE'], ['STANDARD_DELIVERY'], 1, 23000)],
+        'MAILBOX'       => [capabilityResult('POSTNL', 100, ['MAILBOX'], ['STANDARD_DELIVERY'], 1, 2000)],
+        'DIGITAL_STAMP' => [capabilityResult('POSTNL', 100, ['DIGITAL_STAMP'], ['STANDARD_DELIVERY'], 1, 2000)],
+    ]);
+}
+
+it('does not upgrade to digital stamp when the mailbox is too full', function () {
+    storePostNlWithDigitalStamp();
+
+    /** @var DeliveryOptionsServiceInterface $service */
+    $service = Pdk::get(DeliveryOptionsServiceInterface::class);
+
+    // 6 items of which 5 fit in a mailbox: 120%. The 1800g fits within the max weight of a digital stamp, but a
+    // digital stamp is smaller than a mailbox package.
+    $result = $service->createAllCarrierSettings(new PdkCart([
+        'shippingMethod' => [
+            'shippingAddress' => ['cc' => 'NL'],
+        ],
+        'lines'          => [
+            [
+                'quantity' => 6,
+                'product'  => [
+                    'weight'        => 300,
+                    'isDeliverable' => true,
+                    'settings'      => [
+                        'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                        'fitInMailbox' => 5,
+                    ],
+                ],
+            ],
+        ],
+    ]));
+
+    expect($result['packageType'])->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE);
+});
+
+it('uses package instead of small package when the mailbox is too full', function () {
+    storeCarrierSettings([RefCapabilitiesSharedCarrierV2::POSTNL => true]);
+
+    factory(Shop::class)
+        ->withCarriers(
+            factory(CarrierCollection::class)
+                ->push(factory(Carrier::class)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                    ->withCapabilityPackageTypes(['PACKAGE', 'SMALL_PACKAGE', 'MAILBOX']))
+        )
+        ->store();
+
+    resetStorageCache();
+
+    // Small package has a lower max weight than package, so it is the next larger type after mailbox.
+    enqueueCapabilitiesPerType([
+        'PACKAGE'       => [capabilityResult('POSTNL', 100, ['PACKAGE'], ['STANDARD_DELIVERY'], 1, 23000)],
+        'SMALL_PACKAGE' => [capabilityResult('POSTNL', 100, ['SMALL_PACKAGE'], ['STANDARD_DELIVERY'], 1, 2000)],
+        'MAILBOX'       => [capabilityResult('POSTNL', 100, ['MAILBOX'], ['STANDARD_DELIVERY'], 1, 2000)],
+    ]);
+
+    /** @var DeliveryOptionsServiceInterface $service */
+    $service = Pdk::get(DeliveryOptionsServiceInterface::class);
+
+    // 6 items of which 5 fit in a mailbox: 120%. The 1800g fits within the max weight of a small package.
+    $result = $service->createAllCarrierSettings(new PdkCart([
+        'shippingMethod' => [
+            'shippingAddress' => ['cc' => 'NL'],
+        ],
+        'lines'          => [
+            [
+                'quantity' => 6,
+                'product'  => [
+                    'weight'        => 300,
+                    'isDeliverable' => true,
+                    'settings'      => [
+                        'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                        'fitInMailbox' => 5,
+                    ],
+                ],
+            ],
+        ],
+    ]));
+
+    expect($result['packageType'])->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE);
+});
+
+it('lets mailbox products decide the package type of a cart with products without package type', function (
+    int $mailboxQuantity,
+    string $expected
+) {
+    storeCarrierSettings([RefCapabilitiesSharedCarrierV2::POSTNL => true]);
+
+    factory(Shop::class)
+        ->withCarriers(
+            factory(CarrierCollection::class)
+                ->push(factory(Carrier::class)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                    ->withCapabilityPackageTypes(['PACKAGE', 'MAILBOX']))
+        )
+        ->store();
+
+    resetStorageCache();
+
+    enqueueCapabilitiesPerType([
+        'PACKAGE' => [capabilityResult('POSTNL', 100, ['PACKAGE'], ['STANDARD_DELIVERY'], 1, 23000)],
+        'MAILBOX' => [capabilityResult('POSTNL', 100, ['MAILBOX'], ['STANDARD_DELIVERY'], 1, 2000)],
+    ]);
+
+    /** @var DeliveryOptionsServiceInterface $service */
+    $service = Pdk::get(DeliveryOptionsServiceInterface::class);
+
+    $result = $service->createAllCarrierSettings(new PdkCart([
+        'shippingMethod' => [
+            'shippingAddress' => ['cc' => 'NL'],
+        ],
+        'lines'          => [
+            [
+                'quantity' => $mailboxQuantity,
+                'product'  => [
+                    'weight'        => 100,
+                    'isDeliverable' => true,
+                    'settings'      => [
+                        'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                        'fitInMailbox' => 5,
+                    ],
+                ],
+            ],
+            [
+                'quantity' => 1,
+                'product'  => [
+                    'weight'        => 100,
+                    'isDeliverable' => true,
+                ],
+            ],
+        ],
+    ]));
+
+    expect($result['packageType'])->toBe($expected);
+})->with([
+    '2 of 5 in a mailbox' => [2, ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX],
+    '5 of 5 in a mailbox' => [5, ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX],
+    '6 of 5 in a mailbox' => [6, ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE],
+]);
+
+it('keeps digital stamp for a product with digital stamp as package type', function () {
+    storePostNlWithDigitalStamp();
+
+    /** @var DeliveryOptionsServiceInterface $service */
+    $service = Pdk::get(DeliveryOptionsServiceInterface::class);
+
+    $result = $service->createAllCarrierSettings(new PdkCart([
+        'shippingMethod' => [
+            'shippingAddress' => ['cc' => 'NL'],
+        ],
+        'lines'          => [
+            [
+                'quantity' => 1,
+                'product'  => [
+                    'weight'        => 300,
+                    'isDeliverable' => true,
+                    'settings'      => [
+                        'packageType' => ShipmentResponsesDeliveryOptionsPackageTypeV2::DIGITAL_STAMP,
+                    ],
+                ],
+            ],
+        ],
+    ]));
+
+    expect($result['packageType'])->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::DIGITAL_STAMP);
+});
+
 it('normalizes max weight to grams when capabilities response uses kg', function () {
     storeCarrierSettings([RefCapabilitiesSharedCarrierV2::POSTNL => true]);
 
