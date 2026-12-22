@@ -57,6 +57,40 @@ it('limits fulfilment customs descriptions without changing stored data or produ
         ->and($shipment->customsDeclaration->toStorableArray())->toBe($originalDeclaration);
 });
 
+it('limits the company and the person of a fulfilment order to the api maximum length', function () {
+    $name     = str_repeat('é', 51);
+    $expected = str_repeat('é', 50);
+    $address  = new ContactDetails([
+        'cc'      => CountryCodes::CC_NL,
+        'company' => $name,
+        'person'  => $name,
+    ]);
+    $order    = new Order([
+        'externalIdentifier' => '1234',
+        'invoiceAddress'     => $address,
+        'shipment'           => new Shipment([
+            'carrier'   => factory(Carrier::class)
+                ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                ->make(),
+            'recipient' => $address,
+        ]),
+    ]);
+
+    $body    = json_decode((new PostOrdersRequest(new OrderCollection([$order])))->getBody(), true);
+    $encoded = $body['data']['orders'][0];
+
+    expect($encoded['invoice_address'])
+        ->toHaveKey('company', $expected)
+        ->toHaveKey('person', $expected)
+        ->and($encoded['shipment']['recipient'])
+        ->toHaveKey('company', $expected)
+        ->toHaveKey('person', $expected)
+        ->and($order->invoiceAddress->company)
+        ->toBe($name)
+        ->and($order->invoiceAddress->person)
+        ->toBe($name);
+});
+
 it('sends the external product reference only for fulfilment customs items that have one', function () {
     $recipient = new ContactDetails(['cc' => CountryCodes::CC_US]);
     $order     = new Order([
