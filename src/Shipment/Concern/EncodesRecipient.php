@@ -14,6 +14,15 @@ trait EncodesRecipient
     private static int $maxStreetAdditionalInfoLength = 50;
 
     /**
+     * The API rejects a company or a person longer than 50 characters. A shop can hold a longer name, so the name is
+     * cut here, at the API boundary, and stays unchanged in the shop.
+     *
+     * @TODO: make the limits constants of the trait when the minimum PHP version is 8.2.
+     */
+    private static int $maxCompanyLength = 50;
+    private static int $maxPersonLength = 50;
+
+    /**
      * @return null|array
      */
     private function encodeRecipient(?ContactDetails $recipient): ?array
@@ -37,17 +46,17 @@ trait EncodesRecipient
         }
 
         // Truncate extra field if needed
-        $streetAdditionalInfo = $this->truncateExtra($streetAdditionalInfo, self::$maxStreetAdditionalInfoLength);
+        $streetAdditionalInfo = $this->truncate($streetAdditionalInfo, self::$maxStreetAdditionalInfoLength);
 
         return Utils::filterNull([
             'box_number'             => $recipient->boxNumber,
             'cc'                     => $recipient->cc,
             'city'                   => $recipient->city,
-            'company'                => $recipient->company,
+            'company'                => $this->truncate($recipient->company, self::$maxCompanyLength),
             'email'                  => $recipient->email,
             'number'                 => $recipient->number,
             'number_suffix'          => $recipient->numberSuffix,
-            'person'                 => $recipient->person,
+            'person'                 => $this->truncate($recipient->person, self::$maxPersonLength),
             'phone'                  => $recipient->phone,
             'postal_code'            => $recipient->postalCode,
             'region'                 => $recipient->region,
@@ -73,14 +82,14 @@ trait EncodesRecipient
     }
 
     /**
-     * Truncates the extra street info if needed.
+     * Truncates a value to the number of characters that the API allows.
      */
-    private function truncateExtra(?string $extra, int $maxLength): ?string
+    private function truncate(?string $value, int $maxLength): ?string
     {
-        if ($extra && Str::length($extra) > $maxLength) {
-            return Str::limit($extra, $maxLength, '');
+        if ($value && Str::length($value) > $maxLength) {
+            return Str::substr($value, 0, $maxLength);
         }
-        return $extra;
+        return $value;
     }
 
     /**
