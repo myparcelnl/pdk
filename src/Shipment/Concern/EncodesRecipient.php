@@ -15,7 +15,7 @@ trait EncodesRecipient
 
     /**
      * The API rejects a company or a person longer than 50 characters. A shop can hold a longer name, so the name is
-     * cut here, at the API boundary, and stays unchanged in the shop.
+     * cut here, at the API boundary, and stays unchanged in the shop. A cut name ends with "...".
      *
      * @TODO: make the limits constants of the trait when the minimum PHP version is 8.2.
      */
@@ -46,17 +46,17 @@ trait EncodesRecipient
         }
 
         // Truncate extra field if needed
-        $streetAdditionalInfo = $this->truncate($streetAdditionalInfo, self::$maxStreetAdditionalInfoLength);
+        $streetAdditionalInfo = $this->limit($streetAdditionalInfo, self::$maxStreetAdditionalInfoLength, '');
 
         return Utils::filterNull([
             'box_number'             => $recipient->boxNumber,
             'cc'                     => $recipient->cc,
             'city'                   => $recipient->city,
-            'company'                => $this->truncate($recipient->company, self::$maxCompanyLength),
+            'company'                => $this->limit($recipient->company, self::$maxCompanyLength),
             'email'                  => $recipient->email,
             'number'                 => $recipient->number,
             'number_suffix'          => $recipient->numberSuffix,
-            'person'                 => $this->truncate($recipient->person, self::$maxPersonLength),
+            'person'                 => $this->limit($recipient->person, self::$maxPersonLength),
             'phone'                  => $recipient->phone,
             'postal_code'            => $recipient->postalCode,
             'region'                 => $recipient->region,
@@ -82,14 +82,12 @@ trait EncodesRecipient
     }
 
     /**
-     * Truncates a value to the number of characters that the API allows.
+     * Limits a value with Str::limit(), and passes null through.
      */
-    private function truncate(?string $value, int $maxLength): ?string
+    private function limit(?string $value, int $maxLength, string $end = '...'): ?string
     {
-        if ($value && Str::length($value) > $maxLength) {
-            return Str::substr($value, 0, $maxLength);
-        }
-        return $value;
+        // Str::limit() gives a deprecation for null from PHP 8.1.
+        return null === $value ? null : Str::limit($value, $maxLength, $end);
     }
 
     /**
