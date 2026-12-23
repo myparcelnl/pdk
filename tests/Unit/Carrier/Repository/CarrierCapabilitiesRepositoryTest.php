@@ -6,68 +6,57 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Carrier\Repository;
 
-use GuzzleHttp\Psr7\Response;
 use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
 use MyParcelNL\Pdk\Facade\Pdk;
-use MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\MockableCapabilitiesService;
+use MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\CapabilitiesService;
 use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
 use MyParcelNL\Pdk\Settings\Model\AccountSettings;
-use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
+use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
 use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleCapabilitiesResponse;
 use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleContractDefinitionsResponse;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
+use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
 
 use function MyParcelNL\Pdk\Tests\usesShared;
 
-usesShared(new UsesMockPdkInstance());
+usesShared(new UsesMockPdkInstance(), new UsesSdkApiMock());
 
 it('returns capabilities for a given recipient country', function () {
-    TestBootstrapper::hasApiKey('test-key');
-
-    $mockService = new MockableCapabilitiesService();
-    $mockService->mockHandler->append(new Response(200, [], json_encode([
-        'results' => [
-            [
-                'carrier'       => 'POSTNL',
-                'delivery_type' => 'STANDARD',
-                'package_type'  => 'PACKAGE',
-            ],
+    MockSdkApiHandler::enqueue(new ExampleCapabilitiesResponse([
+        [
+            'carrier'       => 'POSTNL',
+            'delivery_type' => 'STANDARD',
+            'package_type'  => 'PACKAGE',
         ],
-    ])));
+    ]));
 
-    $repository = new CarrierCapabilitiesRepository($mockService, Pdk::get(CacheInterface::class));
+    $repository = new CarrierCapabilitiesRepository(Pdk::get(CapabilitiesService::class), Pdk::get(CacheInterface::class));
 
-    $result = $repository->getCapabilities(['recipient' => ['country_code' => 'NL']]);
+    $result = $repository->getCapabilities(['recipient' => ['countryCode' => 'NL']]);
 
     expect($result)->toBeArray()
         ->and($result)->toHaveCount(1);
 });
 
 it('caches capabilities by recipient country', function () {
-    TestBootstrapper::hasApiKey('test-key');
-
-    $mockService = new MockableCapabilitiesService();
-
     // Only queue ONE response — a second HTTP call would exhaust the mock and throw
-    $mockService->mockHandler->append(new Response(200, [], json_encode([
-        'results' => [
-            [
-                'carrier'       => 'POSTNL',
-                'delivery_type' => 'STANDARD',
-                'package_type'  => 'PACKAGE',
-            ],
+    MockSdkApiHandler::enqueue(new ExampleCapabilitiesResponse([
+        [
+            'carrier'       => 'POSTNL',
+            'delivery_type' => 'STANDARD',
+            'package_type'  => 'PACKAGE',
         ],
-    ])));
+    ]));
 
-    $repository = new CarrierCapabilitiesRepository($mockService, Pdk::get(CacheInterface::class));
+    $repository = new CarrierCapabilitiesRepository(Pdk::get(CapabilitiesService::class), Pdk::get(CacheInterface::class));
 
-    $first = $repository->getCapabilities(['recipient' => ['country_code' => 'NL']]);
-    $second = $repository->getCapabilities(['recipient' => ['country_code' => 'NL']]);
+    $first = $repository->getCapabilities(['recipient' => ['countryCode' => 'NL']]);
+    $second = $repository->getCapabilities(['recipient' => ['countryCode' => 'NL']]);
 
     // Both calls return the same data
     expect($first)->toEqual($second)
         // Only one HTTP request was made — the second call was served from cache
-        ->and($mockService->capturedRequests)->toHaveCount(1);
+        ->and(MockSdkApiHandler::getRequests())->toHaveCount(1);
 });
 
 /**
@@ -87,10 +76,7 @@ function contractDefinitionFor(string $carrier): array
 }
 
 it('caches contract definitions and re-fetches them only when fresh data is asked for', function () {
-    TestBootstrapper::hasApiKey('test-key');
-
-    $mockService = new MockableCapabilitiesService();
-    $mockService->mockHandler->append(
+    MockSdkApiHandler::enqueue(
         new ExampleContractDefinitionsResponse([contractDefinitionFor('POSTNL')]),
         new ExampleContractDefinitionsResponse([
             contractDefinitionFor('POSTNL'),
@@ -98,33 +84,30 @@ it('caches contract definitions and re-fetches them only when fresh data is aske
         ])
     );
 
-    $repository = new CarrierCapabilitiesRepository($mockService, Pdk::get(CacheInterface::class));
+    $repository = new CarrierCapabilitiesRepository(Pdk::get(CapabilitiesService::class), Pdk::get(CacheInterface::class));
 
     $repository->getContractDefinitions();
     $repository->getContractDefinitions();
 
     // The second read came from cache.
-    expect($mockService->capturedRequests)->toHaveCount(1);
+    expect(MockSdkApiHandler::getRequests())->toHaveCount(1);
 
     // Asking for fresh data calls the API again and rewrites the cache, so the plain read after it
     // sees the new data without a further request. That rewrite is the point: an upgrade migration
     // needs the stored copy replaced, not merely bypassed once.
     expect($repository->getContractDefinitions(null, true))->toHaveCount(2)
-        ->and($mockService->capturedRequests)->toHaveCount(2)
+        ->and(MockSdkApiHandler::getRequests())->toHaveCount(2)
         ->and($repository->getContractDefinitions())->toHaveCount(2)
-        ->and($mockService->capturedRequests)->toHaveCount(2);
+        ->and(MockSdkApiHandler::getRequests())->toHaveCount(2);
 });
 
 it('caches the contract definitions of each carrier apart', function () {
-    TestBootstrapper::hasApiKey('test-key');
-
-    $mockService = new MockableCapabilitiesService();
-    $mockService->mockHandler->append(
+    MockSdkApiHandler::enqueue(
         new ExampleContractDefinitionsResponse([contractDefinitionFor('POSTNL')]),
         new ExampleContractDefinitionsResponse([contractDefinitionFor('DHL_FOR_YOU')])
     );
 
-    $repository = new CarrierCapabilitiesRepository($mockService, Pdk::get(CacheInterface::class));
+    $repository = new CarrierCapabilitiesRepository(Pdk::get(CapabilitiesService::class), Pdk::get(CacheInterface::class));
     $carrierOf  = static fn (string $carrier) => $repository->getContractDefinitions($carrier)->first()->carrier;
 
     expect($carrierOf('POSTNL'))
@@ -133,14 +116,14 @@ it('caches the contract definitions of each carrier apart', function () {
         ->toBe('DHL_FOR_YOU')
         ->and($carrierOf('POSTNL'))
         ->toBe('POSTNL')
-        ->and($mockService->capturedRequests)
+        ->and(MockSdkApiHandler::getRequests())
         ->toHaveCount(2);
 });
 
 /**
- * Store the account settings and refresh the client, as UpdateAccountAction does.
+ * Store the account settings, as UpdateAccountAction does.
  */
-function useApiCredentials(MockableCapabilitiesService $service, string $apiKey): void
+function useApiKey(string $apiKey): void
 {
     Pdk::get(PdkSettingsRepositoryInterface::class)
         ->storeSettings(
@@ -149,8 +132,6 @@ function useApiCredentials(MockableCapabilitiesService $service, string $apiKey)
                 AccountSettings::API_KEY_VALID => true,
             ])
         );
-
-    $service->refreshApiConfig();
 }
 
 /**
@@ -171,20 +152,19 @@ function capabilityFor(string $carrier): array
 }
 
 it('gets capabilities and contract definitions from the cache in the next request', function () {
-    $service = new MockableCapabilitiesService();
     $cache   = Pdk::get(CacheInterface::class);
-    $args    = ['recipient' => ['country_code' => 'NL'], 'package_type' => 'PACKAGE'];
+    $args    = ['recipient' => ['countryCode' => 'NL'], 'packageType' => 'PACKAGE'];
 
-    useApiCredentials($service, 'key-a');
-    $service->mockHandler->append(new ExampleCapabilitiesResponse([capabilityFor('POSTNL')]), new ExampleContractDefinitionsResponse());
+    useApiKey('key-a');
+    MockSdkApiHandler::enqueue(new ExampleCapabilitiesResponse([capabilityFor('POSTNL')]), new ExampleContractDefinitionsResponse());
 
-    $first             = new CarrierCapabilitiesRepository($service, $cache);
+    $first             = new CarrierCapabilitiesRepository(Pdk::get(CapabilitiesService::class), $cache);
     $capabilities      = $first->getCapabilities($args);
     $contractsFromApi  = $first->getContractDefinitions();
-    $second            = new CarrierCapabilitiesRepository($service, $cache);
+    $second            = new CarrierCapabilitiesRepository(Pdk::get(CapabilitiesService::class), $cache);
     $request           = '{"recipient":{"countryCode":"NL"},"packageType":"PACKAGE"}';
 
-    expect($capabilities[0]->getPhysicalProperties()->getWeight()->getMax()->getValue())
+    expect($capabilities[0]->physicalProperties->weight->max->value)
         ->toEqual(23000)
         ->and($second->getCapabilities($args))
         ->toEqual($capabilities)
@@ -192,7 +172,7 @@ it('gets capabilities and contract definitions from the cache in the next reques
         ->toBeFalse()
         ->and($second->getContractDefinitions())
         ->toEqual($contractsFromApi)
-        ->and($service->capturedRequests)
+        ->and(MockSdkApiHandler::getRequests())
         ->toHaveCount(2)
         ->and($cache->ttlOf('capabilities.' . md5($request)))
         ->toBe(21600)
@@ -201,92 +181,84 @@ it('gets capabilities and contract definitions from the cache in the next reques
 });
 
 it('sends the request with the api key that another request stored', function (string $method) {
-    $service = new MockableCapabilitiesService();
+    useApiKey('key-a');
 
-    useApiCredentials($service, 'key-a');
-
-    // Another request stores a new API key, so the API client of this request still has the old one.
+    // The service exists already when another request stores a new API key.
+    Pdk::get(CapabilitiesService::class);
     Pdk::get(PdkSettingsRepositoryInterface::class)
         ->storeSettings(new AccountSettings([AccountSettings::API_KEY => 'key-b']));
 
-    $service->mockHandler->append(
+    MockSdkApiHandler::enqueue(
         'getCapabilities' === $method
             ? new ExampleCapabilitiesResponse([capabilityFor('POSTNL')])
             : new ExampleContractDefinitionsResponse()
     );
 
-    $repository = new CarrierCapabilitiesRepository($service, Pdk::get(CacheInterface::class));
+    $repository = new CarrierCapabilitiesRepository(Pdk::get(CapabilitiesService::class), Pdk::get(CacheInterface::class));
 
     'getCapabilities' === $method
-        ? $repository->getCapabilities(['package_type' => 'PACKAGE'])
+        ? $repository->getCapabilities(['recipient' => ['countryCode' => 'NL']])
         : $repository->getContractDefinitions();
 
-    expect($service->capturedRequests)
+    expect(MockSdkApiHandler::getRequests())
         ->toHaveCount(1)
-        ->and($service->capturedRequests[0]->getHeaderLine('Authorization'))
+        ->and(MockSdkApiHandler::getRequests()[0]['headers']['authorization'])
         ->toContain(base64_encode('key-b'));
 })->with(['getCapabilities', 'getContractDefinitions']);
 
 it('caches the fresh contract definitions for the next request', function () {
-    $service = new MockableCapabilitiesService();
     $cache   = Pdk::get(CacheInterface::class);
 
-    useApiCredentials($service, 'key-a');
-    $service->mockHandler->append(
+    useApiKey('key-a');
+    MockSdkApiHandler::enqueue(
         new ExampleContractDefinitionsResponse([contractDefinitionFor('POSTNL')]),
         new ExampleContractDefinitionsResponse([contractDefinitionFor('POSTNL'), contractDefinitionFor('DPD')])
     );
 
-    (new CarrierCapabilitiesRepository($service, $cache))->getContractDefinitions();
+    (new CarrierCapabilitiesRepository(Pdk::get(CapabilitiesService::class), $cache))->getContractDefinitions();
 
-    expect((new CarrierCapabilitiesRepository($service, $cache))->getContractDefinitions(null, true))
+    expect((new CarrierCapabilitiesRepository(Pdk::get(CapabilitiesService::class), $cache))->getContractDefinitions(null, true))
         ->toHaveCount(2)
-        ->and($service->capturedRequests)
+        ->and(MockSdkApiHandler::getRequests())
         ->toHaveCount(2)
-        ->and((new CarrierCapabilitiesRepository($service, $cache))->getContractDefinitions())
+        ->and((new CarrierCapabilitiesRepository(Pdk::get(CapabilitiesService::class), $cache))->getContractDefinitions())
         ->toHaveCount(2)
-        ->and($service->capturedRequests)
+        ->and(MockSdkApiHandler::getRequests())
         ->toHaveCount(2)
         ->and($cache->ttlOf('contract_definitions.all'))
         ->toBe(21600);
 });
 
 it('uses one cached result for requests that are the same for the api', function (array $args) {
-    TestBootstrapper::hasApiKey('test-key');
+    MockSdkApiHandler::enqueue(new ExampleCapabilitiesResponse([capabilityFor('POSTNL')]));
 
-    $service = new MockableCapabilitiesService();
-    $service->mockHandler->append(new Response(200, [], json_encode(['results' => [capabilityFor('POSTNL')]])));
-
-    $repository = new CarrierCapabilitiesRepository($service, Pdk::get(CacheInterface::class));
+    $repository = new CarrierCapabilitiesRepository(Pdk::get(CapabilitiesService::class), Pdk::get(CacheInterface::class));
 
     $repository->getCapabilities([
-        'recipient'    => ['country_code' => 'NL', 'is_business' => null],
-        'package_type' => 'PACKAGE',
+        'recipient'   => ['countryCode' => 'NL', 'isBusiness' => null],
+        'packageType' => 'PACKAGE',
     ]);
     $result = $repository->getCapabilities($args);
 
     expect($result)
         ->toHaveCount(1)
-        ->and($service->capturedRequests)
+        ->and(MockSdkApiHandler::getRequests())
         ->toHaveCount(1);
 })->with([
-    'api names'   => [['recipient' => ['countryCode' => 'NL'], 'packageType' => 'PACKAGE']],
-    'other order' => [['package_type' => 'PACKAGE', 'recipient' => ['country_code' => 'NL']]],
+    'no null'     => [['recipient' => ['countryCode' => 'NL'], 'packageType' => 'PACKAGE']],
+    'other order' => [['packageType' => 'PACKAGE', 'recipient' => ['countryCode' => 'NL']]],
 ]);
 
 it('requests the capabilities again when the api can give another result', function (array $args) {
-    TestBootstrapper::hasApiKey('test-key');
+    $response = new ExampleCapabilitiesResponse([capabilityFor('POSTNL')]);
+    MockSdkApiHandler::enqueue($response, $response);
 
-    $service  = new MockableCapabilitiesService();
-    $response = json_encode(['results' => [capabilityFor('POSTNL')]]);
-    $service->mockHandler->append(new Response(200, [], $response), new Response(200, [], $response));
+    $repository = new CarrierCapabilitiesRepository(Pdk::get(CapabilitiesService::class), Pdk::get(CacheInterface::class));
 
-    $repository = new CarrierCapabilitiesRepository($service, Pdk::get(CacheInterface::class));
-
-    $repository->getCapabilities(['recipient' => ['country_code' => 'NL']]);
+    $repository->getCapabilities(['recipient' => ['countryCode' => 'NL']]);
     $repository->getCapabilities($args);
 
-    expect($service->capturedRequests)->toHaveCount(2);
+    expect(MockSdkApiHandler::getRequests())->toHaveCount(2);
 })->with([
     'postal code' => [['recipient' => ['countryCode' => 'NL', 'postalCode' => '1000AA']]],
     'business'    => [['recipient' => ['countryCode' => 'NL', 'isBusiness' => false]]],
@@ -299,8 +271,6 @@ it('requests the capabilities again when the api can give another result', funct
 ]);
 
 it('filters the cached capabilities without changing them', function () {
-    TestBootstrapper::hasApiKey('test-key');
-
     $capability            = capabilityFor('POSTNL');
     $capability['options'] = [
         'requiresSignature'      => ['isRequired' => false],
@@ -308,12 +278,11 @@ it('filters the cached capabilities without changing them', function () {
         'requiresCashOnDelivery' => ['isRequired' => false],
     ];
 
-    $service = new MockableCapabilitiesService();
-    $service->mockHandler->append(new Response(200, [], json_encode(['results' => [$capability]])));
+    MockSdkApiHandler::enqueue(new ExampleCapabilitiesResponse([$capability]));
 
-    $repository  = new CarrierCapabilitiesRepository($service, Pdk::get(CacheInterface::class));
-    $args        = ['recipient' => ['country_code' => 'NL']];
-    $optionNames = static fn(array $result): array => array_keys((array) $result[0]->getOptions()->jsonSerialize());
+    $repository  = new CarrierCapabilitiesRepository(Pdk::get(CapabilitiesService::class), Pdk::get(CacheInterface::class));
+    $args        = ['recipient' => ['countryCode' => 'NL']];
+    $optionNames = static fn(array $result): array => array_keys($result[0]->options->toArray());
 
     expect($optionNames($repository->getCapabilities($args, true)))
         ->toBe(['requiresSignature'])
@@ -321,6 +290,6 @@ it('filters the cached capabilities without changing them', function () {
         ->toContain('requiresSignature', 'requiresCashOnDelivery')
         ->and($optionNames($repository->getCapabilities($args, true)))
         ->toBe(['requiresSignature'])
-        ->and($service->capturedRequests)
+        ->and(MockSdkApiHandler::getRequests())
         ->toHaveCount(1);
 });

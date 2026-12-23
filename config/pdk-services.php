@@ -62,8 +62,6 @@ use MyParcelNL\Pdk\Frontend\Service\ScriptService;
 use MyParcelNL\Pdk\Notification\Contract\NotificationServiceInterface;
 use MyParcelNL\Pdk\Notification\Service\NotificationService;
 use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
-use MyParcelNL\Pdk\SdkApi\Contract\SdkClientFactoryInterface;
-use MyParcelNL\Pdk\SdkApi\Service\GuzzleSdkClientFactory;
 use MyParcelNL\Pdk\Settings\Contract\SettingsManagerInterface;
 use MyParcelNL\Pdk\Settings\Repository\PdkSettingsRepository;
 use MyParcelNL\Pdk\Settings\SettingsManager;
@@ -71,8 +69,12 @@ use MyParcelNL\Pdk\Shipment\Contract\DropOffServiceInterface;
 use MyParcelNL\Pdk\Shipment\Service\DropOffService;
 use MyParcelNL\Pdk\Types\Contract\TriStateServiceInterface;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
+use MyParcelNL\Sdk\Services\CoreApi\CoreApiFactory;
+use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 use function DI\autowire;
+use function DI\factory;
 use function DI\get;
 
 /**
@@ -176,10 +178,17 @@ return [
     SettingsManagerInterface::class            => autowire(SettingsManager::class),
 
     /**
-     * Builds the HTTP client every SdkApi service sends its requests through. Replace this to
-     * route all SdkApi traffic elsewhere, for example at a mock queue in tests.
+     * The HTTP client for every class that gets an HttpClientInterface from the container, such as the SdkApi services.
+     * Replace it to use a proxy or other timeouts. Tests replace it with a mock.
      */
-    SdkClientFactoryInterface::class            => autowire(GuzzleSdkClientFactory::class),
+    HttpClientInterface::class                 => factory(static function (): HttpClientInterface {
+        return HttpClient::create([
+            // Stop when no data arrives for this number of seconds.
+            'timeout'      => CoreApiFactory::DEFAULT_HTTP_TIMEOUT,
+            // Stop after this number of seconds in total. The SDK has this default only in an internal class.
+            'max_duration' => 60,
+        ]);
+    }),
 
     /**
      * Cache for data that may be kept for longer than one request. Defaults to an in-memory cache. A plugin can replace

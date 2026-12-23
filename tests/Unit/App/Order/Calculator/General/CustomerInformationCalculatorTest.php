@@ -22,11 +22,11 @@ use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\mockPdkProperty;
 use function MyParcelNL\Pdk\Tests\usesShared;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 
 usesShared(new UsesMockPdkInstance(), new UsesAccountMock());
 
-it('handles customer information', function (bool $shareCustomerInfo, bool $needsCustomerInfo, string $carrierName = RefTypesCarrierV2::POSTNL) {
+it('handles customer information', function (bool $shareCustomerInfo, bool $needsCustomerInfo, string $carrierName = RefCapabilitiesSharedCarrierV2::Postnl->value) {
     factory(OrderSettings::class)
         ->withShareCustomerInformation($shareCustomerInfo)
         ->store();
@@ -103,6 +103,6 @@ it('handles customer information', function (bool $shareCustomerInfo, bool $need
         'do not share customer information' => [false],
     ])
     ->with([
-        'carrier that does not need customer info' => [false, RefTypesCarrierV2::POSTNL],
-        'carrier that needs customer info'         => [true, RefTypesCarrierV2::DPD],
+        'carrier that does not need customer info' => [false, RefCapabilitiesSharedCarrierV2::Postnl->value],
+        'carrier that needs customer info'         => [true, RefCapabilitiesSharedCarrierV2::Dpd->value],
     ]);

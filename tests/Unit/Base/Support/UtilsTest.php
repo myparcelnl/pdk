@@ -10,6 +10,7 @@ use MyParcelNL\Pdk\Base\Contract\Arrayable;
 use MyParcelNL\Pdk\Tests\Mocks\MockBeConcerned;
 use MyParcelNL\Pdk\Tests\Mocks\MockCastModel;
 use MyParcelNL\Pdk\Tests\Mocks\MockClassWithTrait;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesMoneyCurrency;
 use ReflectionMethod;
 use stdClass;
 use function expect;
@@ -106,3 +107,12 @@ it('can cast non-serializable input', function () {
         ->and($result->property)
         ->toBeInstanceOf(ReflectionMethod::class);
 });
+
+it('replaces enum cases with their value and leaves other values unchanged', function ($value, $expected) {
+    expect(Utils::enumValue($value))->toBe($expected);
+})->with([
+    'enum case'    => [RefTypesMoneyCurrency::Eur, 'EUR'],
+    'list'         => [[RefTypesMoneyCurrency::Eur, 'UNKNOWN'], ['EUR', 'UNKNOWN']],
+    'other values' => ['EUR', 'EUR'],
+    'null'         => [null, null],
+]);

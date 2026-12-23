@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use MyParcelNL\Pdk\Base\Service\CountryCodes;
 use MyParcelNL\Pdk\Shipment\Model\CustomsDeclaration;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesCarrier;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesCarrier;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
 
 dataset('fulfilmentOrders', [
     'one order containing many attributes' => [
@@ -43,7 +43,7 @@ dataset('fulfilmentOrders', [
                 'shipment'       => [
                     'apiKey'             => '123',
                     'carrier'            => [
-                        'id' => RefTypesCarrier::POSTNL,
+                        'id' => RefTypesCarrier::Postnl->value,
                     ],
                     'customsDeclaration' => [
                         'contents' => CustomsDeclaration::CONTENTS_COMMERCIAL_GOODS,
@@ -68,10 +68,10 @@ dataset('fulfilmentOrders', [
                         ],
                     ],
                     'deliveryOptions'    => [
-                        'carrier'         => RefCapabilitiesSharedCarrierV2::POSTNL,
+                        'carrier'         => RefCapabilitiesSharedCarrierV2::Postnl->value,
                         'date'            => '2077-10-23 09:47:51',
-                        'deliveryType'    => ShipmentDefsDeliveryOptionsDeliveryNameV2::STANDARD,
-                        'packageType'     => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+                        'deliveryType'    => ShipmentDefsDeliveryOptionsDeliveryNameV2::Standard->value,
+                        'packageType'     => ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value,
                         'pickupLocation'  => null,
                         'shipmentOptions' => [
                             'ageCheck'         => true,
@@ -144,13 +144,13 @@ dataset('fulfilmentOrders', [
                 'shipment'       => [
                     'apiKey'             => '123',
                     'carrier'            => [
-                        'id' => RefTypesCarrier::POSTNL,
+                        'id' => RefTypesCarrier::Postnl->value,
                     ],
                     'deliveryOptions'    => [
-                        'carrier'         => RefCapabilitiesSharedCarrierV2::POSTNL,
+                        'carrier'         => RefCapabilitiesSharedCarrierV2::Postnl->value,
                         'date'            => '2077-10-23 09:47:51',
-                        'deliveryType'    => ApiMapperService::forDeliveryType()->legacyNameFromV2Name(RefTypesDeliveryTypeV2::PICKUP),
-                        'packageType'     => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+                        'deliveryType'    => ApiMapperService::forDeliveryType()->legacyNameFromV2Name(RefTypesDeliveryTypeV2::Pickup->value),
+                        'packageType'     => ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value,
                         'pickupLocation'  => [
                             'locationCode' => 0172,
                         ],

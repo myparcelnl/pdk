@@ -8,7 +8,7 @@ namespace MyParcelNL\Pdk\App\Order\Repository;
 use MyParcelNL\Pdk\App\Order\Contract\PdkProductRepositoryInterface;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
 usesShared(new UsesMockPdkInstance());
@@ -21,7 +21,7 @@ it('updates product settings', function () {
 
     $product->fill([
         'settings' => [
-            'packageType' => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+            'packageType' => ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
             'customsCode' => '42069',
         ],
     ]);
@@ -29,7 +29,7 @@ it('updates product settings', function () {
     $settings = $repository->getProductSettings('123');
 
     expect($settings->packageType)
-        ->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX)
+        ->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value)
         ->and($settings->customsCode)
         ->toBe('42069');
 });

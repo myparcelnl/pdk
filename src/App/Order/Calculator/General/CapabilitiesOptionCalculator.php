@@ -12,8 +12,8 @@ use MyParcelNL\Pdk\Facade\Logger;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseCapabilityV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseOptionsOptionsV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseCapabilityV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseOptionsOptionsV2;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 
 /**
@@ -57,7 +57,7 @@ final class CapabilitiesOptionCalculator extends AbstractPdkOrderOptionCalculato
 
         $this->setContractId($capability);
 
-        $options = $capability->getOptions();
+        $options = $capability->options ?? new RefCapabilitiesResponseOptionsOptionsV2();
 
         // Index definitions by capabilities key for requires/excludes lookups.
         $definitionsByCapKey = $this->indexDefinitionsByCapabilitiesKey($definitions);
@@ -89,7 +89,7 @@ final class CapabilitiesOptionCalculator extends AbstractPdkOrderOptionCalculato
     }
 
     /**
-     * @return null|\MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseCapabilityV2
+     * @return null|\MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseCapabilityV2
      */
     private function getCarrierCapabilities(): ?RefCapabilitiesResponseCapabilityV2
     {
@@ -104,13 +104,13 @@ final class CapabilitiesOptionCalculator extends AbstractPdkOrderOptionCalculato
         }
 
         $args = [
-            'carrier'      => $carrierName,
-            'recipient'    => $this->capabilitiesRecipient(),
-            'package_type' => $v2PackageType,
+            'carrier'     => $carrierName,
+            'recipient'   => $this->capabilitiesRecipient(),
+            'packageType' => $v2PackageType,
         ];
 
         if ($v2DeliveryType) {
-            $args['delivery_type'] = $v2DeliveryType;
+            $args['deliveryType'] = $v2DeliveryType;
         }
 
         $capabilities = $this->capabilitiesService->indexByCarrier(
@@ -121,16 +121,16 @@ final class CapabilitiesOptionCalculator extends AbstractPdkOrderOptionCalculato
     }
 
     /**
-     * @param  \MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseCapabilityV2 $capability
+     * @param  \MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseCapabilityV2 $capability
      *
      * @return void
      */
     private function setContractId(RefCapabilitiesResponseCapabilityV2 $capability): void
     {
-        $contract = $capability->getContract();
+        $contractId = $capability->contract->id ?? null;
 
-        if ($contract) {
-            $this->order->deliveryOptions->contractId = $contract->getId();
+        if (null !== $contractId) {
+            $this->order->deliveryOptions->contractId = $contractId;
         }
     }
 
@@ -144,7 +144,7 @@ final class CapabilitiesOptionCalculator extends AbstractPdkOrderOptionCalculato
      * say the option is required for the chosen shipment context.
      *
      * @param  \MyParcelNL\Pdk\App\Options\Contract\OrderOptionDefinitionInterface                    $definition
-     * @param  \MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseOptionsOptionsV2 $options
+     * @param  \MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseOptionsOptionsV2 $options
      *
      * @return void
      */
@@ -168,7 +168,7 @@ final class CapabilitiesOptionCalculator extends AbstractPdkOrderOptionCalculato
             return;
         }
 
-        if ($optionValue->getIsRequired()) {
+        if ($optionValue->isRequired ?? false) {
             $this->enableOption($definition, $optionValue);
         }
     }
@@ -177,7 +177,7 @@ final class CapabilitiesOptionCalculator extends AbstractPdkOrderOptionCalculato
      * Propagate requires/excludes constraints for all enabled options, cascading through the dependency chain.
      *
      * @param  \MyParcelNL\Pdk\App\Options\Contract\OrderOptionDefinitionInterface[]                  $definitions
-     * @param  \MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseOptionsOptionsV2 $options
+     * @param  \MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseOptionsOptionsV2 $options
      * @param  array<string, OrderOptionDefinitionInterface>                                           $definitionsByCapKey
      *
      * @return void
@@ -209,7 +209,7 @@ final class CapabilitiesOptionCalculator extends AbstractPdkOrderOptionCalculato
                 continue;
             }
 
-            foreach ($optionValue->getExcludes() ?? [] as $excludedCapKey) {
+            foreach ($optionValue->excludes ?? [] as $excludedCapKey) {
                 $excludedDef = $definitionsByCapKey[$excludedCapKey] ?? null;
 
                 if ($excludedDef && $excludedDef->getShipmentOptionsKey()) {
@@ -223,7 +223,7 @@ final class CapabilitiesOptionCalculator extends AbstractPdkOrderOptionCalculato
      * Recursively enable options in a requires chain.
      *
      * @param  string                                                                                  $capabilitiesKey
-     * @param  \MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseOptionsOptionsV2  $options
+     * @param  \MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseOptionsOptionsV2  $options
      * @param  array<string, OrderOptionDefinitionInterface>                                            $definitionsByCapKey
      * @param  string[]                                                                                $visited Prevents infinite loops on circular requires
      *
@@ -241,7 +241,7 @@ final class CapabilitiesOptionCalculator extends AbstractPdkOrderOptionCalculato
             return;
         }
 
-        foreach ($optionValue->getRequires() ?? [] as $requiredCapKey) {
+        foreach ($optionValue->requires ?? [] as $requiredCapKey) {
             if (in_array($requiredCapKey, $visited, true)) {
                 continue;
             }
@@ -259,26 +259,22 @@ final class CapabilitiesOptionCalculator extends AbstractPdkOrderOptionCalculato
     }
 
     /**
-     * @param  \MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseOptionsOptionsV2 $options
+     * @param  \MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseOptionsOptionsV2 $options
      * @param  string                                                                                  $capabilitiesKey
      *
      * @return mixed
      */
     private function getCapabilityOption(RefCapabilitiesResponseOptionsOptionsV2 $options, string $capabilitiesKey)
     {
-        $getter = 'get' . ucfirst($capabilitiesKey);
-
-        if (! method_exists($options, $getter)) {
+        if (! property_exists($options, $capabilitiesKey)) {
             Logger::warning(
                 sprintf(
-                    'No getter %s() on %s for capabilities key "%s"; check the OptionDefinition\'s getCapabilitiesOptionsKey().',
-                    $getter,
-                    RefCapabilitiesResponseOptionsOptionsV2::class,
-                    $capabilitiesKey
+                    'No property "%s" on %s; check the OptionDefinition\'s getCapabilitiesOptionsKey().',
+                    $capabilitiesKey,
+                    RefCapabilitiesResponseOptionsOptionsV2::class
                 ),
                 [
                     'capabilitiesKey' => $capabilitiesKey,
-                    'expectedGetter'  => $getter,
                     'optionsClass'    => RefCapabilitiesResponseOptionsOptionsV2::class,
                 ]
             );
@@ -286,7 +282,7 @@ final class CapabilitiesOptionCalculator extends AbstractPdkOrderOptionCalculato
             return null;
         }
 
-        return $options->{$getter}();
+        return $options->{$capabilitiesKey} ?? null;
     }
 
     /**
@@ -294,7 +290,7 @@ final class CapabilitiesOptionCalculator extends AbstractPdkOrderOptionCalculato
      * replaced. An option that is off gets the value from getDefaultEnabledValue() of its definition.
      *
      * @param  \MyParcelNL\Pdk\App\Options\Contract\OrderOptionDefinitionInterface $definition
-     * @param  null|\MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseOptionsOptionV2|\MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseOptionsInsuranceOptionV2 $capabilityOption
+     * @param  null|\MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseOptionsOptionV2|\MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseOptionsInsuranceOptionV2 $capabilityOption
      *         The entry for this option in the capabilities response, from getCapabilityOption(). Insurance
      *         has its own model with default, min and max amounts. Null when the response has no entry.
      *

@@ -6,8 +6,8 @@ namespace MyParcelNL\Pdk\Shipment\Model;
 
 use MyParcelNL\Pdk\Base\Model\Model;
 use MyParcelNL\Pdk\Facade\Logger;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentLocationType;
-use MyParcelNL\Sdk\Client\Generated\OrderApi\Model\PickupAnyOfLocation;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentLocationType;
+use MyParcelNL\Sdk\Client\Generated\Jane\EcommerceApi\Model\OrderShippingPickupAnyOf0LocationType as OrderApiLocationType;
 
 /**
  * @property string|null $locationCode
@@ -61,6 +61,8 @@ class RetailLocation extends Model
     /**
      * Store the pickup location type as an Order API location type, or null when the input names no known type.
      *
+     * The Order API client of the SDK has no enum for these types. The e-commerce API uses the same types and has one.
+     *
      * @param  null|string $type
      *
      * @return self
@@ -75,7 +77,7 @@ class RetailLocation extends Model
             }
         }
 
-        if (null !== $type && ! in_array($type, (new PickupAnyOfLocation())->getTypeAllowableValues(), true)) {
+        if (null !== $type && ! OrderApiLocationType::tryFrom($type)) {
             Logger::warning('Unknown retail location type, storing no type', ['type' => $type]);
             $type = null;
         }
@@ -94,7 +96,7 @@ class RetailLocation extends Model
     {
         return [
             'default' => null,
-            'locker'  => PickupAnyOfLocation::TYPE_PARCEL_LOCKER,
+            'locker'  => OrderApiLocationType::ParcelLocker->value,
         ];
     }
 
@@ -106,10 +108,10 @@ class RetailLocation extends Model
     private function getCoreApiTypes(): array
     {
         return [
-            RefShipmentLocationType::LOCKER      => PickupAnyOfLocation::TYPE_PARCEL_LOCKER,
-            RefShipmentLocationType::POST_OFFICE => PickupAnyOfLocation::TYPE_POST_OFFICE,
+            RefShipmentLocationType::Locker->value     => OrderApiLocationType::ParcelLocker->value,
+            RefShipmentLocationType::PostOffice->value => OrderApiLocationType::PostOffice->value,
             // Core API "retail" covers bpost post point, click & collect and parcel point, so it has no single Order API type.
-            RefShipmentLocationType::RETAIL      => null,
+            RefShipmentLocationType::Retail->value     => null,
         ];
     }
 }

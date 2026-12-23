@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\App\Options\Definition;
 
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentShipmentOptions;
-use MyParcelNL\Sdk\Support\Str;
-
 final class AgeCheckDefinition extends AbstractOrderOptionDefinition
 {
     public function getShipmentOptionsKey(): string
     {
-        return Str::camel(RefShipmentShipmentOptions::attributeMap()['age_check']);
+        return $this->getSdkShipmentOption('ageCheck');
     }
 
     public function getAllowSettingsKey(): ?string

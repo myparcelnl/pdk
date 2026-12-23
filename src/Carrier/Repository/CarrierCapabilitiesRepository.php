@@ -8,6 +8,7 @@ use MyParcelNL\Pdk\Base\Repository\Repository;
 use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
 use MyParcelNL\Pdk\Carrier\Collection\CarrierCollection;
 use MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\CapabilitiesService;
+use MyParcelNL\Sdk\Client\Jane\CoreApiModels;
 
 /**
  * This repository defines a basic caching wrapper around the CoreApi CapabilitiesService
@@ -64,19 +65,18 @@ class CarrierCapabilitiesRepository extends Repository
      * @param  array $args            The parameters of CapabilitiesService::getCapabilities()
      * @param  bool  $filterSupported Drop everything that this PDK version does not support
      *
-     * @return \MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseCapabilityV2[]
+     * @return \MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseCapabilityV2[]
      */
     public function getCapabilities(array $args, bool $filterSupported = false): array
     {
         $request  = json_encode($this->apiService->createCapabilitiesRequest($args));
         $cacheKey = 'capabilities.' . md5($request);
 
-        $capabilities = $this->cache->remember(key: $cacheKey, ttl: self::CACHE_TTL, callback: function () use ($args) {
-            // Use the current API key, also when another request changed it after this client was made.
-            $this->apiService->refreshApiConfig();
-
-            return $this->apiService->getCapabilities($args);
-        });
+        $capabilities = $this->cache->remember(
+            key: $cacheKey,
+            ttl: self::CACHE_TTL,
+            callback: fn () => $this->apiService->getCapabilities($args)
+        );
 
         // Filter after the cache, so filtered and unfiltered calls use the same cached result.
         return $filterSupported ? $this->apiService->filterSupportedCapabilities($capabilities) : $capabilities;
@@ -87,18 +87,8 @@ class CarrierCapabilitiesRepository extends Repository
      */
     private function fetchContractDefinitions(?string $carrier): CarrierCollection
     {
-        // Use the current API key, also when another request changed it after this client was made.
-        $this->apiService->refreshApiConfig();
-
-        $contractDefinitions = $this->apiService->getContractDefinitions($carrier, true);
-        // Convert contract definitions to an array so they can be cast into Carrier models
-        // The SDK models serialize to nested stdClass objects, not associative arrays.
-        // We need arrays for the PDK Model casting, so we roundtrip through JSON to deeply convert them.
-        $contractDefinitions = array_map(function ($contractDefinition) {
-            return json_decode(json_encode($contractDefinition->jsonSerialize()), true);
-        }, $contractDefinitions);
-
-        // Convert the array of contract definitions to a CarrierCollection of Carrier models
-        return new CarrierCollection($contractDefinitions);
+        return new CarrierCollection(
+            array_map([CoreApiModels::class, 'toArray'], $this->apiService->getContractDefinitions($carrier, true))
+        );
     }
 }

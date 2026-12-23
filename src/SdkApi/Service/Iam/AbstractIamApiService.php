@@ -4,53 +4,41 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\SdkApi\Service\Iam;
 
+use MyParcelNL\Pdk\Base\Support\ApiFeatureFlags;
 use MyParcelNL\Pdk\SdkApi\Service\AbstractSdkApiService;
-use MyParcelNL\Sdk\Client\Generated\IamApi\Configuration as IamApiConfiguration;
+use MyParcelNL\Sdk\Client\Generated\Jane\IamApi\Client;
+use MyParcelNL\Sdk\Services\IamApi\IamApiFactory;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Abstract base class for IAM API services.
+ * Base class of the services that call the IAM API.
  *
- * Provides a configured IamApiConfiguration for the OpenAPI-generated IAM client classes.
- * The IAM API handles authentication and authorization concerns, including:
+ * The IAM API handles authentication and authorization, including:
  * - Account feature flags (ORDER_NOTES, DIRECT_PRINTING, etc.)
  * - Order management mode detection (ORDER_MANAGEMENT / LEGACY_ORDER_MANAGEMENT)
  * - Principal and role information
  *
  * **Usage:**
- * Extend this class to create concrete services for IAM endpoints.
- * Use {@see getApiConfig()} when instantiating IAM API client classes.
+ * Extend this class to create a service for one IAM endpoint. See WhoamiService for an example.
  *
  * @see \MyParcelNL\Pdk\SdkApi\Service\Iam\WhoamiService
- * @see \MyParcelNL\Sdk\Client\Generated\IamApi\Api\DefaultApi
+ * @see \MyParcelNL\Sdk\Client\Generated\Jane\IamApi\Client
+ *
+ * @extends \MyParcelNL\Pdk\SdkApi\Service\AbstractSdkApiService<\MyParcelNL\Sdk\Client\Generated\Jane\IamApi\Client>
  */
 abstract class AbstractIamApiService extends AbstractSdkApiService
 {
-    /**
-     * The IAM acceptance host URL.
-     */
     private const IAM_URL_ACCEPTANCE = 'https://iam.api.acceptance.myparcel.nl';
 
-    /**
-     * Get a configured IAM API configuration object.
-     *
-     * Builds a Configuration instance with:
-     * - Access token (base64-encoded API key)
-     * - User agent string (platform + PDK + PHP versions)
-     * - Host URL (conditional: acceptance or production)
-     *
-     * @return IamApiConfiguration
-     */
-    public function getApiConfig(): IamApiConfiguration
+    protected function createClient(string $apiKey, HttpClientInterface $httpClient): Client
     {
-        $config = new IamApiConfiguration();
-        $apiKey = $this->getApiKey();
-        $config->setAccessToken($apiKey ? base64_encode($apiKey) : '');
-        $config->setUserAgent($this->getUserAgent());
-
-        if ($this->isAcceptanceEnvironment()) {
-            $config->setHost(self::IAM_URL_ACCEPTANCE);
-        }
-
-        return $config;
+        return IamApiFactory::make(
+            $apiKey,
+            // The SDK uses the production host when it gets no host.
+            $this->isAcceptanceEnvironment() ? self::IAM_URL_ACCEPTANCE : null,
+            $this->getUserAgent(),
+            ApiFeatureFlags::getHeaders(),
+            $httpClient
+        );
     }
 }

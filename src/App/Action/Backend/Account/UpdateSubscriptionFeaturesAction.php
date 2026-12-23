@@ -8,6 +8,7 @@ use MyParcelNL\Pdk\Api\Response\JsonResponse;
 use MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface;
 use MyParcelNL\Pdk\App\Action\Contract\ActionInterface;
 use MyParcelNL\Pdk\Base\Support\Collection;
+use MyParcelNL\Pdk\Base\Support\Utils;
 use MyParcelNL\Pdk\SdkApi\Service\Iam\WhoamiService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -53,7 +54,7 @@ final class UpdateSubscriptionFeaturesAction implements ActionInterface
         $account = $this->pdkAccountRepository->getAccount(fresh: true);
         $whoami  = $this->whoamiService->getWhoami();
 
-        $features = new Collection($whoami->getFeatures() ?? []);
+        $features = new Collection(Utils::enumValue($whoami->features ?? []));
 
         $account->subscriptionFeatures = $features;
 

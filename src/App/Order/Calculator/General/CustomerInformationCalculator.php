@@ -9,7 +9,7 @@ use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Facade\Settings;
 use MyParcelNL\Pdk\Settings\Model\OrderSettings;
 use MyParcelNL\Pdk\Shipment\Model\Shipment;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 
 final class CustomerInformationCalculator extends AbstractPdkOrderOptionCalculator
 {
@@ -18,8 +18,8 @@ final class CustomerInformationCalculator extends AbstractPdkOrderOptionCalculat
      * There is no API exposing this type of requirement at this point in time (July 2026).
      */
     private const CARRIERS_WITH_MANDATORY_CUSTOMER_INFO = [
-        RefTypesCarrierV2::DPD,
-        RefTypesCarrierV2::TRUNKRS,
+        RefCapabilitiesSharedCarrierV2::Dpd->value,
+        RefCapabilitiesSharedCarrierV2::Trunkrs->value,
     ];
 
     public function calculate(): void

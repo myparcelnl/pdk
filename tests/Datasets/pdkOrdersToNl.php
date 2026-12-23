@@ -12,10 +12,10 @@ use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
 use MyParcelNL\Pdk\Shipment\Model\ShipmentOptions;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
 use function MyParcelNL\Pdk\Tests\factory;
 
 dataset('pdk orders domestic', [
@@ -40,7 +40,7 @@ dataset('pdk orders domestic', [
         return factory(PdkOrderCollection::class)->push(
             factory(PdkOrder::class)
                 ->withDeliveryOptions(
-                    factory(DeliveryOptions::class)->withCarrier(RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU)
+                    factory(DeliveryOptions::class)->withCarrier(RefCapabilitiesSharedCarrierV2::DhlForYou->value)
                 )
         );
     },
@@ -50,13 +50,13 @@ dataset('pdk orders domestic', [
             factory(PdkOrder::class)
                 ->withLines(factory(PdkOrderLineCollection::class, 1)->eachWith(['quantity' => 5]))
                 ->withDeliveryOptions([
-                    'carrier'     => RefCapabilitiesSharedCarrierV2::POSTNL,
-                    'packageType' => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                    'carrier'     => RefCapabilitiesSharedCarrierV2::Postnl->value,
+                    'packageType' => ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
                 ]),
             factory(PdkOrder::class)
                 ->withDeliveryOptions(
                     factory(DeliveryOptions::class)
-                        ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::EVENING)
+                        ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::Evening->value)
                         ->withDate('2077-10-23 09:47:51')
                         ->withShipmentOptions(
                             factory(ShipmentOptions::class)
@@ -68,7 +68,7 @@ dataset('pdk orders domestic', [
             factory(PdkOrder::class)
                 ->withDeliveryOptions(
                     factory(DeliveryOptions::class)
-                        ->withCarrier(RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU)
+                        ->withCarrier(RefCapabilitiesSharedCarrierV2::DhlForYou->value)
                         ->withShipmentOptions(
                             factory(ShipmentOptions::class)
                                 ->withAgeCheck(TriStateService::ENABLED)
@@ -86,8 +86,8 @@ dataset('pdk orders domestic', [
             factory(PdkOrder::class)
                 ->withDeliveryOptions(
                     factory(DeliveryOptions::class)
-                        ->withCarrier(RefCapabilitiesSharedCarrierV2::UPS_EXPRESS_SAVER)
-                        ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::EXPRESS)
+                        ->withCarrier(RefCapabilitiesSharedCarrierV2::UpsExpressSaver->value)
+                        ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::Express->value)
                 )
                 ->toBelgium()
         );
@@ -98,8 +98,8 @@ dataset('pdk orders domestic', [
             factory(PdkOrder::class)
                 ->withDeliveryOptions(
                     factory(DeliveryOptions::class)
-                        ->withCarrier(RefCapabilitiesSharedCarrierV2::UPS_EXPRESS_SAVER)
-                        ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::EXPRESS)
+                        ->withCarrier(RefCapabilitiesSharedCarrierV2::UpsExpressSaver->value)
+                        ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::Express->value)
                 )
                 ->toTheNetherlands()
         );
@@ -110,7 +110,7 @@ dataset('pdk orders domestic', [
             factory(PdkOrder::class)
                 ->withDeliveryOptions(
                     factory(DeliveryOptions::class)
-                        ->withCarrier(RefCapabilitiesSharedCarrierV2::GLS)
+                        ->withCarrier(RefCapabilitiesSharedCarrierV2::Gls->value)
                         ->withShipmentOptions(
                             factory(ShipmentOptions::class)
                                 // For Netherlands: signature is default OFF
@@ -127,7 +127,7 @@ dataset('pdk orders domestic', [
             factory(PdkOrder::class)
                 ->withDeliveryOptions(
                     factory(DeliveryOptions::class)
-                        ->withCarrier(RefCapabilitiesSharedCarrierV2::GLS)
+                        ->withCarrier(RefCapabilitiesSharedCarrierV2::Gls->value)
                         ->withShipmentOptions(
                             factory(ShipmentOptions::class)
                                 // For EU (Germany): signature will be auto-enabled by calculator
@@ -143,7 +143,7 @@ dataset('pdk orders domestic', [
             factory(PdkOrder::class)
                 ->withDeliveryOptions(
                     factory(DeliveryOptions::class)
-                        ->withCarrier(RefCapabilitiesSharedCarrierV2::GLS)
+                        ->withCarrier(RefCapabilitiesSharedCarrierV2::Gls->value)
                         ->withShipmentOptions(
                             factory(ShipmentOptions::class)
                                 ->withSaturdayDelivery(TriStateService::ENABLED)
@@ -159,7 +159,7 @@ dataset('pdk orders domestic', [
             factory(PdkOrder::class)
                 ->withDeliveryOptions(
                     factory(DeliveryOptions::class)
-                        ->withCarrier(RefCapabilitiesSharedCarrierV2::GLS)
+                        ->withCarrier(RefCapabilitiesSharedCarrierV2::Gls->value)
                         ->withShipmentOptions(
                             factory(ShipmentOptions::class)
                                 ->withInsurance(TriStateService::ENABLED)
@@ -175,7 +175,7 @@ dataset('pdk orders domestic', [
             factory(PdkOrder::class)
                 ->withDeliveryOptions(
                     factory(DeliveryOptions::class)
-                        ->withCarrier(RefCapabilitiesSharedCarrierV2::GLS)
+                        ->withCarrier(RefCapabilitiesSharedCarrierV2::Gls->value)
                         ->withShipmentOptions(
                             factory(ShipmentOptions::class)
                                 ->withOnlyRecipient(TriStateService::ENABLED)

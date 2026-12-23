@@ -12,9 +12,9 @@ use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Settings\Model\Settings;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
@@ -100,8 +100,8 @@ it('gets context data', function (string $id, array $arguments) {
         'arguments' => [
             'order' => [
                 'deliveryOptions' => [
-                    'carrier'     => RefCapabilitiesSharedCarrierV2::POSTNL,
-                    'packageType' => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+                    'carrier'     => RefCapabilitiesSharedCarrierV2::Postnl->value,
+                    'packageType' => ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value,
                 ],
             ],
         ],

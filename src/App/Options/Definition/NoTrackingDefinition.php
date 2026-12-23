@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\App\Options\Definition;
 
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentShipmentOptions;
-use MyParcelNL\Sdk\Support\Str;
-
 /**
  * Opting out of track & trace.
  *
@@ -23,7 +20,7 @@ final class NoTrackingDefinition extends AbstractOrderOptionDefinition
 {
     public function getShipmentOptionsKey(): string
     {
-        return Str::camel(RefShipmentShipmentOptions::attributeMap()['no_tracking']);
+        return $this->getSdkShipmentOption('noTracking');
     }
 
     public function getAllowSettingsKey(): ?string

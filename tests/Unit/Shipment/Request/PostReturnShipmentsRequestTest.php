@@ -23,8 +23,8 @@ use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\mockPdkProperties;
 use function MyParcelNL\Pdk\Tests\usesShared;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesCarrier;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesCarrier;
 
 usesShared(new UsesMockPdkInstance(), new UsesNotificationsMock(), new UsesAccountMock());
 
@@ -123,7 +123,7 @@ it('ensures return capabilities for shipments', function () {
  * Build a one-shipment collection for return-capabilities tests.
  * The carrier is PostNL by default; the recipient has cc=NL to satisfy the country-code guard.
  */
-function makeReturnShipmentCollection(string $carrierName = RefCapabilitiesSharedCarrierV2::POSTNL): ShipmentCollection
+function makeReturnShipmentCollection(string $carrierName = RefCapabilitiesSharedCarrierV2::Postnl->value): ShipmentCollection
 {
     return new ShipmentCollection([
         new Shipment([
@@ -147,7 +147,7 @@ it('keeps the original carrier when it supports returns', function () {
     };
     mockPdkProperties([CapabilitiesValidationService::class => $supportsReturns]);
 
-    $request = new PostReturnShipmentsRequest(makeReturnShipmentCollection(RefCapabilitiesSharedCarrierV2::POSTNL));
+    $request = new PostReturnShipmentsRequest(makeReturnShipmentCollection(RefCapabilitiesSharedCarrierV2::Postnl->value));
     $body    = json_decode($request->getBody(), true);
 
     expect(Notifications::isEmpty())->toBeTrue()
@@ -161,7 +161,7 @@ it('swaps to default carrier and emits a notification when the carrier lacks ret
     /** @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface $repo */
     $repo    = Pdk::get(PdkAccountRepositoryInterface::class);
     $account = $repo->getAccount();
-    $account->shops->first()->defaultCarrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $account->shops->first()->defaultCarrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
     $repo->store($account);
 
     $noReturns = new class(Pdk::get(CarrierCapabilitiesRepository::class), Pdk::get(WeightServiceInterface::class)) extends CapabilitiesValidationService {
@@ -169,7 +169,7 @@ it('swaps to default carrier and emits a notification when the carrier lacks ret
     };
     mockPdkProperties([CapabilitiesValidationService::class => $noReturns]);
 
-    $request = new PostReturnShipmentsRequest(makeReturnShipmentCollection(RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU));
+    $request = new PostReturnShipmentsRequest(makeReturnShipmentCollection(RefCapabilitiesSharedCarrierV2::DhlForYou->value));
     $body    = json_decode($request->getBody(), true);
 
     // Notification must have been emitted referencing the default carrier.
@@ -177,7 +177,7 @@ it('swaps to default carrier and emits a notification when the carrier lacks ret
 
     $notification = Notifications::all()->first();
     // content is stored as an array; the first element is the full message string.
-    expect($notification->content[0])->toContain(RefCapabilitiesSharedCarrierV2::POSTNL);
+    expect($notification->content[0])->toContain(RefCapabilitiesSharedCarrierV2::Postnl->value);
 
     // The encoded carrier is the default (PostNL id).
     expect(Arr::get($body, 'data.return_shipments.0.carrier'))->not()->toBeNull();
@@ -200,10 +200,10 @@ it('keeps the original carrier and emits no notification when the carrier lacks 
     };
     mockPdkProperties([CapabilitiesValidationService::class => $noReturns]);
 
-    $request = new PostReturnShipmentsRequest(makeReturnShipmentCollection(RefCapabilitiesSharedCarrierV2::POSTNL));
+    $request = new PostReturnShipmentsRequest(makeReturnShipmentCollection(RefCapabilitiesSharedCarrierV2::Postnl->value));
     $body    = json_decode($request->getBody(), true);
 
     expect(Notifications::isEmpty())->toBeTrue()
-        ->and(Arr::get($body, 'data.return_shipments.0.carrier'))->toBe(RefTypesCarrier::POSTNL);
+        ->and(Arr::get($body, 'data.return_shipments.0.carrier'))->toBe(RefTypesCarrier::Postnl->value);
 });
 

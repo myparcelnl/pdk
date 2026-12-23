@@ -21,6 +21,7 @@ use MyParcelNL\Pdk\Settings\Model\AccountSettings as AccountSettingsModel;
 use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetAccountsResponse;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockImplicationsService;
+use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
 use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
 use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleContractDefinitionsResponse;
 use MyParcelNL\Pdk\Tests\Uses\UsesApiMock;
@@ -28,7 +29,7 @@ use MyParcelNL\Pdk\Tests\Uses\UsesMockEachLogger;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
 use Psr\Log\LogLevel;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -39,10 +40,11 @@ usesShared(new UsesMockPdkInstance(), new UsesApiMock(), new UsesSdkApiMock(), n
 
 function executeUpdateAccount(
     ?array $settings,
-    ?array $accounts = null
+    ?array $accounts = null,
+    ?array $contractDefinitions = null
 ): Response {
     MockSdkApiHandler::enqueue(
-        new ExampleContractDefinitionsResponse()
+        new ExampleContractDefinitionsResponse($contractDefinitions)
     );
     MockApi::enqueue(new ExampleGetAccountsResponse($accounts));
 
@@ -68,6 +70,7 @@ it('fetches account with shops and carrier capabilities', function () {
     /** @var PdkAccountRepositoryInterface $accountRepository */
     $accountRepository = Pdk::get(PdkAccountRepositoryInterface::class);
     $accountRepository->store(null);
+    TestBootstrapper::hasApiKey(null);
 
     expect(AccountSettings::getAccount())->toBeNull();
 
@@ -140,42 +143,75 @@ it('saves carrier capabilities as account->shop->carriers correctly', function (
     $options = $firstCarrier->options;
     expect($options)->toBeInstanceOf(RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2::class);
 
-    expect($options->getRequiresAgeVerification()->getIsSelectedByDefault())->toBeFalse();
-    expect($options->getRequiresAgeVerification()->getIsRequired())->toBeFalse();
+    expect($options->requiresAgeVerification->isSelectedByDefault)->toBeFalse();
+    expect($options->requiresAgeVerification->isRequired)->toBeFalse();
 
-    expect($options->getRequiresSignature()->getIsSelectedByDefault())->toBeFalse();
-    expect($options->getRequiresSignature()->getIsRequired())->toBeFalse();
+    expect($options->requiresSignature->isSelectedByDefault)->toBeFalse();
+    expect($options->requiresSignature->isRequired)->toBeFalse();
 
-    expect($options->getRequiresReceiptCode()->getIsSelectedByDefault())->toBeFalse();
-    expect($options->getRequiresReceiptCode()->getIsRequired())->toBeFalse();
+    expect($options->requiresReceiptCode->isSelectedByDefault)->toBeFalse();
+    expect($options->requiresReceiptCode->isRequired)->toBeFalse();
 
-    expect($options->getOversizedPackage()->getIsSelectedByDefault())->toBeFalse();
-    expect($options->getOversizedPackage()->getIsRequired())->toBeFalse();
+    expect($options->oversizedPackage->isSelectedByDefault)->toBeFalse();
+    expect($options->oversizedPackage->isRequired)->toBeFalse();
 
-    expect($options->getRecipientOnlyDelivery()->getIsSelectedByDefault())->toBeFalse();
-    expect($options->getRecipientOnlyDelivery()->getIsRequired())->toBeFalse();
+    expect($options->recipientOnlyDelivery->isSelectedByDefault)->toBeFalse();
+    expect($options->recipientOnlyDelivery->isRequired)->toBeFalse();
 
-    expect($options->getPriorityDelivery()->getIsSelectedByDefault())->toBeFalse();
-    expect($options->getPriorityDelivery()->getIsRequired())->toBeFalse();
+    expect($options->priorityDelivery->isSelectedByDefault)->toBeFalse();
+    expect($options->priorityDelivery->isRequired)->toBeFalse();
 
-    expect($options->getReturnOnFirstFailedDelivery()->getIsSelectedByDefault())->toBeFalse();
-    expect($options->getReturnOnFirstFailedDelivery()->getIsRequired())->toBeFalse();
+    expect($options->returnOnFirstFailedDelivery->isSelectedByDefault)->toBeFalse();
+    expect($options->returnOnFirstFailedDelivery->isRequired)->toBeFalse();
 
-    expect($options->getNoTracking()->getIsSelectedByDefault())->toBeFalse();
-    expect($options->getNoTracking()->getIsRequired())->toBeFalse();
+    expect($options->noTracking->isSelectedByDefault)->toBeFalse();
+    expect($options->noTracking->isRequired)->toBeFalse();
 
-    $insurance = $options->getInsurance();
-    expect($insurance->getIsSelectedByDefault())->toBeFalse();
-    expect($insurance->getIsRequired())->toBeFalse();
-    expect($insurance->getInsuredAmount())->toBeNull();
-    expect($insurance->getDefault()->getCurrency())->toBe('EUR');
-    expect($insurance->getDefault()->getAmount())->toBe(0);
-    expect($insurance->getMin()->getCurrency())->toBe('EUR');
-    expect($insurance->getMin()->getAmount())->toBe(0);
-    expect($insurance->getMax()->getCurrency())->toBe('EUR');
-    expect($insurance->getMax()->getAmount())->toBe(500000);
+    $insurance = $options->insurance;
+    expect($insurance->isSelectedByDefault)->toBeFalse();
+    expect($insurance->isRequired)->toBeFalse();
+    expect(isset($insurance->insuredAmount))->toBeFalse();
+    expect($insurance->default->currency->value)->toBe('EUR');
+    expect($insurance->default->amount)->toBe(0);
+    expect($insurance->min->currency->value)->toBe('EUR');
+    expect($insurance->min->amount)->toBe(0);
+    expect($insurance->max->currency->value)->toBe('EUR');
+    expect($insurance->max->amount)->toBe(500000);
 
-    expect($firstCarrier->collo->getMax())->toBe(10);
+    expect($firstCarrier->collo->max)->toBe(10);
+});
+
+it('stores only known carriers when the API returns values that the SDK does not know', function () {
+    $option = ['isSelectedByDefault' => false, 'isRequired' => false];
+    $amount = ['amount' => 0, 'currency' => 'NEW_CURRENCY'];
+
+    $response = executeUpdateAccount(['apiKey' => 'test-api-key'], null, [
+        [
+            'carrier'          => 'POSTNL',
+            'packageTypes'     => ['PACKAGE', 'NEW_PACKAGE'],
+            'deliveryTypes'    => ['STANDARD_DELIVERY', 'NEW_DELIVERY'],
+            'transactionTypes' => ['B2C', 'NEW_TRANSACTION'],
+            'options'          => [
+                'insurance' => $option + ['default' => $amount, 'min' => $amount, 'max' => $amount],
+                'newOption' => $option,
+            ],
+        ],
+        [
+            'carrier'       => 'NEW_CARRIER',
+            'packageTypes'  => ['PACKAGE'],
+            'deliveryTypes' => ['STANDARD_DELIVERY'],
+        ],
+    ]);
+
+    $carriers = AccountSettings::getAccount()->shops->first()->carriers->toArray();
+
+    expect($response->getStatusCode())->toBe(200)
+        ->and(array_column($carriers, 'carrier'))->toBe(['POSTNL'])
+        ->and($carriers[0]['packageTypes'])->toBe(['PACKAGE'])
+        ->and($carriers[0]['deliveryTypes'])->toBe(['STANDARD_DELIVERY'])
+        ->and($carriers[0]['transactionTypes'])->toBe(['B2C', 'NEW_TRANSACTION'])
+        ->and(array_keys($carriers[0]['options']))->toBe(['insurance'])
+        ->and($carriers[0]['options']['insurance']['max']['currency'])->toBe('NEW_CURRENCY');
 });
 
 it('updates validity of api key', function (?string $apiKey, bool $expectedValidity) {
@@ -327,21 +363,6 @@ it('uses the in-memory shop carriers (not the persisted account) as the availabi
     expect($shop->defaultCarrier)->toBe('BRT');
 });
 
-it('refreshes ImplicationsService API config before calling it', function () {
-    // Regression for INT-1479: ImplicationsService is constructor-injected, so DI captures
-    // it (and the API key on its internal SDK Configuration) at request boot — before the
-    // new API key has been written to settings. If updateAccountSettings does not call
-    // refreshApiConfig on ImplicationsService, the outbound shipping-rules call carries a
-    // stale (or empty) Authorization header and the API returns 401 Permission Denied.
-    MockImplicationsService::setDefaultCarrierName('POSTNL');
-
-    executeUpdateAccount(['apiKey' => 'test-api-key']);
-
-    expect(MockImplicationsService::getRefreshCallCount())->toBeGreaterThan(0)
-        ->and(MockImplicationsService::getCallLog())
-        ->toBe(['refreshApiConfig', 'getDefaultCarrierName']);
-});
-
 it('clears the cache when the account is refreshed or removed', function (?string $apiKey) {
     $cache = Pdk::get(CacheInterface::class);
     $cache->set('key', 'value');
@@ -364,7 +385,7 @@ it('clears the cache when the account is refreshed or removed', function (?strin
 it('has the contract definitions in the cache after a refresh, with one api request', function () {
     executeUpdateAccount(['apiKey' => 'test-api-key']);
 
-    $queuedAfterRefresh = MockSdkApiHandler::getHandler()->count();
+    $queuedAfterRefresh = MockSdkApiHandler::count();
 
     // The queue is empty, so a second request throws.
     flushRepositoryMemo();

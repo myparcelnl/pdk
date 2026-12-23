@@ -13,7 +13,7 @@ use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 
 usesShared(new UsesMockPdkInstance(), new UsesAccountMock());
 it('creates fulfilment shipment from pdk shipment', function (array $input) {
@@ -81,13 +81,13 @@ it('uses shop default carrier V2 string when carrier is not pre-set', function (
     /** @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface $repo */
     $repo    = Pdk::get(PdkAccountRepositoryInterface::class);
     $account = $repo->getAccount();
-    $account->shops->first()->defaultCarrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $account->shops->first()->defaultCarrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
     $repo->store($account);
 
     $shipment = new Shipment();
 
     // The raw attribute holds the V2 string directly (no legacy-id round-trip).
-    expect($shipment->attributes['carrier'])->toBe(RefCapabilitiesSharedCarrierV2::POSTNL);
+    expect($shipment->attributes['carrier'])->toBe(RefCapabilitiesSharedCarrierV2::Postnl->value);
 });
 
 // Site 4: when carrier is pre-set, it wins; shop default is not consulted.
@@ -96,13 +96,13 @@ it('keeps pre-set carrier attribute when one is supplied', function () {
     /** @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface $repo */
     $repo    = Pdk::get(PdkAccountRepositoryInterface::class);
     $account = $repo->getAccount();
-    $account->shops->first()->defaultCarrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $account->shops->first()->defaultCarrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
     $repo->store($account);
 
-    $carrier  = factory(Carrier::class)->withCarrier(RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU)->make();
+    $carrier  = factory(Carrier::class)->withCarrier(RefCapabilitiesSharedCarrierV2::DhlForYou->value)->make();
     $shipment = new Shipment(['carrier' => $carrier]);
 
-    expect($shipment->attributes['carrier'])->toBe(RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU);
+    expect($shipment->attributes['carrier'])->toBe(RefCapabilitiesSharedCarrierV2::DhlForYou->value);
 });
 
 // Site 4: when carrier is not pre-set and shop has no default, the raw attribute remains null (no throw).

@@ -102,7 +102,6 @@ class PropositionConfig extends Model
     protected $casts = [
         'proposition' => PropositionMetadata::class,
         'applications' => 'array',
-        // @TODO INT-1439: type countryCode with the country codes of the SDK.
         'countryCode' => 'string',
         'subscriptions' => 'array',
         'internationalization' => 'array',

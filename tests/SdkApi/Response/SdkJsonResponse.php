@@ -4,59 +4,30 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Tests\SdkApi\Response;
 
-use GuzzleHttp\Psr7\Response;
-use GuzzleHttp\Psr7\Utils;
-use Psr\Http\Message\StreamInterface;
+use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
 /**
- * Base class for mocked responses returned to openapi-generator SDK clients.
+ * Base class for mocked JSON responses to the clients of the SDK.
  *
- * Unlike ExampleJsonResponse (legacy API), SDK client responses are plain JSON
- * with no 'data.{property}' envelope — the response body is the direct JSON
- * object the API returns and the ObjectSerializer deserialises.
- *
- * Subclasses implement getContent() to return the endpoint-specific payload.
+ * Unlike ExampleJsonResponse (legacy API), the payload has no 'data.{property}' envelope: it is the full body.
  */
-abstract class SdkJsonResponse extends Response
+abstract class SdkJsonResponse extends JsonMockResponse
 {
     /**
-     * @var null|array
+     * @param  null|array            $responseContent Override the default content
+     * @param  int                   $status
+     * @param  array<string, string> $headers
      */
-    protected $responseContent;
-
-    /**
-     * @param  null|array  $responseContent  Override the default response body
-     * @param  int         $status
-     * @param  array       $headers
-     * @param  null        $body
-     * @param  string      $version
-     * @param  string|null $reason
-     */
-    public function __construct(
-        ?array $responseContent = null,
-        int    $status = 200,
-        array  $headers = [],
-        $body = null,
-        string $version = '1.1',
-        ?string $reason = null
-    ) {
-        parent::__construct($status, array_merge(['Content-Type' => 'application/json'], $headers), $body, $version, $reason);
-        $this->responseContent = $responseContent;
-    }
-
-    /**
-     * @return \Psr\Http\Message\StreamInterface
-     */
-    public function getBody(): StreamInterface
+    public function __construct(protected ?array $responseContent = null, int $status = 200, array $headers = [])
     {
-        return Utils::streamFor(json_encode($this->getContent()));
+        parent::__construct($this->getPayload(), [
+            'http_code'        => $status,
+            'response_headers' => $headers,
+        ]);
     }
 
     /**
-     * Return the full JSON payload this response will serve.
-     * The shape must match what the corresponding openapi-generated model expects.
-     *
-     * @return array
+     * Return the full body, in the format of the API.
      */
-    abstract protected function getContent(): array;
+    abstract protected function getPayload(): array;
 }

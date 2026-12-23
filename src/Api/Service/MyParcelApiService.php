@@ -12,7 +12,8 @@ use MyParcelNL\Pdk\Settings\Model\AccountSettings;
 /**
  * Service for making API calls to the MyParcel API.
  *
- * @deprecated use the generated SDK instead. Use specific services from the SdkApi namespace, such as those in the MyParcelNL\Pdk\SdkApi\Service\CoreApi namespace.
+ * @deprecated Call MyParcel APIs through the clients in myparcelnl/sdk. This stays only for the Order v1 API, which has
+ *             no client in the SDK.
  */
 class MyParcelApiService extends AbstractApiService
 {

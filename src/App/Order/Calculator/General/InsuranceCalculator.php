@@ -16,7 +16,7 @@ use MyParcelNL\Pdk\Proposition\Service\PropositionService;
 use MyParcelNL\Pdk\Settings\Model\CarrierSettings;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseOptionsInsuranceOptionV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseOptionsInsuranceOptionV2;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 
 final class InsuranceCalculator extends AbstractPdkOrderOptionCalculator
@@ -89,13 +89,11 @@ final class InsuranceCalculator extends AbstractPdkOrderOptionCalculator
             return 0;
         }
 
-        $min     = $carrierInsurance->getMin();
-        $max     = $carrierInsurance->getMax();
-        $default = $carrierInsurance->getDefault();
+        $max = $carrierInsurance->max->amount ?? null;
 
-        $carrierMin     = $min ? $min->getAmount() : 0;
-        $carrierMax     = $max ? $max->getAmount() : null;
-        $carrierDefault = $default ? $default->getAmount() : $carrierMin;
+        $carrierMin     = (int) ($carrierInsurance->min->amount ?? 0);
+        $carrierMax     = null === $max ? null : (int) $max;
+        $carrierDefault = (int) ($carrierInsurance->default->amount ?? $carrierMin);
 
         // No insurance set? We still need to respect the carrier's minimum insurance amount or the request will fail.
         if (null === $amount || TriStateService::DISABLED === $amount) {
@@ -142,7 +140,7 @@ final class InsuranceCalculator extends AbstractPdkOrderOptionCalculator
     /**
      * Fetch the insurance option from the shipment-context capability.
      *
-     * @return null|\MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseOptionsInsuranceOptionV2
+     * @return null|\MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseOptionsInsuranceOptionV2
      */
     private function fetchShipmentInsurance(Carrier $carrier): ?RefCapabilitiesResponseOptionsInsuranceOptionV2
     {
@@ -156,24 +154,16 @@ final class InsuranceCalculator extends AbstractPdkOrderOptionCalculator
         }
 
         $args = [
-            'carrier'      => $carrier->carrier,
-            'recipient'    => $this->capabilitiesRecipient(),
-            'package_type' => $v2PackageType,
+            'carrier'     => $carrier->carrier,
+            'recipient'   => $this->capabilitiesRecipient(),
+            'packageType' => $v2PackageType,
         ];
 
         if ($v2DeliveryType) {
-            $args['delivery_type'] = $v2DeliveryType;
+            $args['deliveryType'] = $v2DeliveryType;
         }
 
-        $capability = $this->capabilitiesService->getRepository()->getCapabilities($args)[0] ?? null;
-
-        if (! $capability) {
-            return null;
-        }
-
-        $options = $capability->getOptions();
-
-        return $options ? $options->getInsurance() : null; // @phpstan-ignore-line SDK declares non-nullable but API may omit
+        return $this->capabilitiesService->getRepository()->getCapabilities($args)[0]->options->insurance ?? null;
     }
 
     /**

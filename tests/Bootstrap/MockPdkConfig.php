@@ -22,10 +22,9 @@ use MyParcelNL\Pdk\App\Webhook\Contract\PdkWebhookManagerInterface;
 use MyParcelNL\Pdk\App\Webhook\Contract\PdkWebhookServiceInterface;
 use MyParcelNL\Pdk\Audit\Contract\AuditServiceInterface;
 use MyParcelNL\Pdk\Carrier\Repository\CarrierCapabilitiesRepository;
-use MyParcelNL\Pdk\SdkApi\Contract\SdkClientFactoryInterface;
 use MyParcelNL\Pdk\SdkApi\Service\CoreApiPrivate\ShippingRule\ImplicationsService;
 use MyParcelNL\Pdk\SdkApi\Service\Iam\WhoamiService;
-use MyParcelNL\Pdk\Tests\SdkApi\MockSdkClientFactory;
+use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
 use MyParcelNL\Pdk\Audit\Contract\PdkAuditRepositoryInterface;
 use MyParcelNL\Pdk\Audit\Service\AuditService;
 use MyParcelNL\Pdk\Base\Concern\PdkInterface;
@@ -40,6 +39,7 @@ use MyParcelNL\Pdk\KeyValueStore\Contract\KeyValueStoreInterface;
 use MyParcelNL\Pdk\Language\Contract\LanguageServiceInterface;
 use MyParcelNL\Pdk\Tests\Api\Guzzle7ClientAdapter;
 use Psr\Log\LoggerInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 use function DI\autowire;
 use function DI\factory;
 use function DI\get;
@@ -107,7 +107,7 @@ class MockPdkConfig
             ViewServiceInterface::class                 => get(MockViewService::class),
 
             // Covers every SdkApi service at once, so none of them can reach the network.
-            SdkClientFactoryInterface::class            => get(MockSdkClientFactory::class),
+            HttpClientInterface::class                  => factory([MockSdkApiHandler::class, 'createHttpClient']),
 
             // Still bound individually: these two stub canned return values, not just transport.
             ImplicationsService::class                  => get(MockImplicationsService::class),

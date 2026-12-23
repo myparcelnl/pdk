@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\App\Options\Definition;
 
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentShipmentOptions;
-use MyParcelNL\Sdk\Support\Str;
-
 final class CollectDefinition extends AbstractOrderOptionDefinition
 {
     public function getShipmentOptionsKey(): string
     {
-        return Str::camel(RefShipmentShipmentOptions::attributeMap()['collect']);
+        return $this->getSdkShipmentOption('collect');
     }
 
     /**

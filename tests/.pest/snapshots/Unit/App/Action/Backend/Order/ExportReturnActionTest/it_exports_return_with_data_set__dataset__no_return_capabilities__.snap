@@ -688,6 +688,28 @@
                         "deliveryType": "STANDARD_DELIVERY",
                         "packageType": "PACKAGE"
                     },
+                    "GOFO": {
+                        "labelAmount": 1,
+                        "shipmentOptions": {
+                            "requiresAgeVerification": 0,
+                            "returnOnFirstFailedDelivery": 0,
+                            "hideSender": 0,
+                            "insurance": 0,
+                            "oversizedPackage": 0,
+                            "recipientOnlyDelivery": 0,
+                            "priorityDelivery": 0,
+                            "sameDayDelivery": 0,
+                            "saturdayDelivery": 0,
+                            "requiresSignature": 0,
+                            "noTracking": 0,
+                            "requiresReceiptCode": 0,
+                            "scheduledCollection": 0,
+                            "freshFood": 0,
+                            "frozen": 0
+                        },
+                        "deliveryType": "STANDARD_DELIVERY",
+                        "packageType": "PACKAGE"
+                    },
                     "INPOST": {
                         "labelAmount": 1,
                         "shipmentOptions": {
@@ -843,6 +865,28 @@
                         "packageType": "PACKAGE"
                     },
                     "VIA_TIM": {
+                        "labelAmount": 1,
+                        "shipmentOptions": {
+                            "requiresAgeVerification": 0,
+                            "returnOnFirstFailedDelivery": 0,
+                            "hideSender": 0,
+                            "insurance": 0,
+                            "oversizedPackage": 0,
+                            "recipientOnlyDelivery": 0,
+                            "priorityDelivery": 0,
+                            "sameDayDelivery": 0,
+                            "saturdayDelivery": 0,
+                            "requiresSignature": 0,
+                            "noTracking": 0,
+                            "requiresReceiptCode": 0,
+                            "scheduledCollection": 0,
+                            "freshFood": 0,
+                            "frozen": 0
+                        },
+                        "deliveryType": "STANDARD_DELIVERY",
+                        "packageType": "PACKAGE"
+                    },
+                    "INSTABEE": {
                         "labelAmount": 1,
                         "shipmentOptions": {
                             "requiresAgeVerification": 0,
@@ -1186,6 +1230,28 @@
                         "deliveryType": "STANDARD_DELIVERY",
                         "packageType": "PACKAGE"
                     },
+                    "GOFO": {
+                        "labelAmount": 1,
+                        "shipmentOptions": {
+                            "requiresAgeVerification": 0,
+                            "returnOnFirstFailedDelivery": 0,
+                            "hideSender": 0,
+                            "insurance": 0,
+                            "oversizedPackage": 0,
+                            "recipientOnlyDelivery": 0,
+                            "priorityDelivery": 0,
+                            "sameDayDelivery": 0,
+                            "saturdayDelivery": 0,
+                            "requiresSignature": 0,
+                            "noTracking": 0,
+                            "requiresReceiptCode": 0,
+                            "scheduledCollection": 0,
+                            "freshFood": 0,
+                            "frozen": 0
+                        },
+                        "deliveryType": "STANDARD_DELIVERY",
+                        "packageType": "PACKAGE"
+                    },
                     "INPOST": {
                         "labelAmount": 1,
                         "shipmentOptions": {
@@ -1341,6 +1407,28 @@
                         "packageType": "PACKAGE"
                     },
                     "VIA_TIM": {
+                        "labelAmount": 1,
+                        "shipmentOptions": {
+                            "requiresAgeVerification": 0,
+                            "returnOnFirstFailedDelivery": 0,
+                            "hideSender": 0,
+                            "insurance": 0,
+                            "oversizedPackage": 0,
+                            "recipientOnlyDelivery": 0,
+                            "priorityDelivery": 0,
+                            "sameDayDelivery": 0,
+                            "saturdayDelivery": 0,
+                            "requiresSignature": 0,
+                            "noTracking": 0,
+                            "requiresReceiptCode": 0,
+                            "scheduledCollection": 0,
+                            "freshFood": 0,
+                            "frozen": 0
+                        },
+                        "deliveryType": "STANDARD_DELIVERY",
+                        "packageType": "PACKAGE"
+                    },
+                    "INSTABEE": {
                         "labelAmount": 1,
                         "shipmentOptions": {
                             "requiresAgeVerification": 0,

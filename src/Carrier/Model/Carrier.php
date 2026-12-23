@@ -7,29 +7,29 @@ namespace MyParcelNL\Pdk\Carrier\Model;
 use MyParcelNL\Pdk\App\Options\Contract\OrderOptionDefinitionInterface;
 use MyParcelNL\Pdk\Base\Model\SdkBackedModel;
 use MyParcelNL\Pdk\Facade\Pdk;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseContractDefinitionsV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ModelInterface;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsInsuranceOptionV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsOptionV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedOptionsBaseOptionV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseContractDefinitionsV2;
 use MyParcelNL\Sdk\Services\Capabilities\SupportedCapabilitiesFilter;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 
 /**
- * Instantiate a Carrier model based on existing known data when passed an ID/Name, or creates a new Carrier model based on the data passed to the constructor.
- * If nothing is passed, the configured default carrier is returned.
+ * Carrier with the data that is passed to the constructor.
+ *
+ * To fetch existing carriers from account data, use CarrierRepository instead.
  *
  * This Carrier model is modelled on top of the carrier as returned by the shipments/capabilities endpoint with additional metadata.
  * This gives us the relevant information about the carrier that we need to use, where the other API endpoints only concern themselves with being passed the ID/Name of the carrier.
  *
  *
  * Properties from the backing RefCapabilitiesContractDefinitionsResponseContractDefinitionsV2 SDK model
+ *
+ * @see \MyParcelNL\Pdk\Carrier\Repository\CarrierRepository
+ *
  * @property string $carrier          Carrier name in CONSTANT_CASE from contract definitions
  * @property string[]|null  $packageTypes     Available package types as an array of CONSTANT_CASE strings from contract definitions
- * @property \MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2|null  $options          Available shipment options including default/required states and additional metadata for options (e.g. insurance suboptions and their constraints)
+ * @property \MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2|null  $options          Available shipment options including default/required states and additional metadata for options (e.g. insurance suboptions and their constraints)
  * @property string[]|null  $deliveryTypes    Available delivery types as an array of CONSTANT_CASE strings from contract definitions
  * @property string[]|null  $transactionTypes Available transaction types as an array of CONSTANT_CASE strings from contract definitions
- * @property \MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseCollo|null  $collo            Collo constraints
+ * @property \MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseCollo|null  $collo            Collo constraints
  */
 class Carrier extends SdkBackedModel
 {
@@ -89,19 +89,6 @@ class Carrier extends SdkBackedModel
     protected $casts = [];
 
     /**
-     * Create a new Carrier model instance with the provided data.
-     *
-     * To fetch existing carriers from account data, use CarrierRepository instead.
-     *
-     * @param  null|array $data
-     * @see \MyParcelNL\Pdk\Carrier\Repository\CarrierRepository
-     */
-    public function __construct(?array $data = null)
-    {
-        parent::__construct($data ?? []);
-    }
-
-    /**
      * Cached allowlist of registered capabilities keys, shared across all Carrier instances.
      *
      * @var null|array<string, true>
@@ -113,7 +100,7 @@ class Carrier extends SdkBackedModel
      *
      * Capabilities responses may carry options the PDK has no calculator/UI label for; those
      * are stripped at the SDK boundary so they never reach the admin or checkout. Keys are
-     * camelCase to match the SDK options model's attributeMap. Cached because definitions
+     * camelCase to match the properties of the SDK options model. Cached because definitions
      * don't change at runtime.
      *
      * @return array<string, true>
@@ -136,36 +123,5 @@ class Carrier extends SdkBackedModel
         }
 
         return self::$registeredCapabilitiesKeys;
-    }
-
-    /**
-     * Utility helper to directly get the option definition for a shipment option by its capabilities key.
-     * Avoids having to chain through multiple levels of getters and null checks to get to the same data, as this is a common action when working with carriers and their options.
-     *
-     * The native type is the SDK ModelInterface, so an option class that a newer SDK adds does not throw a TypeError.
-     *
-     * @param  string $capabilitiesKey camelCase key, e.g. 'requiresSignature'
-     *
-     * @return null|RefCapabilitiesContractDefinitionsResponseOptionsOptionV2|RefCapabilitiesContractDefinitionsResponseOptionsInsuranceOptionV2|RefCapabilitiesSharedOptionsBaseOptionV2
-     */
-    public function getOptionMetadata(string $capabilitiesKey): ?ModelInterface
-    {
-        if (! $this->options) {
-            return null;
-        }
-
-        $getter = 'get' . ucfirst($capabilitiesKey);
-
-        if (! method_exists($this->options, $getter)) {
-            return null;
-        }
-
-        $option = $this->options->$getter();
-
-        if (! $option || ! method_exists($option, 'getIsRequired')) {
-            return null;
-        }
-
-        return $option;
     }
 }

@@ -29,7 +29,7 @@ use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\mockPdkProperty;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 
 usesShared(new UsesMockPdkInstance(), new UsesAccountMock());
@@ -42,7 +42,7 @@ afterEach(function () {
 
 it('calculates insurance', function (array $input, int $result) {
     $reset   = mockPdkProperty('orderCalculators', [InsuranceCalculator::class]);
-    $carrier = $input['carrier'] ?? RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = $input['carrier'] ?? RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     factory(Settings::class)
         ->withCarrier(
@@ -339,27 +339,27 @@ it('calculates insurance', function (array $input, int $result) {
             'result' => 10000,
         ],
 
-        sprintf('carrier %s', RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU) => [
+        sprintf('carrier %s', RefCapabilitiesSharedCarrierV2::DhlForYou->value) => [
             [
                 'orderPrice' => 160000,
-                'carrier'    => RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU,
+                'carrier'    => RefCapabilitiesSharedCarrierV2::DhlForYou->value,
             ],
             'result' => 200000,
         ],
 
-        sprintf('carrier %s', RefCapabilitiesSharedCarrierV2::DHL_EUROPLUS) => [
+        sprintf('carrier %s', RefCapabilitiesSharedCarrierV2::DhlEuroplus->value) => [
             [
                 'country'    => 'DE',
                 'orderPrice' => 360000,
-                'carrier'    => RefCapabilitiesSharedCarrierV2::DHL_EUROPLUS,
+                'carrier'    => RefCapabilitiesSharedCarrierV2::DhlEuroplus->value,
             ],
             'result' => 400000,
         ],
 
-        sprintf('carrier %s', RefCapabilitiesSharedCarrierV2::GLS) => [
+        sprintf('carrier %s', RefCapabilitiesSharedCarrierV2::Gls->value) => [
             [
                 'orderPrice' => 10000,
-                'carrier'    => RefCapabilitiesSharedCarrierV2::GLS,
+                'carrier'    => RefCapabilitiesSharedCarrierV2::Gls->value,
             ],
             'result' => 10000,
         ],
@@ -373,10 +373,10 @@ it('calculates insurance for fixed insurance amount when insurance is disabled',
     factory(Shop::class)
         ->withCarriers(
             factory(CarrierCollection::class)
-                ->push(factory(Carrier::class)->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::POSTNL))
+                ->push(factory(Carrier::class)->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::Postnl->value))
                 ->push(
                     factory(Carrier::class)
-                        ->withCarrier(RefCapabilitiesSharedCarrierV2::DPD)
+                        ->withCarrier(RefCapabilitiesSharedCarrierV2::Dpd->value)
                         ->withInsurance(52000, 52000, 52000)
                 )
         )
@@ -384,7 +384,7 @@ it('calculates insurance for fixed insurance amount when insurance is disabled',
 
     factory(Settings::class)
         ->withCarrier(
-            RefCapabilitiesSharedCarrierV2::DPD,
+            RefCapabilitiesSharedCarrierV2::Dpd->value,
             [
                 (new InsuranceDefinition())->getCarrierSettingsKey() => false,
             ]
@@ -394,7 +394,7 @@ it('calculates insurance for fixed insurance amount when insurance is disabled',
     $order = factory(PdkOrder::class)
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
-                ->withCarrier(RefCapabilitiesSharedCarrierV2::DPD)
+                ->withCarrier(RefCapabilitiesSharedCarrierV2::Dpd->value)
                 ->withShipmentOptions(factory(ShipmentOptions::class)->withInsurance(0))
         )
         ->make();
@@ -415,17 +415,17 @@ it('returns capabilities default amount when no insurance is set on the order', 
     factory(Shop::class)
         ->withCarriers(
             factory(CarrierCollection::class)
-                ->push(factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::POSTNL))
+                ->push(factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::Postnl->value))
                 ->push(
                     factory(Carrier::class)
-                        ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS)
+                        ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value)
                         ->withInsurance(50000, 0, 200000)
                 )
         )
         ->store();
 
     factory(Settings::class)
-        ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS, [
+        ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value, [
             (new InsuranceDefinition())->getCarrierSettingsKey() => false,
         ])
         ->store();
@@ -433,7 +433,7 @@ it('returns capabilities default amount when no insurance is set on the order', 
     $order = factory(PdkOrder::class)
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
-                ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS)
+                ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value)
                 ->withShipmentOptions(factory(ShipmentOptions::class)->withInsurance(-1))
         )
         ->make();
@@ -454,17 +454,17 @@ it('capabilities fallback: order price rounds up to the nearest tier', function 
     factory(Shop::class)
         ->withCarriers(
             factory(CarrierCollection::class)
-                ->push(factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::POSTNL))
+                ->push(factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::Postnl->value))
                 ->push(
                     factory(Carrier::class)
-                        ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS)
+                        ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value)
                         ->withInsurance(0, 0, 200000)
                 )
         )
         ->store();
 
     factory(Settings::class)
-        ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS, [
+        ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value, [
             (new InsuranceDefinition())->getCarrierSettingsKey()                  => true,
             CarrierSettings::EXPORT_INSURANCE_FROM_AMOUNT      => 0,
             CarrierSettings::EXPORT_INSURANCE_PRICE_PERCENTAGE => 100,
@@ -477,7 +477,7 @@ it('capabilities fallback: order price rounds up to the nearest tier', function 
 
     $order = factory(PdkOrder::class)
         ->withShippingAddress(factory(ShippingAddress::class)->withCc('NL'))
-        ->withDeliveryOptions(factory(DeliveryOptions::class)->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS))
+        ->withDeliveryOptions(factory(DeliveryOptions::class)->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value))
         ->withLines([factory(PdkOrderLine::class)->withProduct('trunkrs-product')->withPrice(100001)])
         ->make();
 
@@ -498,17 +498,17 @@ it('capabilities fallback: order price exceeding capabilities max is capped at c
     factory(Shop::class)
         ->withCarriers(
             factory(CarrierCollection::class)
-                ->push(factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::POSTNL))
+                ->push(factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::Postnl->value))
                 ->push(
                     factory(Carrier::class)
-                        ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS)
+                        ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value)
                         ->withInsurance(0, 0, 200000)
                 )
         )
         ->store();
 
     factory(Settings::class)
-        ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS, [
+        ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value, [
             (new InsuranceDefinition())->getCarrierSettingsKey()                  => true,
             CarrierSettings::EXPORT_INSURANCE_FROM_AMOUNT      => 0,
             CarrierSettings::EXPORT_INSURANCE_PRICE_PERCENTAGE => 100,
@@ -521,7 +521,7 @@ it('capabilities fallback: order price exceeding capabilities max is capped at c
 
     $order = factory(PdkOrder::class)
         ->withShippingAddress(factory(ShippingAddress::class)->withCc('NL'))
-        ->withDeliveryOptions(factory(DeliveryOptions::class)->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS))
+        ->withDeliveryOptions(factory(DeliveryOptions::class)->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value))
         ->withLines([factory(PdkOrderLine::class)->withProduct('trunkrs-product-large')->withPrice(1000000)])
         ->make();
 
@@ -540,17 +540,17 @@ it('carrier bounds: settings upTo below carrier min is raised to carrier min', f
     factory(Shop::class)
         ->withCarriers(
             factory(CarrierCollection::class)
-                ->push(factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::POSTNL))
+                ->push(factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::Postnl->value))
                 ->push(
                     factory(Carrier::class)
-                        ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS)
+                        ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value)
                         ->withInsurance(50000, 50000, 200000)
                 )
         )
         ->store();
 
     factory(Settings::class)
-        ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS, [
+        ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value, [
             (new InsuranceDefinition())->getCarrierSettingsKey()                  => true,
             CarrierSettings::EXPORT_INSURANCE_FROM_AMOUNT      => 0,
             CarrierSettings::EXPORT_INSURANCE_PRICE_PERCENTAGE => 100,
@@ -562,7 +562,7 @@ it('carrier bounds: settings upTo below carrier min is raised to carrier min', f
 
     $order = factory(PdkOrder::class)
         ->withShippingAddress(factory(ShippingAddress::class)->withCc('NL'))
-        ->withDeliveryOptions(factory(DeliveryOptions::class)->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS))
+        ->withDeliveryOptions(factory(DeliveryOptions::class)->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value))
         ->withLines([factory(PdkOrderLine::class)->withProduct('bounds-product')->withPrice(100000)])
         ->make();
 
@@ -581,17 +581,17 @@ it('carrier bounds: settings percentage result below carrier min is raised to ca
     factory(Shop::class)
         ->withCarriers(
             factory(CarrierCollection::class)
-                ->push(factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::POSTNL))
+                ->push(factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::Postnl->value))
                 ->push(
                     factory(Carrier::class)
-                        ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS)
+                        ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value)
                         ->withInsurance(50000, 50000, 200000)
                 )
         )
         ->store();
 
     factory(Settings::class)
-        ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS, [
+        ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value, [
             (new InsuranceDefinition())->getCarrierSettingsKey()                  => true,
             CarrierSettings::EXPORT_INSURANCE_FROM_AMOUNT      => 0,
             CarrierSettings::EXPORT_INSURANCE_PRICE_PERCENTAGE => 10,
@@ -603,7 +603,7 @@ it('carrier bounds: settings percentage result below carrier min is raised to ca
 
     $order = factory(PdkOrder::class)
         ->withShippingAddress(factory(ShippingAddress::class)->withCc('NL'))
-        ->withDeliveryOptions(factory(DeliveryOptions::class)->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS))
+        ->withDeliveryOptions(factory(DeliveryOptions::class)->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value))
         ->withLines([factory(PdkOrderLine::class)->withProduct('pct-product')->withPrice(10000)])
         ->make();
 
@@ -621,10 +621,10 @@ it('carrier bounds: explicit amount below carrier min is raised to carrier min',
     factory(Shop::class)
         ->withCarriers(
             factory(CarrierCollection::class)
-                ->push(factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::POSTNL))
+                ->push(factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::Postnl->value))
                 ->push(
                     factory(Carrier::class)
-                        ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS)
+                        ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value)
                         ->withInsurance(50000, 50000, 200000)
                 )
         )
@@ -634,7 +634,7 @@ it('carrier bounds: explicit amount below carrier min is raised to carrier min',
         ->withShippingAddress(factory(ShippingAddress::class)->withCc('NL'))
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
-                ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS)
+                ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value)
                 ->withShipmentOptions(factory(ShipmentOptions::class)->withInsurance(1000))
         )
         ->make();
@@ -653,10 +653,10 @@ it('carrier bounds: explicit amount above carrier max is capped to carrier max',
     factory(Shop::class)
         ->withCarriers(
             factory(CarrierCollection::class)
-                ->push(factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::POSTNL))
+                ->push(factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::Postnl->value))
                 ->push(
                     factory(Carrier::class)
-                        ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS)
+                        ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value)
                         ->withInsurance(0, 0, 100000)
                 )
         )
@@ -666,7 +666,7 @@ it('carrier bounds: explicit amount above carrier max is capped to carrier max',
         ->withShippingAddress(factory(ShippingAddress::class)->withCc('NL'))
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
-                ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS)
+                ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value)
                 ->withShipmentOptions(factory(ShipmentOptions::class)->withInsurance(500000))
         )
         ->make();
@@ -686,17 +686,17 @@ it('carrier bounds: inherit with insurance disabled and carrier min > 0 uses def
     factory(Shop::class)
         ->withCarriers(
             factory(CarrierCollection::class)
-                ->push(factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::POSTNL))
+                ->push(factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::Postnl->value))
                 ->push(
                     factory(Carrier::class)
-                        ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS)
+                        ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value)
                         ->withInsurance(0, 50000, 200000)
                 )
         )
         ->store();
 
     factory(Settings::class)
-        ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS, [
+        ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value, [
             (new InsuranceDefinition())->getCarrierSettingsKey() => false,
         ])
         ->store();
@@ -704,7 +704,7 @@ it('carrier bounds: inherit with insurance disabled and carrier min > 0 uses def
     $order = factory(PdkOrder::class)
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
-                ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS)
+                ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value)
         )
         ->make();
 
@@ -724,17 +724,17 @@ it('carrier bounds: settings fromAmount threshold still returns carrier min, not
     factory(Shop::class)
         ->withCarriers(
             factory(CarrierCollection::class)
-                ->push(factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::POSTNL))
+                ->push(factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::Postnl->value))
                 ->push(
                     factory(Carrier::class)
-                        ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS)
+                        ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value)
                         ->withInsurance(50000, 50000, 200000)
                 )
         )
         ->store();
 
     factory(Settings::class)
-        ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS, [
+        ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value, [
             (new InsuranceDefinition())->getCarrierSettingsKey()                  => true,
             CarrierSettings::EXPORT_INSURANCE_FROM_AMOUNT      => 100,
             CarrierSettings::EXPORT_INSURANCE_PRICE_PERCENTAGE => 100,
@@ -746,7 +746,7 @@ it('carrier bounds: settings fromAmount threshold still returns carrier min, not
 
     $order = factory(PdkOrder::class)
         ->withShippingAddress(factory(ShippingAddress::class)->withCc('NL'))
-        ->withDeliveryOptions(factory(DeliveryOptions::class)->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS))
+        ->withDeliveryOptions(factory(DeliveryOptions::class)->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value))
         ->withLines([factory(PdkOrderLine::class)->withProduct('low-product')->withPrice(5000)])
         ->make();
 
@@ -767,17 +767,17 @@ it('keeps the requested amount when the shipment capability advertises insurance
     factory(Shop::class)
         ->withCarriers(
             factory(CarrierCollection::class)
-                ->push(factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::POSTNL))
+                ->push(factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::Postnl->value))
                 ->push(
                     factory(Carrier::class)
-                        ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS)
+                        ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value)
                         ->withOptions(['insurance' => ['isRequired' => false, 'isSelectedByDefault' => false]])
                 )
         )
         ->store();
 
     factory(Settings::class)
-        ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS, [
+        ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value, [
             (new InsuranceDefinition())->getCarrierSettingsKey() => true,
             CarrierSettings::EXPORT_INSURANCE_UP_TO              => 200000,
         ])
@@ -786,7 +786,7 @@ it('keeps the requested amount when the shipment capability advertises insurance
     $order = factory(PdkOrder::class)
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
-                ->withCarrier(RefCapabilitiesSharedCarrierV2::TRUNKRS)
+                ->withCarrier(RefCapabilitiesSharedCarrierV2::Trunkrs->value)
                 ->withShipmentOptions(factory(ShipmentOptions::class)->withInsurance(10000))
         )
         ->make();
@@ -811,7 +811,7 @@ it('applies the insure-from threshold when insurance is enabled via carrier sett
     mockPdkProperty('orderCalculators', [TriStateOptionCalculator::class, InsuranceCalculator::class]);
 
     factory(Settings::class)
-        ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL, [
+        ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value, [
             (new InsuranceDefinition())->getCarrierSettingsKey() => true,
             CarrierSettings::EXPORT_INSURANCE_FROM_AMOUNT        => 700,
             CarrierSettings::EXPORT_INSURANCE_PRICE_PERCENTAGE   => 100,
@@ -826,7 +826,7 @@ it('applies the insure-from threshold when insurance is enabled via carrier sett
 
     $order = factory(PdkOrder::class)
         ->withShippingAddress(factory(ShippingAddress::class)->withCc('NL'))
-        ->withDeliveryOptions(factory(DeliveryOptions::class)->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL))
+        ->withDeliveryOptions(factory(DeliveryOptions::class)->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value))
         ->withLines([
             factory(PdkOrderLine::class)
                 ->withProduct('threshold-product')

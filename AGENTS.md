@@ -68,8 +68,7 @@ The delivery options widget has no link command. To test a local build, serve `a
 
 ## Endpoints
 
-- New endpoints and major refactors must use the definitions as available in the generated clients in the SDK
-- Treat API requests and responses defined within the PDK as legacy and deprecated
+- Call MyParcel APIs through the clients and services in `myparcelnl/sdk`. Do not build HTTP requests in the PDK. When the SDK has no client for an endpoint, add it to the SDK first.
 - A PDK action (`config/actions.php`, called through `PdkEndpoint` or `Actions::execute()`) reads its input from one place per kind of value. Keep it this way, so the PDK, js-pdk and every plugin send each value in the same place:
   - `action` and every parameter that selects or configures what an action does, such as ids, flags and label options, are in the query string, also for a POST. Read them from `$request->query`. Read a value that can be an array with `$request->query->all()[$key]`, because `InputBag::get()` throws an exception for an array.
   - Data that the action stores or forwards, such as settings, account data or a capabilities request, is the JSON request body. Read it with `$request->getContent()`.

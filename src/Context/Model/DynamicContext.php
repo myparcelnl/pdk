@@ -150,11 +150,11 @@ class DynamicContext extends Model
                     continue;
                 }
 
-                $option       = $carrier && $capabilitiesKey ? $carrier->getOptionMetadata($capabilitiesKey) : null;
+                $option       = $capabilitiesKey ? $carrier->options->{$capabilitiesKey} ?? null : null;
                 $currentValue = $carrierSettings->getAttribute($carrierSettingsKey);
 
                 // isRequired: force ENABLED regardless of stored value
-                if ($option && $option->getIsRequired()) {
+                if ($option->isRequired ?? false) {
                     $carrierSettings->setAttribute($carrierSettingsKey, TriStateService::ENABLED);
                     continue;
                 }
@@ -164,7 +164,7 @@ class DynamicContext extends Model
                 }
 
                 // isSelectedByDefault: resolve INHERIT against current capability default
-                if ($option && $option->getIsSelectedByDefault()) {
+                if ($option->isSelectedByDefault ?? false) {
                     $carrierSettings->setAttribute($carrierSettingsKey, TriStateService::ENABLED);
                     continue;
                 }

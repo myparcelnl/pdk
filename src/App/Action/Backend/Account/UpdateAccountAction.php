@@ -16,7 +16,6 @@ use MyParcelNL\Pdk\Facade\Actions;
 use MyParcelNL\Pdk\Facade\Logger;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Proposition\Service\PropositionService;
-use MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\CapabilitiesService;
 use MyParcelNL\Pdk\SdkApi\Service\CoreApiPrivate\ShippingRule\ImplicationsService;
 use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
 use MyParcelNL\Pdk\Settings\Model\AccountSettings;
@@ -46,11 +45,6 @@ class UpdateAccountAction implements ActionInterface
     protected CarrierCapabilitiesRepository $carrierCapabilitiesRepository;
 
     /**
-     * @var \MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\CapabilitiesService
-     */
-    protected CapabilitiesService $capabilitiesService;
-
-    /**
      * @var \MyParcelNL\Pdk\SdkApi\Service\CoreApiPrivate\ShippingRule\ImplicationsService
      */
     protected ImplicationsService $implicationsService;
@@ -60,7 +54,6 @@ class UpdateAccountAction implements ActionInterface
         PdkAccountRepositoryInterface      $pdkAccountRepository,
         AccountRepository                  $accountRepository,
         CarrierCapabilitiesRepository      $carrierCapabilitiesRepository,
-        CapabilitiesService                $capabilitiesService,
         ImplicationsService                $implicationsService,
         private readonly CacheInterface    $cache
     ) {
@@ -68,7 +61,6 @@ class UpdateAccountAction implements ActionInterface
         $this->pdkAccountRepository           = $pdkAccountRepository;
         $this->accountRepository              = $accountRepository;
         $this->carrierCapabilitiesRepository  = $carrierCapabilitiesRepository;
-        $this->capabilitiesService            = $capabilitiesService;
         $this->implicationsService            = $implicationsService;
     }
 
@@ -171,11 +163,6 @@ class UpdateAccountAction implements ActionInterface
         $accountSettings  = new AccountSettings($mergedData);
 
         $this->pdkSettingsRepository->storeSettings($accountSettings);
-
-        // SDK services capture the API key on their Configuration at construction (DI-time, before
-        // this request stored the new key). Refresh each service that this request will still call.
-        $this->capabilitiesService->refreshApiConfig();
-        $this->implicationsService->refreshApiConfig();
 
         return $accountSettings;
     }

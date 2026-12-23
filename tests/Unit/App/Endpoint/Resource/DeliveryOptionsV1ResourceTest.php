@@ -7,7 +7,6 @@ namespace MyParcelNL\Pdk\Tests\Unit\App\Endpoint\Resource;
 use ArrayObject;
 use MyParcelNL\Pdk\App\Endpoint\Resource\DeliveryOptionsV1Resource;
 use MyParcelNL\Pdk\App\Options\Definition\DirectReturnDefinition;
-use MyParcelNL\Pdk\Carrier\Contract\CarrierRepositoryInterface;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
@@ -16,11 +15,10 @@ use MyParcelNL\Pdk\Shipment\Model\ShipmentOptions;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
-use MyParcelNL\Sdk\Client\Generated\OrderApi\Model\Carrier as OrderApiCarrier;
-use MyParcelNL\Sdk\Client\Generated\OrderApi\Model\DeliveryType as OrderApiDeliveryType;
-use MyParcelNL\Sdk\Client\Generated\OrderApi\Model\PackageType as OrderApiPackageType;
-use MyParcelNL\Sdk\Client\Generated\OrderApi\Model\ShipmentOptions as ModelShipmentOptions;
+use MyParcelNL\Sdk\Client\Generated\Jane\OrderApi\Model\Carrier as OrderApiCarrier;
+use MyParcelNL\Sdk\Client\Generated\Jane\OrderApi\Model\DeliveryType as OrderApiDeliveryType;
+use MyParcelNL\Sdk\Client\Generated\Jane\OrderApi\Model\PackageType as OrderApiPackageType;
+use MyParcelNL\Sdk\Client\Generated\Jane\OrderApi\Model\ShipmentOptions as ModelShipmentOptions;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 
 use function MyParcelNL\Pdk\Tests\factory;
@@ -181,10 +179,8 @@ it('formats date as null when not set', function () {
 });
 
 it('correctly returns a pickup location when applicable', function () {
-    $carrier = Pdk::get(CarrierRepositoryInterface::class)->find('POSTNL');
-    $carrier->deliveryTypes = [RefTypesDeliveryTypeV2::PICKUP];
     $deliveryOptions = new DeliveryOptions([
-        'carrier' => $carrier,
+        'carrier' => 'POSTNL',
         'deliveryType' => 'pickup',
     ]);
 
@@ -227,7 +223,7 @@ it('correctly returns a pickup location when applicable', function () {
 });
 
 it('formats every SDK carrier that the Order API accepts', function () {
-    $allowed = OrderApiCarrier::getAllowableEnumValues();
+    $allowed = array_column(OrderApiCarrier::cases(), 'value');
 
     foreach (array_keys(ApiMapperService::forCarrier()->v2ToIdMap()) as $carrierName) {
         if (! in_array($carrierName, $allowed, true)) {
@@ -247,8 +243,8 @@ it('formats all complete SDK type mappings as valid Order API values', function 
     $options = new DeliveryOptions([$attribute => $name]);
     $result  = (new DeliveryOptionsV1Resource($options))->format();
     $allowed = $attribute === 'packageType'
-        ? OrderApiPackageType::getAllowableEnumValues()
-        : OrderApiDeliveryType::getAllowableEnumValues();
+        ? array_column(OrderApiPackageType::cases(), 'value')
+        : array_column(OrderApiDeliveryType::cases(), 'value');
 
     $expected = in_array($v2Name, $allowed, true) ? $v2Name : null;
 
@@ -257,8 +253,8 @@ it('formats all complete SDK type mappings as valid Order API values', function 
 
 it('preserves valid Order API types outside the Core API map', function (string $attribute) {
     $allowedValues = $attribute === 'packageType'
-        ? OrderApiPackageType::getAllowableEnumValues()
-        : OrderApiDeliveryType::getAllowableEnumValues();
+        ? array_column(OrderApiPackageType::cases(), 'value')
+        : array_column(OrderApiDeliveryType::cases(), 'value');
 
     foreach ($allowedValues as $v2Name) {
         $options = new DeliveryOptions();
@@ -325,9 +321,11 @@ it('sends direct return as a return after a failed delivery, not as an inbound d
 
     $result = (new DeliveryOptionsV1Resource(new DeliveryOptions(['shipmentOptions' => $shipmentOptions])))->format();
 
+    $orderApiOptions = (new ModelShipmentOptions())->definedProperties();
+
     expect($result['shipmentOptions'])
-        ->toHaveKey(ModelShipmentOptions::attributeMap()['return_on_first_failed_delivery'])
-        ->not()->toHaveKey(ModelShipmentOptions::attributeMap()['print_return_label_at_drop_off']);
+        ->toHaveKey($orderApiOptions['returnOnFirstFailedDelivery'])
+        ->not()->toHaveKey($orderApiOptions['printReturnLabelAtDropOff']);
 });
 
 it('never sends the retired tracked option', function () {

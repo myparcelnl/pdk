@@ -13,15 +13,15 @@ namespace MyParcelNL\Pdk\Tests\SdkApi\Response;
  * Pass a custom $results array to the constructor to override defaults for a specific test:
  *   new ExampleCapabilitiesResponse([['carrier' => 'POSTNL', ...]])
  *
- * @see \MyParcelNL\Sdk\Client\Generated\CoreApi\Model\CapabilitiesResponsesCapabilitiesV2
- * @see \MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseCapabilityV2
+ * @see \MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\CapabilitiesResponsesCapabilitiesV2
+ * @see \MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseCapabilityV2
  */
 class ExampleCapabilitiesResponse extends SdkJsonResponse
 {
     /**
      * @return array
      */
-    protected function getContent(): array
+    protected function getPayload(): array
     {
         return [
             'results' => $this->responseContent ?? [],

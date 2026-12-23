@@ -28,9 +28,9 @@ use MyParcelNL\Pdk\Tests\Bootstrap\MockPdkFactory;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
-use MyParcelNL\Sdk\Client\Generated\OrderApi\Model\ShipmentOptions as OrderApiShipmentOptions;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\OrderApi\Model\ShipmentOptions as OrderApiShipmentOptions;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 use PHPUnit\Framework\Assert;
 use stdClass;
@@ -318,8 +318,8 @@ it('returns a response which matches the openApi schema when the order has no sh
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
                 ->withCarrier('POSTNL')
-                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE)
-                ->withDeliveryType(ApiMapperService::forDeliveryType()->legacyNameFromV2Name(RefTypesDeliveryTypeV2::PICKUP))
+                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value)
+                ->withDeliveryType(ApiMapperService::forDeliveryType()->legacyNameFromV2Name(RefTypesDeliveryTypeV2::Pickup->value))
                 ->withShipmentOptions([])
                 ->withPickupLocation(
                     factory(RetailLocation::class)
@@ -348,8 +348,8 @@ it('returns the Order API location type for the pickup location type from the ch
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
                 ->withCarrier('POSTNL')
-                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE)
-                ->withDeliveryType(ApiMapperService::forDeliveryType()->legacyNameFromV2Name(RefTypesDeliveryTypeV2::PICKUP))
+                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value)
+                ->withDeliveryType(ApiMapperService::forDeliveryType()->legacyNameFromV2Name(RefTypesDeliveryTypeV2::Pickup->value))
                 ->withPickupLocation(factory(RetailLocation::class)->withType($checkoutType))
         )
         ->store();
@@ -371,7 +371,7 @@ it('documents every Order API shipment option in the openApi spec', function () 
     $documented = array_keys(
         $openApiSpec['components']['schemas']['DeliveryOptions']['properties']['shipmentOptions']['properties']
     );
-    $orderApi = array_values(OrderApiShipmentOptions::attributeMap());
+    $orderApi = array_keys((new OrderApiShipmentOptions())->definedProperties());
 
     sort($documented);
     sort($orderApi);

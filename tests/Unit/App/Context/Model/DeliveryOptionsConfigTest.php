@@ -21,8 +21,8 @@ use MyParcelNL\Pdk\Settings\Model\OrderSettings;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockPdkProductRepository;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\AccountDefsPlatformName;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\AccountDefsPlatformName;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 
 use function DI\autowire;
 use function MyParcelNL\Pdk\Tests\factory;
@@ -127,7 +127,7 @@ it('uses correct price when price is shown as surcharge', function () {
         ->withShops([
             factory(Shop::class)->withCarriers(
                 factory(CarrierCollection::class)->push(
-                    factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::POSTNL)
+                    factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::Postnl->value)
                 )
             ),
         ])
@@ -138,7 +138,7 @@ it('uses correct price when price is shown as surcharge', function () {
         ->withAllowPickupLocationsViewSelection(true)
         ->store();
 
-    factory(CarrierSettings::class, RefCapabilitiesSharedCarrierV2::POSTNL)
+    factory(CarrierSettings::class, RefCapabilitiesSharedCarrierV2::Postnl->value)
         ->withDeliveryOptionsEnabled(true)
         ->store();
 
@@ -246,7 +246,7 @@ it('returns AccountDefsPlatformName platform name for sendmyparcel', function ()
 
     $config = new DeliveryOptionsConfig();
 
-    expect($config->platform)->toBe(AccountDefsPlatformName::BELGIE)
+    expect($config->platform)->toBe(AccountDefsPlatformName::belgie->value)
         ->and($config->proposition)->toBe(Proposition::SENDMYPARCEL_NAME);
 });
 
@@ -271,7 +271,7 @@ it('returns AccountDefsPlatformName platform name for myparcel', function () {
 
     $config = new DeliveryOptionsConfig();
 
-    expect($config->platform)->toBe(AccountDefsPlatformName::MYPARCEL)
+    expect($config->platform)->toBe(AccountDefsPlatformName::myparcel->value)
         ->and($config->proposition)->toBe(Proposition::MYPARCEL_NAME);
 });
 

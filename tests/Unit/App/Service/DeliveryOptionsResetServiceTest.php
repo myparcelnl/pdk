@@ -13,7 +13,7 @@ use MyParcelNL\Pdk\Base\Support\SettingKey;
 use MyParcelNL\Pdk\Settings\Model\CarrierSettings;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
@@ -61,16 +61,16 @@ it('returns the correct list of delivery option settings', function () {
     // delivery toggles are all present.
     expect($settings)->toContain(
         SettingKey::allow(DeliveryOptions::DELIVERY_OPTION_ALLOW_HOME),
-        SettingKey::allow(RefTypesDeliveryTypeV2::STANDARD),
-        SettingKey::allow(RefTypesDeliveryTypeV2::MORNING),
-        SettingKey::allow(RefTypesDeliveryTypeV2::EVENING),
+        SettingKey::allow(RefTypesDeliveryTypeV2::Standard->value),
+        SettingKey::allow(RefTypesDeliveryTypeV2::Morning->value),
+        SettingKey::allow(RefTypesDeliveryTypeV2::Evening->value),
         (new SameDayDeliveryDefinition())->getAllowSettingsKey(),
         SettingKey::allow(DeliveryOptions::DELIVERY_OPTION_MONDAY),
         (new SaturdayDeliveryDefinition())->getAllowSettingsKey(),
         (new SignatureDefinition())->getAllowSettingsKey(),
         (new OnlyRecipientDefinition())->getAllowSettingsKey(),
         (new PriorityDeliveryDefinition())->getAllowSettingsKey(),
-        SettingKey::allow(RefTypesDeliveryTypeV2::PICKUP),
+        SettingKey::allow(RefTypesDeliveryTypeV2::Pickup->value),
         // Storage attribute is the legacy 'allowDeliveryTypeExpress', not the clean expressDelivery key.
         'allowDeliveryTypeExpress'
     );

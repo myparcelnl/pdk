@@ -14,10 +14,10 @@ use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
 use MyParcelNL\Pdk\Shipment\Model\RetailLocation;
 use MyParcelNL\Pdk\Shipment\Model\ShipmentOptions;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
-use MyParcelNL\Sdk\Client\Generated\OrderApi\Model\Carrier as OrderApiCarrier;
-use MyParcelNL\Sdk\Client\Generated\OrderApi\Model\DeliveryType as OrderApiDeliveryType;
-use MyParcelNL\Sdk\Client\Generated\OrderApi\Model\PackageType as OrderApiPackageType;
-use MyParcelNL\Sdk\Client\Generated\OrderApi\Model\ShipmentOptions as ModelShipmentOptions;
+use MyParcelNL\Sdk\Client\Generated\Jane\OrderApi\Model\Carrier as OrderApiCarrier;
+use MyParcelNL\Sdk\Client\Generated\Jane\OrderApi\Model\DeliveryType as OrderApiDeliveryType;
+use MyParcelNL\Sdk\Client\Generated\Jane\OrderApi\Model\PackageType as OrderApiPackageType;
+use MyParcelNL\Sdk\Client\Generated\Jane\OrderApi\Model\ShipmentOptions as ModelShipmentOptions;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 use MyParcelNL\Sdk\Services\Mapping\ShipmentOptionMapper;
 use MyParcelNL\Sdk\Support\Str;
@@ -72,8 +72,7 @@ final class DeliveryOptionsV1Resource extends AbstractVersionedResource
         /** @var ArrayObject<string, ArrayObject<string, mixed>> $formattedOptions */
         $formattedOptions = new ArrayObject();
 
-        // AttributeMap is a lower snake_case to camelCase mapping of the shipment options, we can use it to convert our keys to the expected format
-        $orderApiShipmentOptions = ModelShipmentOptions::attributeMap();
+        $orderApiShipmentOptions = (new ModelShipmentOptions())->definedProperties();
 
         /*
          * Tracking is enabled by default in the order service, so the key is only sent when a merchant
@@ -82,7 +81,7 @@ final class DeliveryOptionsV1Resource extends AbstractVersionedResource
         $noTrackingKey = (new NoTrackingDefinition())->getShipmentOptionsKey();
 
         if ($shipmentOptions->{$noTrackingKey} === TriStateService::ENABLED) {
-            $formattedOptions->offsetSet($orderApiShipmentOptions['no_tracking'], new ArrayObject());
+            $formattedOptions->offsetSet($orderApiShipmentOptions['noTracking'], new ArrayObject());
         }
 
         $insuranceKey        = (new InsuranceDefinition())->getShipmentOptionsKey();
@@ -98,14 +97,11 @@ final class DeliveryOptionsV1Resource extends AbstractVersionedResource
                 $formattedOptions->offsetSet($orderApiShipmentOptions['insurance'], new ArrayObject(['amount' => $amount, 'currency' => $currency->currency]));
             } elseif ($key === $labelDescriptionKey) {
                 // Custom label text option needs to be formatted as an object with a "text" property
-                $formattedOptions->offsetSet($orderApiShipmentOptions['custom_label_text'], new ArrayObject(['text' => (string) $value]));
+                $formattedOptions->offsetSet($orderApiShipmentOptions['customLabelText'], new ArrayObject(['text' => (string) $value]));
             } else {
-                if (in_array($key, $orderApiShipmentOptions, true)) {
-                    $mappedKey = $key;
-                } else {
-                    $property  = $optionMapper->v2PropertyFromName(Str::snake($key));
-                    $mappedKey = $orderApiShipmentOptions[$property ?? Str::snake($key)] ?? null;
-                }
+                $property  = $optionMapper->v2PropertyFromName(Str::snake($key)) ?? $key;
+                $mappedKey = $orderApiShipmentOptions[$property] ?? null;
+
                 // Format as an empty object as per ADR-0013
                 if ($mappedKey) {
                     $formattedOptions->offsetSet($mappedKey, new ArrayObject());
@@ -150,7 +146,7 @@ final class DeliveryOptionsV1Resource extends AbstractVersionedResource
         $formatted = self::toOrderApiValue(
             $carrierName,
             ApiMapperService::forCarrier(),
-            OrderApiCarrier::getAllowableEnumValues()
+            array_column(OrderApiCarrier::cases(), 'value')
         );
 
         if (null === $formatted) {
@@ -168,7 +164,7 @@ final class DeliveryOptionsV1Resource extends AbstractVersionedResource
         return self::toOrderApiValue(
             $packageType,
             ApiMapperService::forPackageType(),
-            OrderApiPackageType::getAllowableEnumValues()
+            array_column(OrderApiPackageType::cases(), 'value')
         );
     }
 
@@ -180,7 +176,7 @@ final class DeliveryOptionsV1Resource extends AbstractVersionedResource
         $formatted = self::toOrderApiValue(
             $deliveryType,
             ApiMapperService::forDeliveryType(),
-            OrderApiDeliveryType::getAllowableEnumValues()
+            array_column(OrderApiDeliveryType::cases(), 'value')
         );
 
         if (null === $formatted) {

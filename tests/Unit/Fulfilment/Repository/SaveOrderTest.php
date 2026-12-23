@@ -17,11 +17,11 @@ use MyParcelNL\Pdk\Tests\Api\Response\ExamplePostOrdersResponse;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
 usesShared(new UsesMockPdkInstance(), new UsesAccountMock());
@@ -84,7 +84,7 @@ it('creates a valid order collection from api data', function (array $input) {
                 'price'          => 260,
                 'shipment'       => [
                     'apiKey'             => '123',
-                    'carrier'            => RefCapabilitiesSharedCarrierV2::POSTNL,
+                    'carrier'            => RefCapabilitiesSharedCarrierV2::Postnl->value,
                     'customsDeclaration' => [
                         'contents' => CustomsDeclaration::CONTENTS_COMMERCIAL_GOODS,
                         'invoice'  => '25',
@@ -108,10 +108,10 @@ it('creates a valid order collection from api data', function (array $input) {
                         ],
                     ],
                     'deliveryOptions'    => [
-                        'carrier'         => RefCapabilitiesSharedCarrierV2::POSTNL,
+                        'carrier'         => RefCapabilitiesSharedCarrierV2::Postnl->value,
                         'date'            => '2022-08-22 00:00:00',
-                        'deliveryType'    => ShipmentDefsDeliveryOptionsDeliveryNameV2::STANDARD,
-                        'packageType'     => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+                        'deliveryType'    => ShipmentDefsDeliveryOptionsDeliveryNameV2::Standard->value,
+                        'packageType'     => ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value,
                         'pickupLocation'  => null,
                         'shipmentOptions' => [
                             'ageCheck'         => true,
@@ -170,12 +170,12 @@ it('creates a valid order collection from api data', function (array $input) {
                 'price'          => 260,
                 'shipment'       => [
                     'apiKey'             => '123',
-                    'carrier'            => RefCapabilitiesSharedCarrierV2::POSTNL,
+                    'carrier'            => RefCapabilitiesSharedCarrierV2::Postnl->value,
                     'deliveryOptions'    => [
-                        'carrier'         => RefCapabilitiesSharedCarrierV2::POSTNL,
+                        'carrier'         => RefCapabilitiesSharedCarrierV2::Postnl->value,
                         'date'            => '2022-08-22 00:00:00',
-                        'deliveryType'    => ApiMapperService::forDeliveryType()->legacyNameFromV2Name(RefTypesDeliveryTypeV2::PICKUP),
-                        'packageType'     => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+                        'deliveryType'    => ApiMapperService::forDeliveryType()->legacyNameFromV2Name(RefTypesDeliveryTypeV2::Pickup->value),
+                        'packageType'     => ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value,
                         'pickupLocation'  => [
                             'locationCode' => 0172,
                         ],
@@ -215,7 +215,7 @@ it('includes contract_id in shipment request when contractId is set', function (
         'orderDate' => '2022-08-22 00:00:00',
         'lines'     => [],
         'shipment'  => [
-            'carrier'    => RefCapabilitiesSharedCarrierV2::POSTNL,
+            'carrier'    => RefCapabilitiesSharedCarrierV2::Postnl->value,
             'contractId' => '12345',
             'recipient'  => DEFAULT_INPUT_RECIPIENT_SAVE_ORDER,
         ],
@@ -283,12 +283,12 @@ it('creates order', function ($input, $path, $query) {
             ],
             'price'          => 260,
             'shipment'       => [
-                'carrier'            => RefCapabilitiesSharedCarrierV2::POSTNL,
+                'carrier'            => RefCapabilitiesSharedCarrierV2::Postnl->value,
                 'customsDeclaration' => null,
                 'deliveryOptions'    => [
                     'date'            => '2022-08-22 00:00:00',
-                    'deliveryType'    => ShipmentDefsDeliveryOptionsDeliveryNameV2::STANDARD,
-                    'packageType'     => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+                    'deliveryType'    => ShipmentDefsDeliveryOptionsDeliveryNameV2::Standard->value,
+                    'packageType'     => ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value,
                     'shipmentOptions' => [
                         'ageCheck'         => 1,
                         'insurance'        => [

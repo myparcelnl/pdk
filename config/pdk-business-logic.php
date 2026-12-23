@@ -29,7 +29,7 @@ use MyParcelNL\Pdk\App\Order\Calculator\General\LabelDescriptionCalculator;
 use MyParcelNL\Pdk\App\Order\Calculator\General\TriStateOptionCalculator;
 use MyParcelNL\Pdk\App\Order\Calculator\General\WeightCalculator;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageTypeV2;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 use function DI\factory;
 use function DI\value;
@@ -130,11 +130,11 @@ return [
 
         return [
             TriStateService::INHERIT,
-            $mapper->legacyNameFromV2Name(RefShipmentPackageTypeV2::PACKAGE),
-            $mapper->legacyNameFromV2Name(RefShipmentPackageTypeV2::SMALL_PACKAGE),
-            $mapper->legacyNameFromV2Name(RefShipmentPackageTypeV2::MAILBOX),
-            $mapper->legacyNameFromV2Name(RefShipmentPackageTypeV2::DIGITAL_STAMP),
-            $mapper->legacyNameFromV2Name(RefShipmentPackageTypeV2::UNFRANKED),
+            $mapper->legacyNameFromV2Name(RefShipmentPackageTypeV2::Package->value),
+            $mapper->legacyNameFromV2Name(RefShipmentPackageTypeV2::SmallPackage->value),
+            $mapper->legacyNameFromV2Name(RefShipmentPackageTypeV2::Mailbox->value),
+            $mapper->legacyNameFromV2Name(RefShipmentPackageTypeV2::DigitalStamp->value),
+            $mapper->legacyNameFromV2Name(RefShipmentPackageTypeV2::Unfranked->value),
         ];
     }),
 ];

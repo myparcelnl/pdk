@@ -15,12 +15,10 @@ use MyParcelNL\Pdk\Carrier\Collection\CarrierCollection;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Tests\Factory\Contract\FactoryInterface;
 use MyParcelNL\Pdk\Tests\Factory\Model\AbstractModelFactory;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsInsuranceOptionV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
-use MyParcelNL\Sdk\Support\Str;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
 
 use function MyParcelNL\Pdk\Tests\factory;
 
@@ -144,24 +142,20 @@ final class CarrierFactory extends AbstractModelFactory
      * @param  string $carrier V2 carrier name to assign capabilities to
      * @return $this
      */
-    public function withAllCapabilities(string $carrier = RefCapabilitiesSharedCarrierV2::POSTNL): self
+    public function withAllCapabilities(string $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value): self
     {
         // Match real (post-service-filter) data: only options the PDK has a registered
         // OrderOptionDefinition for, which is the same set the boundary filter keeps.
         $registeredKeys       = Carrier::getRegisteredCapabilitiesKeys();
-        $shipmentOptionsTypes = RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2::openAPITypes();
         $allShipmentOptions   = [];
 
-        foreach ($shipmentOptionsTypes as $key => $model) {
-            $optionKey = Str::camel($key);
-
+        foreach (array_keys(get_class_vars(RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2::class)) as $optionKey) {
             if (! isset($registeredKeys[$optionKey])) {
                 continue;
             }
 
             // Insurance requires populated bounds; all other options can be empty arrays.
-            // openAPITypes() returns class names with a leading backslash, while ::class does not — trim before comparing.
-            if (ltrim($model, '\\') === RefCapabilitiesContractDefinitionsResponseOptionsInsuranceOptionV2::class) {
+            if ('insurance' === $optionKey) {
                 $allShipmentOptions[$optionKey] = [
                     'default' => ['currency' => 'EUR', 'amount' => 0],
                     'min'     => ['currency' => 'EUR', 'amount' => 0],
@@ -174,8 +168,8 @@ final class CarrierFactory extends AbstractModelFactory
 
         return $this
             ->withCarrier($carrier)
-            ->withPackageTypes(RefShipmentPackageTypeV2::getAllowableEnumValues())
-            ->withDeliveryTypes(RefTypesDeliveryTypeV2::getAllowableEnumValues())
+            ->withPackageTypes(array_column(RefShipmentPackageTypeV2::cases(), 'value'))
+            ->withDeliveryTypes(array_column(RefTypesDeliveryTypeV2::cases(), 'value'))
             ->withCollo(['max' => 10])
             ->withOptions($allShipmentOptions);
     }
@@ -188,58 +182,58 @@ final class CarrierFactory extends AbstractModelFactory
     public function withMinimalCapabilities(): self
     {
         return $this
-            ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
-            ->withPackageTypes([RefShipmentPackageTypeV2::PACKAGE])
-            ->withDeliveryTypes([RefTypesDeliveryTypeV2::STANDARD]);
+            ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
+            ->withPackageTypes([RefShipmentPackageTypeV2::Package->value])
+            ->withDeliveryTypes([RefTypesDeliveryTypeV2::Standard->value]);
     }
 
     public function fromBpost(): self
     {
         return $this
-            ->withCarrier(RefCapabilitiesSharedCarrierV2::BPOST);
+            ->withCarrier(RefCapabilitiesSharedCarrierV2::Bpost->value);
     }
 
 
     public function fromDhlEuroplus(): self
     {
         return $this
-            ->withCarrier(RefCapabilitiesSharedCarrierV2::DHL_EUROPLUS);
+            ->withCarrier(RefCapabilitiesSharedCarrierV2::DhlEuroplus->value);
     }
 
     public function fromDhlForYou(): self
     {
         return $this
-            ->withCarrier(RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU);
+            ->withCarrier(RefCapabilitiesSharedCarrierV2::DhlForYou->value);
     }
 
     public function fromDhlParcelConnect(): self
     {
         return $this
-            ->withCarrier(RefCapabilitiesSharedCarrierV2::DHL_PARCEL_CONNECT);
+            ->withCarrier(RefCapabilitiesSharedCarrierV2::DhlParcelConnect->value);
     }
 
     public function fromDpd(): self
     {
         return $this
-            ->withCarrier(RefCapabilitiesSharedCarrierV2::DPD);
+            ->withCarrier(RefCapabilitiesSharedCarrierV2::Dpd->value);
     }
 
     public function fromPostNL(): self
     {
         return $this
-            ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL);
+            ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value);
     }
 
     public function fromUpsStandard(): self
     {
         return $this
-            ->withCarrier(RefCapabilitiesSharedCarrierV2::UPS_STANDARD);
+            ->withCarrier(RefCapabilitiesSharedCarrierV2::UpsStandard->value);
     }
 
     public function fromUpsExpressSaver(): self
     {
         return $this
-            ->withCarrier(RefCapabilitiesSharedCarrierV2::UPS_EXPRESS_SAVER);
+            ->withCarrier(RefCapabilitiesSharedCarrierV2::UpsExpressSaver->value);
     }
 
     public function getModel(): string
@@ -250,7 +244,7 @@ final class CarrierFactory extends AbstractModelFactory
     protected function createDefault(): FactoryInterface
     {
         return $this
-            ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL);
+            ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value);
     }
 
     /**

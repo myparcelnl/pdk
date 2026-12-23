@@ -6,15 +6,15 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Base\Model;
 
+use LogicException;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Tests\Mocks\MockSdkInheritingModel;
-use MyParcelNL\Pdk\Tests\Mocks\MockSdkModel;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsInsuranceOptionV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsOptionV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseCollo;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesMoney;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsInsuranceOptionV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsOptionV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseCollo;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesMoney;
 use function expect;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
@@ -22,223 +22,112 @@ uses()->group('model', 'sdk');
 
 usesShared(new UsesMockPdkInstance());
 
-it('reads SDK model properties through the PDK model', function () {
-    $sdkModel = new MockSdkModel([
-        'first_name' => 'John',
-        'last_name'  => 'Doe',
-        'age'        => 30,
-        'name'       => 'sdk-name',
-    ]);
-
-    $model = new MockSdkInheritingModel([
-        'title'   => 'Mr.',
-        'sdkData' => $sdkModel,
-    ]);
-
-    // SDK properties accessible through camelCase
-    expect($model->firstName)->toBe('John')
-        ->and($model->lastName)->toBe('Doe')
-        ->and($model->age)->toBe(30);
-});
-
 it('can be constructed from a raw SDK property array', function () {
-    $model = new MockSdkInheritingModel([
-        'title'     => 'Ms.',
-        'firstName' => 'Jane',
-        'lastName'  => 'Doe',
-        'age'       => 25,
-    ]);
+    $model = new MockSdkInheritingModel(['title' => 'Ms.', 'countryCode' => 'BE', 'isBusiness' => true]);
 
-    expect($model->firstName)->toBe('Jane')
-        ->and($model->lastName)->toBe('Doe')
-        ->and($model->age)->toBe(25)
+    expect($model->countryCode)->toBe('BE')
+        ->and($model->isBusiness)->toBeTrue()
         ->and($model->title)->toBe('Ms.');
 });
 
-it('exposes the underlying SDK model via getSdkModel()', function () {
-    $sdkModel = new MockSdkModel(['first_name' => 'John']);
-    $model    = new MockSdkInheritingModel(['sdkModel' => $sdkModel]);
+it('accepts snake_case keys', function () {
+    $model = new MockSdkInheritingModel(['postal_code' => '2132 JE', 'country_code' => 'NL', 'is_business' => false]);
 
-    expect($model->getSdkModel())->toBe($sdkModel);
+    expect($model->postalCode)->toBe('2132 JE')
+        ->and($model->countryCode)->toBe('NL')
+        ->and($model->isBusiness)->toBeFalse();
 });
 
-it('gives priority to native PDK attributes over SDK properties', function () {
-    $sdkModel = new MockSdkModel([
-        'first_name' => 'John',
-        'name'       => 'sdk-name-value',
-    ]);
+it('throws when an SDK property is changed', function (string $key) {
+    $model = new MockSdkInheritingModel(['countryCode' => 'NL']);
 
-    $model = new MockSdkInheritingModel([
-        'title'   => 'Dr.',
-        'name'    => 'pdk-name-value',
-        'sdkData' => $sdkModel,
-    ]);
+    expect(fn () => $model->setAttribute($key, 'FR'))
+        ->toThrow(LogicException::class, "Property $key of " . MockSdkInheritingModel::class . ' is read-only')
+        ->and($model->countryCode)->toBe('NL');
+})->with(['countryCode', 'country_code']);
 
-    // Native PDK 'name' attribute takes priority over SDK model's 'name'
-    expect($model->name)->toBe('pdk-name-value')
-        ->and($model->firstName)->toBe('John');
+it('can change an attribute on the PDK model that the SDK model has too', function () {
+    $model = new MockSdkInheritingModel(['postalCode' => '2132 JE']);
+
+    $model->postalCode = '1000 AA';
+
+    expect($model->postalCode)->toBe('1000 AA');
 });
 
-it('writes SDK model properties through the PDK model', function () {
-    $sdkModel = new MockSdkModel([
-        'first_name' => 'John',
-        'last_name'  => 'Doe',
-    ]);
-
+it('gives priority to attributes on the PDK model over SDK properties', function () {
     $model = new MockSdkInheritingModel([
-        'title'   => 'Mr.',
-        'sdkData' => $sdkModel,
+        'postalCode'  => 'pdk-value',
+        'countryCode' => 'NL',
     ]);
 
-    $model->firstName = 'Jane';
-    $model->lastName  = 'Smith';
-
-    expect($model->firstName)->toBe('Jane')
-        ->and($model->lastName)->toBe('Smith')
-        // Verify it was written through to the SDK model
-        ->and($sdkModel->getFirstName())->toBe('Jane')
-        ->and($sdkModel->getLastName())->toBe('Smith');
+    expect($model->postalCode)->toBe('pdk-value')
+        ->and($model->toArray()['postalCode'])->toBe('pdk-value')
+        ->and($model->countryCode)->toBe('NL');
 });
 
 it('merges SDK properties at root level in toArray()', function () {
-    $sdkModel = new MockSdkModel([
-        'first_name' => 'John',
-        'last_name'  => 'Doe',
-        'age'        => 30,
-        'name'       => 'sdk-name',
-    ]);
-
     $model = new MockSdkInheritingModel([
-        'title'   => 'Mr.',
-        'name'    => 'pdk-name',
-        'sdkData' => $sdkModel,
+        'title'       => 'Mr.',
+        'countryCode' => 'NL',
+        'isBusiness'  => true,
     ]);
 
-    $array = $model->toArray();
-
-    // SDK properties should be at root level
-    expect($array)->toHaveKey('firstName')
-        ->and($array)->toHaveKey('lastName')
-        ->and($array)->toHaveKey('age')
-        ->and($array['firstName'])->toBe('John')
-        ->and($array['lastName'])->toBe('Doe')
-        ->and($array['age'])->toBe(30);
-
-    // Native PDK 'name' should win over SDK 'name'
-    expect($array['name'])->toBe('pdk-name');
-
-    // The raw SDK model attribute key should be removed
-    expect($array)->not->toHaveKey('sdkData');
+    expect($model->toArray())
+        ->toBe(['countryCode' => 'NL', 'isBusiness' => true, 'title' => 'Mr.', 'postalCode' => null]);
 });
 
-it('handles absent SDK model gracefully', function () {
-    $model = new MockSdkInheritingModel([
-        'title' => 'Mr.',
-        'name'  => 'test',
-        // No non-native keys → $sdkModel stays null
-    ]);
+it('returns null for an SDK property without a value', function () {
+    $model = new MockSdkInheritingModel(['title' => 'Mr.']);
 
-    expect($model->firstName)->toBeNull()
-        ->and($model->getSdkModel())->toBeNull()
+    expect($model->countryCode)->toBeNull()
         ->and($model->title)->toBe('Mr.')
         ->and($model->toArray())->toHaveKey('title');
 });
 
 it('supports snake_case output in toArray with flags', function () {
-    $sdkModel = new MockSdkModel([
-        'first_name' => 'John',
-        'last_name'  => 'Doe',
-    ]);
+    $model = new MockSdkInheritingModel(['countryCode' => 'NL', 'isBusiness' => false]);
 
-    $model = new MockSdkInheritingModel([
-        'title'   => 'Mr.',
-        'sdkData' => $sdkModel,
-    ]);
-
-    $array = $model->toSnakeCaseArray();
-
-    expect($array)->toHaveKey('first_name')
-        ->and($array)->toHaveKey('last_name')
-        ->and($array['first_name'])->toBe('John')
-        ->and($array['last_name'])->toBe('Doe');
+    expect($model->toSnakeCaseArray())->toMatchArray(['country_code' => 'NL', 'is_business' => false]);
 });
 
-it('only includes non-null SDK properties in toArray', function () {
-    $sdkModel = new MockSdkModel([
-        'first_name' => 'John',
-        'last_name'  => null,
-        'age'        => null,
-    ]);
+it('only includes SDK properties with a value in toArray', function () {
+    $model = new MockSdkInheritingModel(['countryCode' => 'NL']);
 
-    $model = new MockSdkInheritingModel([
-        'title'   => 'Mr.',
-        'sdkData' => $sdkModel,
-    ]);
-
-    $array = $model->toArray();
-
-    expect($array)->toHaveKey('firstName')
-        ->and($array)->not->toHaveKey('lastName')
-        ->and($array)->not->toHaveKey('age');
+    expect($model->toArray())->toHaveKey('countryCode')
+        ->not->toHaveKey('isBusiness');
 });
 
-it('can set native attributes without affecting SDK model', function () {
-    $sdkModel = new MockSdkModel([
-        'first_name' => 'John',
-    ]);
+it('returns enums as strings, including values that the SDK does not know', function () {
+    $carrier = new Carrier(['carrier' => 'POSTNL', 'packageTypes' => ['PACKAGE', 'UNKNOWN_PACKAGE']]);
 
-    $model = new MockSdkInheritingModel([
-        'title'   => 'Mr.',
-        'sdkData' => $sdkModel,
-    ]);
-
-    $model->title = 'Dr.';
-
-    expect($model->title)->toBe('Dr.')
-        ->and($model->firstName)->toBe('John');
+    expect($carrier->carrier)->toBe('POSTNL')
+        ->and($carrier->packageTypes)->toBe(['PACKAGE', 'UNKNOWN_PACKAGE'])
+        ->and($carrier->toArray()['packageTypes'])->toBe(['PACKAGE', 'UNKNOWN_PACKAGE']);
 });
 
-// ----- Typed-property hydration via openAPITypes (SdkBackedModel::setAttribute) -----
+// ----- Typed-property hydration (SdkBackedModel::__construct) -----
 
-it('hydrates a raw array into a ModelInterface for a typed SDK property', function () {
+it('hydrates a raw array into an SDK model for a typed SDK property', function () {
     $carrier = new Carrier(['collo' => ['max' => 7]]);
 
     expect($carrier->collo)
         ->toBeInstanceOf(RefCapabilitiesResponseCollo::class)
-        ->and($carrier->collo->getMax())->toBe(7);
+        ->and($carrier->collo->max)->toBe(7);
 });
 
 it('hydrates nested models recursively when the outer model is also an array', function () {
     $carrier = new Carrier([
         'options' => [
-            // attributeMap for requiresSignature uses camelCase JSON key 'requiresSignature'
             'requiresSignature' => ['isSelectedByDefault' => true, 'isRequired' => false],
         ],
     ]);
 
     expect($carrier->options)
         ->toBeInstanceOf(RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2::class)
-        ->and($carrier->options->getRequiresSignature())
+        ->and($carrier->options->requiresSignature)
         ->toBeInstanceOf(RefCapabilitiesContractDefinitionsResponseOptionsOptionV2::class)
-        ->and($carrier->options->getRequiresSignature()->getIsSelectedByDefault())->toBeTrue()
-        ->and($carrier->options->getRequiresSignature()->getIsRequired())->toBeFalse();
-});
-
-it('passes an already-hydrated ModelInterface instance through without re-hydrating', function () {
-    $collo = new RefCapabilitiesResponseCollo(['max' => 3]);
-
-    $carrier = new Carrier(['collo' => $collo]);
-
-    expect($carrier->collo)->toBe($collo);
-});
-
-it('passes an already-hydrated ModelInterface through when set via setAttribute', function () {
-    $collo   = new RefCapabilitiesResponseCollo(['max' => 9]);
-    $carrier = new Carrier();
-
-    $carrier->collo = $collo;
-
-    expect($carrier->collo)->toBe($collo);
+        ->and($carrier->options->requiresSignature->isSelectedByDefault)->toBeTrue()
+        ->and($carrier->options->requiresSignature->isRequired)->toBeFalse();
 });
 
 it('round-trips a carrier through toArray and back without corrupting typed properties', function () {
@@ -249,7 +138,7 @@ it('round-trips a carrier through toArray and back without corrupting typed prop
 
     expect($reload->collo)
         ->toBeInstanceOf(RefCapabilitiesResponseCollo::class)
-        ->and($reload->collo->getMax())->toBe(4);
+        ->and($reload->collo->max)->toBe(4);
 });
 
 it('hydrates insurance option bounds from plain arrays', function () {
@@ -266,13 +155,13 @@ it('hydrates insurance option bounds from plain arrays', function () {
     $options = $carrier->options;
     expect($options)->toBeInstanceOf(RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2::class);
 
-    $insurance = $options->getInsurance();
+    $insurance = $options->insurance;
     expect($insurance)->toBeInstanceOf(RefCapabilitiesContractDefinitionsResponseOptionsInsuranceOptionV2::class);
 
-    expect($insurance->getMax())->toBeInstanceOf(RefTypesMoney::class)
-        ->and($insurance->getMax()->getAmount())->toBe(500000)
-        ->and($insurance->getMin())->toBeInstanceOf(RefTypesMoney::class)
-        ->and($insurance->getMin()->getAmount())->toBe(0)
-        ->and($insurance->getDefault())->toBeInstanceOf(RefTypesMoney::class)
-        ->and($insurance->getDefault()->getAmount())->toBe(0);
+    expect($insurance->max)->toBeInstanceOf(RefTypesMoney::class)
+        ->and($insurance->max->amount)->toBe(500000)
+        ->and($insurance->min)->toBeInstanceOf(RefTypesMoney::class)
+        ->and($insurance->min->amount)->toBe(0)
+        ->and($insurance->default)->toBeInstanceOf(RefTypesMoney::class)
+        ->and($insurance->default->amount)->toBe(0);
 });

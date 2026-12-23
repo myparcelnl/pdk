@@ -6,68 +6,38 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\SdkApi\Service\CoreApiPrivate\ShippingRule;
 
-use GuzzleHttp\Handler\MockHandler;
-use GuzzleHttp\Psr7\Response;
+use MyParcelNL\Pdk\Base\Config;
+use MyParcelNL\Pdk\Facade\Pdk;
+use MyParcelNL\Pdk\Settings\Model\AccountSettings;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
+use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
-use Psr\Http\Message\RequestInterface;
+use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
+use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
+use function MyParcelNL\Pdk\Tests\factory;
+use function MyParcelNL\Pdk\Tests\mockPdkProperty;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use MyParcelNL\Pdk\Tests\SdkApi\MockSdkClientFactory;
 
-usesShared(new UsesMockPdkInstance());
+usesShared(new UsesMockPdkInstance(), new UsesSdkApiMock());
 
 /**
- * Test subclass that replaces only the real Guzzle transport with a MockHandler.
- *
- * Overrides createGuzzleClient() so the full real middleware chain from
- * AbstractSdkApiService (LoggingMiddleware) is preserved without duplication.
+ * MockPdkConfig binds a mock of the service, so create the real one.
  */
-class MockableImplicationsService extends ImplicationsService
+function implicationsService(): ImplicationsService
 {
-    /** @var MockHandler */
-    public $mockHandler;
-
-    /** @var RequestInterface[] */
-    public $capturedRequests = [];
-
-    public function __construct()
-    {
-        $this->mockHandler = new MockHandler();
-
-        // Unused: createGuzzleClient() below is overridden to build the client from this
-        // instance's own handler so requests can be captured per instance.
-        parent::__construct(new MockSdkClientFactory());
-    }
-
-    protected function createGuzzleClient(): \GuzzleHttp\Client
-    {
-        $capturedRequests = &$this->capturedRequests;
-
-        $stack = $this->createGuzzleClientHandlerStack();
-        $stack->setHandler($this->mockHandler);
-
-        $stack->push(function (callable $handler) use (&$capturedRequests) {
-            return function (RequestInterface $request, array $options) use ($handler, &$capturedRequests) {
-                $capturedRequests[] = $request;
-
-                return $handler($request, $options);
-            };
-        });
-
-        return new \GuzzleHttp\Client(['handler' => $stack]);
-    }
+    return new ImplicationsService(Pdk::get(HttpClientInterface::class));
 }
 
 /**
- * Build a response body with one implication entry.
+ * Build a response with one implication entry.
  *
  * @param  int|null $carrierId  Omit carrier_id from the implication when null.
  * @param  array    $extra      Extra fields merged into the implication object.
- *
- * @return string JSON-encoded response body.
  */
-function implResponse(?int $carrierId = null, array $extra = []): string
+function implResponse(?int $carrierId = null, array $extra = []): JsonMockResponse
 {
     $implication = array_merge(
         ['contract_id' => 1, 'shipment_options' => [], 'physical_properties' => []],
@@ -78,136 +48,123 @@ function implResponse(?int $carrierId = null, array $extra = []): string
         $implication['carrier_id'] = $carrierId;
     }
 
-    return (string) json_encode(['data' => ['implications' => [$implication]]]);
+    return new JsonMockResponse(['data' => ['implications' => [$implication]]]);
 }
 
 /**
- * Build a response body with an empty implications array.
- *
- * @return string JSON-encoded response body.
+ * Build a response with an empty implications array.
  */
-function emptyImplResponse(): string
+function emptyImplResponse(): JsonMockResponse
 {
-    return (string) json_encode(['data' => ['implications' => []]]);
+    return new JsonMockResponse(['data' => ['implications' => []]]);
 }
 
 // Test 1: returns V2 name on success
 it('returns the V2 carrier name when implications contain a known carrier id', function () {
-    TestBootstrapper::hasApiKey('test-key');
-
     // carrier_id 1 maps to "POSTNL" in the SDK carrier mapping.
-    $service = new MockableImplicationsService();
-    $service->mockHandler->append(new Response(200, [], implResponse(1)));
+    $service = implicationsService();
+    MockSdkApiHandler::enqueue(implResponse(1));
 
     expect($service->getDefaultCarrierName(42))->toBe('POSTNL');
 });
 
 // Test 2: returns null when implications array is empty
 it('returns null when the implications array is empty', function () {
-    TestBootstrapper::hasApiKey('test-key');
-
-    $service = new MockableImplicationsService();
-    $service->mockHandler->append(new Response(200, [], emptyImplResponse()));
+    $service = implicationsService();
+    MockSdkApiHandler::enqueue(emptyImplResponse());
 
     expect($service->getDefaultCarrierName(42))->toBeNull();
 });
 
 // Test 3: returns null when carrier_id is absent from the implication
 it('returns null when the first implication has no carrier_id', function () {
-    TestBootstrapper::hasApiKey('test-key');
-
     // Omit carrier_id so the deserialized model has null for that field.
-    $service = new MockableImplicationsService();
-    $service->mockHandler->append(new Response(200, [], implResponse()));
+    $service = implicationsService();
+    MockSdkApiHandler::enqueue(implResponse());
 
     expect($service->getDefaultCarrierName(42))->toBeNull();
 });
 
 // Test 4: returns null when the carrier id is not in the local V2 mapping
 it('returns null when the carrier id is not in the local V2 mapping', function () {
-    TestBootstrapper::hasApiKey('test-key');
-
     // 9999 has no V2 name in the SDK carrier mapping — simulates an API id the installed SDK
     // does not yet know about. Should yield null rather than throwing.
-    $service = new MockableImplicationsService();
-    $service->mockHandler->append(new Response(200, [], implResponse(9999)));
+    $service = implicationsService();
+    MockSdkApiHandler::enqueue(implResponse(9999));
 
     expect($service->getDefaultCarrierName(42))->toBeNull();
 });
 
 // Test 5: returns null on API error response
-it('returns null on ApiException without re-logging at the service layer', function () {
-    TestBootstrapper::hasApiKey('test-key');
-
+it('returns null on an error response and logs it once', function () {
     /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockLogger $logger */
-    $logger = \MyParcelNL\Pdk\Facade\Pdk::get(\MyParcelNL\Pdk\Logger\Contract\PdkLoggerInterface::class);
+    $logger = Pdk::get(\MyParcelNL\Pdk\Logger\Contract\PdkLoggerInterface::class);
     $logger->clear();
 
-    $service = new MockableImplicationsService();
-    $service->mockHandler->append(new Response(500, [], '{"error":"internal server error"}'));
+    $service = implicationsService();
+    MockSdkApiHandler::enqueue(new MockResponse('{"error":"internal server error"}', ['http_code' => 500]));
 
     expect($service->getDefaultCarrierName(42))->toBeNull();
 
-    // LoggingMiddleware logs the HTTP failure, but the service must NOT add its own
-    // "unexpected error" log for an expected SDK ApiException.
-    foreach ($logger->getLogs(\Psr\Log\LogLevel::ERROR) as $log) {
-        expect($log['message'] ?? '')->not->toContain('Unexpected error fetching default carrier name');
-    }
+    expect(array_column($logger->getLogs(\Psr\Log\LogLevel::ERROR), 'message'))->toBe(['[PDK]: API request failed']);
 });
 
-it('logs an unexpected error and returns null when a non-API exception bubbles up', function () {
-    TestBootstrapper::hasApiKey('test-key');
-
-    // Push a non-Guzzle Throwable into the handler queue. Guzzle's MockHandler will reject
-    // the request promise with it; the SDK's ApiException wrapper only catches GuzzleException,
-    // so this TypeError propagates into our Throwable catch and must be logged before nulling.
-    $service = new MockableImplicationsService();
-    $service->mockHandler->append(new \TypeError('unexpected boom'));
-
+it('returns null and logs an error for a response that is not valid JSON', function () {
     /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockLogger $logger */
-    $logger = \MyParcelNL\Pdk\Facade\Pdk::get(\MyParcelNL\Pdk\Logger\Contract\PdkLoggerInterface::class);
+    $logger = Pdk::get(\MyParcelNL\Pdk\Logger\Contract\PdkLoggerInterface::class);
     $logger->clear();
 
-    expect($service->getDefaultCarrierName(42))->toBeNull();
+    MockSdkApiHandler::enqueue(new MockResponse('<html></html>', ['response_headers' => ['Content-Type' => 'application/json']]));
 
-    $errors = $logger->getLogs(\Psr\Log\LogLevel::ERROR);
-
-    expect($errors)->not->toBeEmpty();
-
-    $hasUnexpectedLog = false;
-
-    foreach ($errors as $log) {
-        $message   = $log['message'] ?? '';
-        $exception = $log['context']['exception'] ?? '';
-
-        if (
-            str_contains($message, 'Unexpected error fetching default carrier name')
-            && str_contains($exception, 'TypeError')
-        ) {
-            $hasUnexpectedLog = true;
-
-            break;
-        }
-    }
-
-    expect($hasUnexpectedLog)->toBeTrue();
+    expect(implicationsService()->getDefaultCarrierName(42))
+        ->toBeNull()
+        ->and(array_column($logger->getLogs(\Psr\Log\LogLevel::ERROR), 'message'))
+        ->toBe(['[PDK]: Failed to process an API request']);
 });
 
 // Test 6: shop_id is passed through unchanged in the request URI
 it('passes shop_id through unchanged and does not add extra query params', function () {
-    TestBootstrapper::hasApiKey('test-key');
-
-    $service = new MockableImplicationsService();
-    $service->mockHandler->append(new Response(200, [], implResponse(1)));
+    $service = implicationsService();
+    MockSdkApiHandler::enqueue(implResponse(1));
 
     $service->getDefaultCarrierName(42);
 
-    expect($service->capturedRequests)->toHaveCount(1);
+    $requests = MockSdkApiHandler::getRequests();
 
-    $uri = $service->capturedRequests[0]->getUri();
+    expect($requests)->toHaveCount(1)
+        ->and(parse_url($requests[0]['url'], PHP_URL_PATH))->toBe('/shops/42/shipping_rules/implications')
+        ->and(parse_url($requests[0]['url'], PHP_URL_QUERY))->toBeNull();
+});
 
-    expect((string) $uri->getPath())->toBe('/shops/42/shipping_rules/implications')
-        ->and($uri->getQuery())->toBe('');
+it('sends the request to the API URL of the environment in the account settings', function (string $environment, string $url) {
+    MockSdkApiHandler::enqueue(emptyImplResponse());
+    factory(AccountSettings::class)
+        ->withApiKey('my-secret-key')
+        ->withEnvironment($environment)
+        ->store();
+
+    implicationsService()->getDefaultCarrierName(42);
+
+    expect(MockSdkApiHandler::getRequests()[0]['url'])->toStartWith("$url/");
+})->with([
+    'production' => [Config::ENVIRONMENT_PRODUCTION, Config::API_URL_PRODUCTION],
+    'acceptance' => [Config::ENVIRONMENT_ACCEPTANCE, Config::API_URL_ACCEPTANCE],
+]);
+
+it('sends the encoded API key, the user agent and the feature flags as headers', function () {
+    $reset = mockPdkProperty('apiFeatureFlags', ['x-dmp-no-tracking']);
+    MockSdkApiHandler::enqueue(emptyImplResponse());
+    TestBootstrapper::hasApiKey('my-secret-key');
+
+    implicationsService()->getDefaultCarrierName(42);
+
+    $headers = MockSdkApiHandler::getRequests()[0]['headers'];
+
+    expect($headers['authorization'])->toBe('Bearer ' . base64_encode('my-secret-key'))
+        ->and($headers['user-agent'])->toContain('MyParcelNL-PDK/')
+        ->and($headers['x-dmp-no-tracking'])->toBe('true');
+
+    $reset();
 });
 
 // Test 7: service surface is restricted to exactly one public non-constructor non-inherited method

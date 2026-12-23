@@ -10,7 +10,7 @@ use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
@@ -20,11 +20,11 @@ usesShared(new UsesMockPdkInstance(), new UsesAccountMock());
 $futureDate = (new DateTime('+30 days'))->format('Y-m-d');
 
 it('nulls delivery date for Bpost', function () use ($futureDate) {
-    factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::BPOST)->store();
+    factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::Bpost->value)->store();
 
     $order = new PdkOrder([
         'deliveryOptions' => [
-            'carrier' => RefCapabilitiesSharedCarrierV2::BPOST,
+            'carrier' => RefCapabilitiesSharedCarrierV2::Bpost->value,
             'date'    => $futureDate,
         ],
     ]);
@@ -35,11 +35,11 @@ it('nulls delivery date for Bpost', function () use ($futureDate) {
 });
 
 it('nulls delivery date for DPD', function () use ($futureDate) {
-    factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::DPD)->store();
+    factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::Dpd->value)->store();
 
     $order = new PdkOrder([
         'deliveryOptions' => [
-            'carrier' => RefCapabilitiesSharedCarrierV2::DPD,
+            'carrier' => RefCapabilitiesSharedCarrierV2::Dpd->value,
             'date'    => $futureDate,
         ],
     ]);
@@ -50,11 +50,11 @@ it('nulls delivery date for DPD', function () use ($futureDate) {
 });
 
 it('preserves delivery date for PostNL', function () use ($futureDate) {
-    factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::POSTNL)->store();
+    factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::Postnl->value)->store();
 
     $order = new PdkOrder([
         'deliveryOptions' => [
-            'carrier' => RefCapabilitiesSharedCarrierV2::POSTNL,
+            'carrier' => RefCapabilitiesSharedCarrierV2::Postnl->value,
             'date'    => $futureDate,
         ],
     ]);
@@ -65,11 +65,11 @@ it('preserves delivery date for PostNL', function () use ($futureDate) {
 });
 
 it('nulls delivery date when collect is enabled', function () use ($futureDate) {
-    factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::POSTNL)->store();
+    factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::Postnl->value)->store();
 
     $order = new PdkOrder([
         'deliveryOptions' => [
-            'carrier'         => RefCapabilitiesSharedCarrierV2::POSTNL,
+            'carrier'         => RefCapabilitiesSharedCarrierV2::Postnl->value,
             'date'            => $futureDate,
             'shipmentOptions' => ['collect' => TriStateService::ENABLED],
         ],
@@ -81,11 +81,11 @@ it('nulls delivery date when collect is enabled', function () use ($futureDate) 
 });
 
 it('preserves delivery date when collect is disabled', function () use ($futureDate) {
-    factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::POSTNL)->store();
+    factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::Postnl->value)->store();
 
     $order = new PdkOrder([
         'deliveryOptions' => [
-            'carrier'         => RefCapabilitiesSharedCarrierV2::POSTNL,
+            'carrier'         => RefCapabilitiesSharedCarrierV2::Postnl->value,
             'date'            => $futureDate,
             'shipmentOptions' => ['collect' => TriStateService::DISABLED],
         ],
@@ -97,11 +97,11 @@ it('preserves delivery date when collect is disabled', function () use ($futureD
 });
 
 it('preserves delivery date when collect is inherit', function () use ($futureDate) {
-    factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::POSTNL)->store();
+    factory(Carrier::class)->withAllCapabilities(RefCapabilitiesSharedCarrierV2::Postnl->value)->store();
 
     $order = new PdkOrder([
         'deliveryOptions' => [
-            'carrier'         => RefCapabilitiesSharedCarrierV2::POSTNL,
+            'carrier'         => RefCapabilitiesSharedCarrierV2::Postnl->value,
             'date'            => $futureDate,
             'shipmentOptions' => ['collect' => TriStateService::INHERIT],
         ],

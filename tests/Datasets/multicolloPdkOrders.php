@@ -11,7 +11,7 @@ use MyParcelNL\Pdk\Carrier\Collection\CarrierCollection;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 
 use function MyParcelNL\Pdk\Tests\factory;
 
@@ -25,7 +25,7 @@ dataset('multicolloPdkOrders', [
                     ->withDeliveryOptions(
                         factory(DeliveryOptions::class)
                             ->withLabelAmount(5)
-                            ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                            ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     )
             );
         },
@@ -52,7 +52,7 @@ dataset('multicolloPdkOrders', [
                     ->withDeliveryOptions(
                         factory(DeliveryOptions::class)
                             ->withLabelAmount(2)
-                            ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                            ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     )
             );
         },

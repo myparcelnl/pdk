@@ -6,7 +6,7 @@ Reference for what generates each translation key the skill audits. Read this wh
 
 **Pattern:** `shipment_options_<snake_case_capability_key>` (label, audited by the script). `_description` and `_subtext` siblings exist at runtime but are not auto-emitted (see "Description and subtext are optional" below).
 
-**Source of truth:** PDK `*Definition` classes in `src/App/Options/Definition/`. Each definition's `getCapabilitiesOptionsKey()` returns the camelCase capability key from `RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2::attributeMap()`. The form (`createShipmentOptionField.ts` in JS-PDK) iterates `Object.keys(carrier.options)` (those camelCase keys) and feeds each through `getFieldLabel(name) = snakeCase('shipmentOptions_' + name)`.
+**Source of truth:** PDK `*Definition` classes in `src/App/Options/Definition/`. Each definition's `getCapabilitiesOptionsKey()` returns the camelCase capability key: the name of a property in `RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2`. The form (`createShipmentOptionField.ts` in JS-PDK) iterates `Object.keys(carrier.options)` (those camelCase keys) and feeds each through `getFieldLabel(name) = snakeCase('shipmentOptions_' + name)`.
 
 **Why Definitions rather than just SDK:** Definitions are PDK's source of truth for which options are exposed. They also expose `getShipmentOptionsKey()`, which is the _legacy_ PDK key — useful for finding a reusable existing translation when an option was renamed (`signature` → `requires_signature`, `large_format` → `oversized_package`).
 
@@ -46,9 +46,9 @@ Adding a new divider in PHP means the next run picks it up automatically; renami
 
 **Pattern:** `delivery_type_<lowercase_name>`.
 
-**Source:** SDK `ShipmentDefsDeliveryOptionsDeliveryNameV2` in `vendor/myparcelnl/sdk/src/Client/Generated/CoreApi/Model/`. Constants are already lowercase string values (`'morning'`, `'standard'`, etc.). `getDynamicTranslation('delivery_type', name)` in `js-pdk/apps/admin/src/utils/translations/getDynamicTranslation.ts` does `${prefix}_${input.toLowerCase()}`.
+**Source:** SDK `ShipmentDefsDeliveryOptionsDeliveryNameV2` in `vendor/myparcelnl/sdk/src/Client/Generated/Jane/CoreApi/Model/`. The values of the enum cases are already lowercase (`'morning'`, `'standard'`, etc.). `getDynamicTranslation('delivery_type', name)` in `js-pdk/apps/admin/src/utils/translations/getDynamicTranslation.ts` does `${prefix}_${input.toLowerCase()}`.
 
-**Note on enums:** there are several delivery-type-shaped classes in the SDK (`RefTypesDeliveryTypeV2`, `RefShipmentOptionsDeliveryTypeAll`, etc.). `ShipmentDefsDeliveryOptionsDeliveryNameV2` is the one whose values match the runtime translation keys. If a future SDK regen moves these constants, update the script.
+**Note on enums:** there are several delivery-type-shaped classes in the SDK (`RefTypesDeliveryTypeV2`, `RefShipmentOptionsDeliveryTypeAll`, etc.). `ShipmentDefsDeliveryOptionsDeliveryNameV2` is the one whose values match the runtime translation keys. If a future SDK regen moves these values, update the script.
 
 ## `package_type_*`
 

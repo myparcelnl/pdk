@@ -4,62 +4,55 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\SdkApi\Service\CoreApi;
 
+use MyParcelNL\Pdk\Base\Support\ApiFeatureFlags;
 use MyParcelNL\Pdk\SdkApi\Service\AbstractSdkApiService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Configuration as CoreApiConfiguration;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Client;
+use MyParcelNL\Sdk\Services\CoreApi\CoreApiFactory;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Abstract base class for CoreAPI-specific services.
- *
- * This class extends the generic SDK service base with CoreAPI-specific configuration,
- * providing a ready-to-use Configuration object for OpenAPI CoreAPI client classes.
- *
- * The CoreAPI namespace contains endpoints for:
- * - Shipments (create, retrieve, update, labels)
- * - Capabilities (contract definitions, delivery options)
- * - Notifications
- * - Track & trace
+ * Base class of the services that call the Core API, such as for shipments and capabilities.
  *
  * **Usage:**
- * Extend this class to create services for specific business domains within the CoreAPI.
- * Use {@see getApiConfig()} in your constructor when instantiating OpenAPI API classes.
+ * Extend this class to create a service for one subject of the Core API. The callback of request() gets the client of
+ * the SDK.
  *
  * **Example:**
  * ```php
  * class ContractDefinitionsService extends AbstractCoreApiService
  * {
- *     protected ShipmentApi $shipmentApi;
- *
- *     public function __construct()
- *     {
- *         $this->shipmentApi = new ShipmentApi(null, $this->getApiConfig());
- *     }
- *
  *     public function getContractDefinitions(string $carrier): array
  *     {
- *         return $this->executeOperationWithErrorHandling(
- *             fn() => $this->shipmentApi->postCapabilitiesContractDefinitions(...),
- *             'postContractDefinitions'
+ *         $requestBody          = new CapabilitiesPostContractDefinitionsRequestV2();
+ *         $requestBody->carrier = $carrier;
+ *
+ *         $response = $this->request(
+ *             fn (Client $client) => $client->postCapabilitiesContractDefinitions(
+ *                 requestBody: $requestBody,
+ *                 accept: ['Accept' => ['application/json;charset=utf-8;version=2']]
+ *             )
  *         );
+ *
+ *         return $response->items ?? [];
  *     }
  * }
  * ```
  *
  * @see \MyParcelNL\Pdk\SdkApi\Service\AbstractSdkApiService
- * @see \MyParcelNL\Sdk\Client\Generated\CoreApi\Configuration
+ * @see \MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Client
+ *
+ * @extends \MyParcelNL\Pdk\SdkApi\Service\AbstractSdkApiService<\MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Client>
  */
 abstract class AbstractCoreApiService extends AbstractSdkApiService
 {
-    /**
-     * Get a configured CoreAPI configuration object.
-     *
-     * Factory: builds a fresh Configuration instance and delegates field-setting to
-     * {@see AbstractSdkApiService::applyConfigSettings()} so that the same business logic
-     * is shared with {@see AbstractSdkApiService::refreshApiConfig()}.
-     *
-     * @return CoreApiConfiguration The configured API configuration
-     */
-    public function getApiConfig(): CoreApiConfiguration
+    protected function createClient(string $apiKey, HttpClientInterface $httpClient): Client
     {
-        return $this->applyConfigSettings(new CoreApiConfiguration());
+        return CoreApiFactory::make(
+            $apiKey,
+            $this->getHost(),
+            $this->getUserAgent(),
+            ApiFeatureFlags::getHeaders(),
+            $httpClient
+        );
     }
 }

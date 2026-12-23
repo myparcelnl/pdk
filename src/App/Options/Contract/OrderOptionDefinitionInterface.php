@@ -81,7 +81,7 @@ interface OrderOptionDefinitionInterface
      * any amount above zero is on; this method gives the amount to start with. The exception is an
      * option without a valid value: insurance without an amount above zero returns 0 and stays off.
      *
-     * @param  null|\MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseOptionsOptionV2|\MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseOptionsInsuranceOptionV2 $capabilityOption
+     * @param  null|\MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseOptionsOptionV2|\MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseOptionsInsuranceOptionV2 $capabilityOption
      *         This option's entry in the capabilities response for the shipment. Insurance gets a
      *         RefCapabilitiesResponseOptionsInsuranceOptionV2 with default, min and max amounts; the
      *         other options get a RefCapabilitiesResponseOptionsOptionV2. Null when the response has no
