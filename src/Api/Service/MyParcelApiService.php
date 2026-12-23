@@ -32,8 +32,9 @@ class MyParcelApiService extends AbstractApiService
         return [
             'Authorization'   => $this->getAuthorizationHeader(),
             'User-Agent'      => $this->getUserAgentHeader(),
-            // The API writes its error messages in this language, and in Dutch when the header is missing.
-            'Accept-Language' => Language::getIso2(),
+            // The API writes its error messages in this language, and in Dutch when the header is missing. A plugin can
+            // override getIso2() without the fallback to a supported language, so apply it here.
+            'Accept-Language' => Language::getLanguageWithFallback(Language::getIso2()),
         ] + ApiFeatureFlags::getHeaders();
     }
 
