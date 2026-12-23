@@ -16,6 +16,7 @@ use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 use MyParcelNL\Pdk\Shipment\Model\RetailLocation;
 use MyParcelNL\Sdk\Client\Generated\OrderApi\Model\PickupAnyOfLocation;
+use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
@@ -133,6 +134,23 @@ it('sends no pickup location type to the shipments api', function (?string $type
     'parcel locker' => [PickupAnyOfLocation::TYPE_PARCEL_LOCKER],
     'no type'       => [null],
 ]);
+
+it('sends the v1 carrier id that the SDK maps to the carrier of the shipment', function (string $carrier, int $id) {
+    $shipment = new Shipment([
+        'carrier'   => factory(Carrier::class)
+            ->withCarrier($carrier)
+            ->make(),
+        'recipient' => new ContactDetails(['cc' => CountryCodes::CC_NL]),
+    ]);
+
+    $body = json_decode((new PostShipmentsRequest(new ShipmentCollection([$shipment])))->getBody(), true);
+
+    expect($body['data']['shipments'][0]['carrier'])->toBe($id);
+})->with(function () {
+    foreach (ApiMapperService::forCarrier()->v2ToIdMap() as $carrier => $id) {
+        yield $carrier => [$carrier, $id];
+    }
+});
 
 it('sends the external product reference only for customs items that have one', function () {
     $shipment = createRowShipmentWithCustomsItems(['With reference', 'Without reference']);
