@@ -18,6 +18,9 @@ use Throwable;
 
 /**
  * Abstract base class for API services
+ *
+ * @deprecated Call MyParcel APIs through the clients in myparcelnl/sdk. This stays only for the Order v1 API, which has
+ *             no client in the SDK.
  */
 abstract class AbstractApiService implements ApiServiceInterface
 {

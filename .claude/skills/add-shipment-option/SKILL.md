@@ -13,7 +13,7 @@ Ask the user the following questions one at a time:
 
 ### 1. SDK Keys
 
-Ask: "What is the snake_case key from `RefShipmentShipmentOptions::attributeMap()`? (e.g. `my_new_option`)"
+Ask: "What is the name of the property in the `RefShipmentShipmentOptions` model of the SDK? (e.g. `myNewOption`)"
 
 Do not ask for the capabilities key. `AbstractOrderOptionDefinition::getCapabilitiesOptionsKey()` derives it from the shipment options key through the SDK `ShipmentOptionMapper`. If the derived key is wrong or missing, fix the mapping in the SDK, not in the PDK.
 
@@ -60,7 +60,7 @@ Create `src/App/Options/Definition/{OptionName}Definition.php` extending `Abstra
 
 Required method:
 
-- `getShipmentOptionsKey()` — return `Str::camel(RefShipmentShipmentOptions::attributeMap()['sdk_key'])`
+- `getShipmentOptionsKey()` — return `$this->getSdkShipmentOption('myNewOption')`, which throws an exception when the SDK has no such option
 
 Override `getCapabilitiesOptionsKey()` only to return `null` for an option without a capabilities equivalent (e.g. `excludeParcelLockers`).
 

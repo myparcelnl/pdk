@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Proposition;
 
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\AccountDefsPlatformName;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\AccountDefsPlatformName;
 
 /**
  * Proposition constants - terminology replacing the legacy Platform class.
@@ -24,14 +24,14 @@ class Proposition
     public const ITALY_ID    = 6;
     public const ITALY_NAME  = 'myparcel-italie';
 
-    /** Platform name as defined by AccountDefsPlatformName::MYPARCEL. */
-    public const PLATFORM_NAME_MYPARCEL     = AccountDefsPlatformName::MYPARCEL;
+    /** Platform name as defined by AccountDefsPlatformName::myparcel. */
+    public const PLATFORM_NAME_MYPARCEL     = AccountDefsPlatformName::myparcel->value;
 
-    /** Platform name as defined by AccountDefsPlatformName::BELGIE. */
-    public const PLATFORM_NAME_SENDMYPARCEL = AccountDefsPlatformName::BELGIE;
+    /** Platform name as defined by AccountDefsPlatformName::belgie. */
+    public const PLATFORM_NAME_SENDMYPARCEL = AccountDefsPlatformName::belgie->value;
 
-    /** Platform name as defined by AccountDefsPlatformName::ITALY. */
-    public const PLATFORM_NAME_ITALY = AccountDefsPlatformName::ITALY;
+    /** Platform name as defined by AccountDefsPlatformName::italy. */
+    public const PLATFORM_NAME_ITALY = AccountDefsPlatformName::italy->value;
 
     /**
      * Maps a proposition key (e.g. 'myparcel-nederland') to its AccountDefsPlatformName value.

@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Tests\Bootstrap;
 
 use MyParcelNL\Pdk\SdkApi\Service\Iam\WhoamiService;
-use MyParcelNL\Sdk\Client\Generated\IamApi\Model\FixedPrincipal;
+use MyParcelNL\Sdk\Client\Generated\Jane\IamApi\Model\PrincipalShop;
 
 /**
  * Test double for WhoamiService.
  *
- * Returns a synthetic FixedPrincipal whose features can be configured via
+ * Returns a synthetic PrincipalShop whose features can be configured via
  * withFeatures(). This bypasses the IAM HTTP transport entirely so tests
  * never make real /whoami requests.
  *
@@ -30,7 +30,7 @@ class MockWhoamiService extends WhoamiService
     private static $features = [];
 
     /**
-     * Skip the parent constructor — we never call into the real IAM DefaultApi.
+     * Skip the parent constructor — this service sends no requests.
      */
     public function __construct()
     {
@@ -54,8 +54,11 @@ class MockWhoamiService extends WhoamiService
         self::$features = [];
     }
 
-    public function getWhoami(): FixedPrincipal
+    public function getWhoami(): PrincipalShop
     {
-        return new FixedPrincipal(['features' => self::$features]);
+        $principal           = new PrincipalShop();
+        $principal->features = self::$features;
+
+        return $principal;
     }
 }

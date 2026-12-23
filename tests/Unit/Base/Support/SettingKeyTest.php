@@ -5,8 +5,8 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Base\Support;
 
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
 
 use function expect;
 
@@ -42,18 +42,18 @@ it('builds a pricePackageType-key with capitalised suffix', function () {
 });
 
 it('accepts SDK V2 SCREAMING_SNAKE_CASE consts and normalises them', function () {
-    expect(SettingKey::allow(RefTypesDeliveryTypeV2::EVENING))->toBe('allowEveningDelivery')
-        ->and(SettingKey::allow(RefTypesDeliveryTypeV2::PICKUP))->toBe('allowPickupLocations')
-        ->and(SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::SAME_DAY))->toBe('priceDeliveryTypeSameDay')
-        ->and(SettingKey::pricePackageType(RefShipmentPackageTypeV2::DIGITAL_STAMP))->toBe('pricePackageTypeDigitalStamp');
+    expect(SettingKey::allow(RefTypesDeliveryTypeV2::Evening->value))->toBe('allowEveningDelivery')
+        ->and(SettingKey::allow(RefTypesDeliveryTypeV2::Pickup->value))->toBe('allowPickupLocations')
+        ->and(SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::SameDay->value))->toBe('priceDeliveryTypeSameDay')
+        ->and(SettingKey::pricePackageType(RefShipmentPackageTypeV2::DigitalStamp->value))->toBe('pricePackageTypeDigitalStamp');
 });
 
 it('maps SDK V2 SMALL_PACKAGE to the legacy packageSmall attribute name', function () {
-    expect(SettingKey::pricePackageType(RefShipmentPackageTypeV2::SMALL_PACKAGE))
+    expect(SettingKey::pricePackageType(RefShipmentPackageTypeV2::SmallPackage->value))
         ->toBe('pricePackageTypePackageSmall');
 });
 
 it('handles all-caps single-word inputs (PACKAGE, MAILBOX)', function () {
-    expect(SettingKey::pricePackageType(RefShipmentPackageTypeV2::MAILBOX))->toBe('pricePackageTypeMailbox')
-        ->and(SettingKey::pricePackageType(RefShipmentPackageTypeV2::PACKAGE))->toBe('pricePackageTypePackage');
+    expect(SettingKey::pricePackageType(RefShipmentPackageTypeV2::Mailbox->value))->toBe('pricePackageTypeMailbox')
+        ->and(SettingKey::pricePackageType(RefShipmentPackageTypeV2::Package->value))->toBe('pricePackageTypePackage');
 });

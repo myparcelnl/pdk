@@ -9,6 +9,9 @@ use MyParcelNL\Pdk\Api\Response\ApiResponse;
 
 /**
  * Used to make requests to an API.
+ *
+ * @deprecated Call MyParcel APIs through the clients in myparcelnl/sdk. This stays only for the Order v1 API, which has
+ *             no client in the SDK.
  */
 interface ApiServiceInterface
 {

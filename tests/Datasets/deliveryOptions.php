@@ -77,6 +77,6 @@ dataset('retailLocationTypes', function () {
         static function (string $name) {
             return [$name];
         },
-        (new \MyParcelNL\Sdk\Client\Generated\OrderApi\Model\PickupAnyOfLocation())->getTypeAllowableValues()
+        array_column(\MyParcelNL\Sdk\Client\Generated\Jane\EcommerceApi\Model\OrderShippingPickupAnyOf0LocationType::cases(), 'value')
     );
 });

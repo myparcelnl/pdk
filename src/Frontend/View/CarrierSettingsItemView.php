@@ -27,9 +27,9 @@ use MyParcelNL\Pdk\Proposition\Service\PropositionService;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
 use MyParcelNL\Pdk\Settings\Model\CarrierSettings;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesCarrierV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
 use MyParcelNL\Sdk\Services\Capabilities\SupportedCapabilitiesFilter;
 use MyParcelNL\Sdk\Support\Str;
 
@@ -443,14 +443,14 @@ class CarrierSettingsItemView extends AbstractSettingsView
         // Show pickup locations
         if (
             $this->carrier->deliveryTypes &&
-            in_array(RefTypesDeliveryTypeV2::PICKUP, $this->carrier->deliveryTypes, true)
+            in_array(RefTypesDeliveryTypeV2::Pickup->value, $this->carrier->deliveryTypes, true)
         ) {
             $pickupDeliveryOptionsConfig[] = new SettingsDivider($this->createGenericLabel('delivery_options_pickup'), SettingsDivider::LEVEL_3);
             $pickupDeliveryOptionsConfig = array_merge(
                 $pickupDeliveryOptionsConfig,
                 $this->createSettingWithPriceFields(
-                    SettingKey::allow(RefTypesDeliveryTypeV2::PICKUP),
-                    SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::PICKUP)
+                    SettingKey::allow(RefTypesDeliveryTypeV2::Pickup->value),
+                    SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::Pickup->value)
                 )
             );
 
@@ -478,7 +478,7 @@ class CarrierSettingsItemView extends AbstractSettingsView
         $definition = new SameDayDeliveryDefinition();
 
         $hasSameDayDeliveryType = $this->carrier->deliveryTypes
-            && in_array(RefTypesDeliveryTypeV2::SAME_DAY, $this->carrier->deliveryTypes, true);
+            && in_array(RefTypesDeliveryTypeV2::SameDay->value, $this->carrier->deliveryTypes, true);
 
         $hasSameDayShipmentOption = $this->carrierValidationService->supportsShipmentOption(
             $this->carrier,
@@ -491,7 +491,7 @@ class CarrierSettingsItemView extends AbstractSettingsView
 
         $elements = $this->createSettingWithPriceFields(
             $definition->getAllowSettingsKey(),
-            SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::SAME_DAY)
+            SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::SameDay->value)
         );
 
         $capabilitiesKey = $definition->getCapabilitiesOptionsKey();
@@ -543,7 +543,7 @@ class CarrierSettingsItemView extends AbstractSettingsView
      */
     private function carrierOffersMondayDelivery(): bool
     {
-        return $this->carrier->carrier === RefTypesCarrierV2::POSTNL;
+        return $this->carrier->carrier === RefCapabilitiesSharedCarrierV2::Postnl->value;
     }
 
     /**
@@ -561,7 +561,7 @@ class CarrierSettingsItemView extends AbstractSettingsView
             // Pickup has its own section in getDeliveryOptionsFields() and same-day has its
             // own section in getSameDayDeliverySettings() (with the cutoff time field), so
             // skip both here.
-            if (in_array($deliveryType, [RefTypesDeliveryTypeV2::PICKUP, RefTypesDeliveryTypeV2::SAME_DAY], true)) {
+            if (in_array($deliveryType, [RefTypesDeliveryTypeV2::Pickup->value, RefTypesDeliveryTypeV2::SameDay->value], true)) {
                 continue;
             }
 
@@ -673,9 +673,9 @@ class CarrierSettingsItemView extends AbstractSettingsView
      */
     private function makeReadOnlyWhenRequired(InteractiveElement $element, string $capabilitiesKey): void
     {
-        $option = $this->carrier->getOptionMetadata($capabilitiesKey);
+        $option = $this->carrier->options->{$capabilitiesKey} ?? null;
 
-        if (! $option || ! $option->getIsRequired()) {
+        if (! ($option->isRequired ?? false)) {
             return;
         }
 
@@ -722,7 +722,7 @@ class CarrierSettingsItemView extends AbstractSettingsView
             );
 
             // Mailbox carries an extra international-mailbox configuration sibling.
-            if ($packageType === RefShipmentPackageTypeV2::MAILBOX) {
+            if ($packageType === RefShipmentPackageTypeV2::Mailbox->value) {
                 $fields[] = $this->createInternationalMailboxFields();
             }
         }

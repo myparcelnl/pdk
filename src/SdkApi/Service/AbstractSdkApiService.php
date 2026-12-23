@@ -4,145 +4,113 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\SdkApi\Service;
 
-use GuzzleHttp\Client;
-use GuzzleHttp\HandlerStack;
+use MyParcelNL\Pdk\Api\Exception\ApiException;
+use MyParcelNL\Pdk\Api\Response\ClientResponse;
 use MyParcelNL\Pdk\Base\Config;
 use MyParcelNL\Pdk\Facade\Logger;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Facade\Settings;
-use MyParcelNL\Pdk\SdkApi\Contract\SdkClientFactoryInterface;
-use MyParcelNL\Pdk\SdkApi\Middleware\FeatureFlagMiddleware;
-use MyParcelNL\Pdk\SdkApi\Middleware\LoggingMiddleware;
+use MyParcelNL\Pdk\SdkApi\Client\LoggingHttpClient;
 use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
 use MyParcelNL\Pdk\Settings\Model\AccountSettings;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 use Throwable;
 
 /**
- * Abstract base class for all OpenAPI SDK services.
+ * Base class of the services that call a MyParcel API through a client of the SDK.
  *
- * This class provides common functionality for interacting with MyParcel APIs via the OpenAPI-generated
- * SDK client classes. It handles authentication, environment detection, user agent construction,
- * error handling, and logging.
- *
- * This is the replacement for the legacy {@see \MyParcelNL\Pdk\Api\Service\AbstractApiService} pattern,
- * which used ClientAdapterInterface and custom Request/Response objects.
+ * This is the replacement for the legacy {@see \MyParcelNL\Pdk\Api\Service\AbstractApiService}, which uses
+ * ClientAdapterInterface and custom Request/Response objects.
  *
  * **Responsibilities:**
- * - API key retrieval from settings
+ * - API key retrieval from the settings
  * - User agent string construction (platform + PDK version + PHP version)
- * - Environment detection (production vs acceptance)
- * - Guzzle client factory with logging middleware
+ * - Environment detection (production or acceptance)
+ * - Logging of each request and response
+ * - Conversion of each error to {@see \MyParcelNL\Pdk\Api\Exception\ApiException}
  *
  * **Usage:**
- * Extend this class in namespace-specific abstracts (e.g., AbstractCoreApiService), then create
- * concrete service classes for specific business domains (e.g., ContractDefinitionsService).
+ * Extend the base class of the API that you call, such as AbstractCoreApiService, and send each request with
+ * request(). To use a proxy or other timeouts for all services, bind another HttpClientInterface.
  *
  * @see \MyParcelNL\Pdk\SdkApi\Service\CoreApi\AbstractCoreApiService
  * @see \MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\CapabilitiesService
+ * @see \MyParcelNL\Pdk\SdkApi\Client\LoggingHttpClient
+ *
+ * @template TClient of object
  */
 abstract class AbstractSdkApiService
 {
-    /**
-     * @var \MyParcelNL\Pdk\SdkApi\Contract\SdkClientFactoryInterface
-     */
-    private $clientFactory;
-
-    /**
-     * Subclasses that declare their own constructor to build their generated API class must
-     * accept the factory and hand it up, the same way legacy services pass their client adapter
-     * to {@see \MyParcelNL\Pdk\Api\Service\AbstractApiService}.
-     *
-     * @param  \MyParcelNL\Pdk\SdkApi\Contract\SdkClientFactoryInterface $clientFactory
-     */
-    public function __construct(SdkClientFactoryInterface $clientFactory)
+    public function __construct(private readonly HttpClientInterface $httpClient)
     {
-        $this->clientFactory = $clientFactory;
     }
 
     /**
-     * @return mixed A generated Configuration class appropriate to the API you're using
+     * Create the SDK client of the API that this service calls.
+     *
+     * @param  string                                            $apiKey
+     * @param  \Symfony\Contracts\HttpClient\HttpClientInterface $httpClient Sends and logs the requests
+     *
+     * @return TClient
      */
-    abstract public function getApiConfig();
+    abstract protected function createClient(string $apiKey, HttpClientInterface $httpClient): object;
 
     /**
-     * Return the SDK API client instances owned by this service. Each instance must
-     * expose a `getConfig()` method returning an SDK Configuration object that supports
-     * `setAccessToken`, `setUserAgent` and `setHost`.
+     * Send a request with a client that uses the current API key and environment.
      *
-     * Used by {@see refreshApiConfig()} so that settings changes (API key, environment)
-     * made within the same request are propagated onto already-constructed clients.
+     * @template TResult
      *
-     * @return array
+     * @param  callable(TClient): TResult $callback
+     *
+     * @return TResult
+     * @throws \MyParcelNL\Pdk\Api\Exception\ApiException For every error: an error response, a request that the SDK
+     *                                                    refuses to send, a connection error, or a response that does
+     *                                                    not match the API specification
      */
-    abstract protected function getApiClients(): array;
-
-    /**
-     * Apply current settings (API key, user agent, host) onto an SDK Configuration object.
-     *
-     * Single source of truth shared between {@see getApiConfig()} (factory path used at
-     * construction time) and {@see refreshApiConfig()} (mutate path used after settings change).
-     *
-     * @param  object $config A generated SDK Configuration instance
-     * @return object The same instance, for chaining
-     */
-    protected function applyConfigSettings(object $config): object
+    protected function request(callable $callback): mixed
     {
         $apiKey = $this->getApiKey();
-        $config->setAccessToken($apiKey ? base64_encode($apiKey) : '');
-        $config->setUserAgent($this->getUserAgent());
-        $config->setHost($this->isAcceptanceEnvironment() ? Config::API_URL_ACCEPTANCE : Config::API_URL_PRODUCTION);
 
-        return $config;
-    }
+        // The SDK reads the API key from the environment variable API_KEY when it gets an empty one.
+        if (! $apiKey) {
+            throw $this->createException('No API key is set', Response::HTTP_UNAUTHORIZED);
+        }
 
-    /**
-     * Re-apply current settings onto every API client instance owned by this service.
-     *
-     * Call this after the API key or environment has been changed within the current
-     * request, so already-constructed clients pick up the new values without needing
-     * a fresh request.
-     *
-     * @return void
-     */
-    public function refreshApiConfig(): void
-    {
-        foreach ($this->getApiClients() as $client) {
-            $this->applyConfigSettings($client->getConfig());
+        try {
+            return $callback($this->createClient($apiKey, new LoggingHttpClient($this->httpClient)));
+        } catch (Throwable $e) {
+            throw $this->convertException($e);
         }
     }
 
-    /**
-     * Get the API key from account settings.
-     *
-     * @return null|string The unformatted API key, or null if not set
-     */
     protected function getApiKey(): ?string
     {
         return Settings::get(AccountSettings::API_KEY, AccountSettings::ID);
     }
 
+    protected function getHost(): string
+    {
+        return $this->isAcceptanceEnvironment() ? Config::API_URL_ACCEPTANCE : Config::API_URL_PRODUCTION;
+    }
+
     /**
-     * Build a user agent string for API requests.
-     *
-     * Constructs a string in the format "Platform/Version Platform/Version ...",
-     * e.g., "MyParcelNL-PDK/1.0.0 php/8.0.0"
-     *
-     * @return string The user agent string
+     * Build the User-Agent from the platforms in the config, the PDK version and the PHP version, such as
+     * "MyParcelNL-PDK/1.0.0 php/8.3.0".
      */
     protected function getUserAgent(): string
     {
-        $userAgentStrings = [];
-        /**
-         * @var array|null $definedUserAgents
-         */
-        $definedUserAgents = Pdk::get('userAgent');
         $userAgents       = array_merge(
-            $definedUserAgents ?? [],
+            Pdk::get('userAgent') ?? [],
             [
                 'MyParcelNL-PDK' => Pdk::get('pdkVersion'),
                 'php'            => PHP_VERSION,
             ]
         );
+
+        $userAgentStrings = [];
 
         foreach ($userAgents as $platform => $version) {
             $userAgentStrings[] = sprintf('%s/%s', $platform, $version);
@@ -152,79 +120,85 @@ abstract class AbstractSdkApiService
     }
 
     /**
-     * Check if the acceptance environment is active.
-     *
-     * Reads the environment setting from the settings repository. If set to acceptance,
-     * API services should use the acceptance API URL instead of production.
-     *
-     * @return bool True if acceptance environment is active, false otherwise
+     * Check if the account settings select the acceptance environment. Assumes production when they cannot be read.
      */
     protected function isAcceptanceEnvironment(): bool
     {
-        // Check if we're in acceptance mode via database
         try {
             /** @var PdkSettingsRepositoryInterface $settingsRepository */
             $settingsRepository = Pdk::get(PdkSettingsRepositoryInterface::class);
-            $accountSettings = $settingsRepository->all()->account;
 
-            if ($accountSettings->environment === Config::ENVIRONMENT_ACCEPTANCE) {
+            if (Config::ENVIRONMENT_ACCEPTANCE === $settingsRepository->all()->account->environment) {
                 Logger::debug('Using acceptance API URL');
+
                 return true;
             }
         } catch (Throwable $e) {
-            Logger::error('Error checking environment, assuming production', [
-                'error' => $e->getMessage()
-            ]);
+            Logger::error('Error checking environment, assuming production', ['error' => $e->getMessage()]);
         }
 
         return false;
     }
 
     /**
-     * Create a HandlerStack with middleware.
-     *
-     * This method can be overridden in child classes to add custom middleware
-     * to the Guzzle client handler stack. By default, it includes logging middleware.
-     *
-     * **Example override:**
-     * ```php
-     * protected function createGuzzleClientHandlerStack(): HandlerStack
-     * {
-     *     $stack = parent::createGuzzleClientHandlerStack();
-     *     $stack->push($myCustomMiddleware);
-     *     return $stack;
-     * }
-     * ```
-     *
-     * @return HandlerStack The configured handler stack
+     * Convert an exception of the SDK to the exception that the PDK shows to the user. The generated clients have no
+     * exception class or interface in common, so this reads the methods that they have.
      */
-    protected function createGuzzleClientHandlerStack(): HandlerStack
+    private function convertException(Throwable $e): ApiException
     {
-        $stack = HandlerStack::create();
-        // Guzzle runs the last pushed middleware closest to the handler, so the flags have to go on
-        // before logging is pushed for the logged request to show them.
-        $stack->push(FeatureFlagMiddleware::forApiRequests());
-        $stack->push(LoggingMiddleware::forApiRequests());
+        $response = method_exists($e, 'getResponse') ? $e->getResponse() : null;
 
-        return $stack;
+        // LoggingHttpClient has logged error responses and connection errors already.
+        if ($response instanceof ResponseInterface && $response->getStatusCode() >= 400) {
+            $statusCode = $response->getStatusCode();
+
+            return new ApiException(
+                new ClientResponse($response->getContent(false), $statusCode, $response->getHeaders(false)),
+                $statusCode,
+                $e
+            );
+        }
+
+        if ($e instanceof TransportExceptionInterface) {
+            return $this->createException($e->getMessage(), 0, [], $e);
+        }
+
+        if (method_exists($e, 'getViolationList')) {
+            $messages = [];
+
+            foreach ($e->getViolationList() as $violation) {
+                $messages[] = sprintf('%s: %s', trim($violation->getPropertyPath(), '[]'), $violation->getMessage());
+            }
+
+            Logger::error('The SDK refused to send an API request', ['errors' => $messages]);
+
+            return $this->createException('The request is not valid', Response::HTTP_UNPROCESSABLE_ENTITY, $messages, $e);
+        }
+
+        Logger::error('Failed to process an API request', ['exception' => $e::class, 'error' => $e->getMessage()]);
+
+        return $this->createException('The API returned an unexpected response', 0, [], $e);
     }
 
     /**
-     * Create a Guzzle HTTP client pre-configured with middleware.
+     * Create an exception for an error without an error response of the API, in the format of such a response.
      *
-     * All API classes that accept a `?ClientInterface` as their first constructor
-     * argument should receive the client produced here so that every request and
-     * response is automatically logged at the transport layer.
-     *
-     * Uses {@see createGuzzleClientHandlerStack()} to build the middleware stack, which can
-     * be overridden in child classes to add custom middleware. Wrapping the stack in a client
-     * is delegated to the injected factory, so the transport can be swapped for every SdkApi
-     * service at once without losing that middleware.
-     *
-     * @return Client
+     * @param  string          $message
+     * @param  int             $statusCode The HTTP status that fits the error, or 0 for a connection error or an unusable response
+     * @param  string[]        $humanMessages
+     * @param  null|\Throwable $previous
      */
-    protected function createGuzzleClient(): Client
-    {
-        return $this->clientFactory->create($this->createGuzzleClientHandlerStack());
+    private function createException(
+        string $message,
+        int $statusCode,
+        array $humanMessages = [],
+        ?Throwable $previous = null
+    ): ApiException {
+        $body = json_encode([
+            'message' => $message,
+            'errors'  => $humanMessages ? [['human' => $humanMessages]] : [],
+        ], JSON_INVALID_UTF8_SUBSTITUTE);
+
+        return new ApiException(new ClientResponse($body ?: '', $statusCode), $statusCode, $previous);
     }
 }

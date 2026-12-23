@@ -24,9 +24,9 @@ use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesApiMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use Symfony\Component\HttpFoundation\Response;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesCarrier;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesCarrier;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
@@ -86,8 +86,8 @@ it('exports return', function (PdkOrderCollectionFactory $ordersFactory) {
                             ->withReferenceIdentifier('2')
                             ->withDeliveryOptions(
                                 factory(DeliveryOptions::class)
-                                    ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
-                                    ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::MORNING)
+                                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
+                                    ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::Morning->value)
                                     ->withShipmentOptions(factory(ShipmentOptions::class)->withSignature(1))
                             ),
                     ]),
@@ -95,8 +95,8 @@ it('exports return', function (PdkOrderCollectionFactory $ordersFactory) {
                     ->withExternalIdentifier('247')
                     ->withDeliveryOptions(
                         factory(DeliveryOptions::class)
-                            ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
-                            ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::EVENING)
+                            ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
+                            ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::Evening->value)
                     )
             );
         },
@@ -112,7 +112,7 @@ it('exports return', function (PdkOrderCollectionFactory $ordersFactory) {
                             ->withReferenceIdentifier('1')
                             ->withDeliveryOptions(
                                 factory(DeliveryOptions::class)
-                                    ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                                     ->withShipmentOptions(
                                         factory(ShipmentOptions::class)
                                             ->withInsurance(0)
@@ -123,7 +123,7 @@ it('exports return', function (PdkOrderCollectionFactory $ordersFactory) {
                             ->withReferenceIdentifier('2')
                             ->withDeliveryOptions(
                                 factory(DeliveryOptions::class)
-                                    ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                                     ->withShipmentOptions(
                                         factory(ShipmentOptions::class)
                                             ->withInsurance(500)
@@ -144,7 +144,7 @@ it('exports return', function (PdkOrderCollectionFactory $ordersFactory) {
                             ->withReferenceIdentifier('1')
                             ->withDeliveryOptions(
                                 factory(DeliveryOptions::class)
-                                    ->withCarrier(RefCapabilitiesSharedCarrierV2::DHL_EUROPLUS)
+                                    ->withCarrier(RefCapabilitiesSharedCarrierV2::DhlEuroplus->value)
                                     ->withShipmentOptions(
                                         factory(ShipmentOptions::class)
                                             ->withInsurance(0)
@@ -155,7 +155,7 @@ it('exports return', function (PdkOrderCollectionFactory $ordersFactory) {
                             ->withReferenceIdentifier('2')
                             ->withDeliveryOptions(
                                 factory(DeliveryOptions::class)
-                                    ->withCarrier(RefCapabilitiesSharedCarrierV2::DHL_EUROPLUS)
+                                    ->withCarrier(RefCapabilitiesSharedCarrierV2::DhlEuroplus->value)
                                     ->withShipmentOptions(
                                         factory(ShipmentOptions::class)
                                             ->withInsurance(500)

@@ -5,12 +5,12 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Api\Service;
 
-use MyParcelNL\Pdk\Account\Repository\ShopRepository;
 use MyParcelNL\Pdk\Api\Contract\ApiServiceInterface;
 use MyParcelNL\Pdk\Api\Exception\ApiException;
 use MyParcelNL\Pdk\Api\Request\Request;
 use MyParcelNL\Pdk\Base\Support\Collection;
 use MyParcelNL\Pdk\Facade\Pdk;
+use MyParcelNL\Pdk\Fulfilment\Repository\OrderRepository;
 use MyParcelNL\Pdk\Logger\Contract\PdkLoggerInterface;
 use MyParcelNL\Pdk\Shipment\Model\Shipment;
 use MyParcelNL\Pdk\Shipment\Repository\ShipmentRepository;
@@ -31,11 +31,11 @@ usesShared(new UsesMockPdkInstance());
 it('handles various error responses', function (string $response) {
     MockApi::enqueue(new $response());
 
-    /** @var \MyParcelNL\Pdk\Account\Repository\ShopRepository $repository */
-    $repository = Pdk::get(ShopRepository::class);
+    /** @var \MyParcelNL\Pdk\Fulfilment\Repository\OrderRepository $repository */
+    $repository = Pdk::get(OrderRepository::class);
 
     expect(function () use ($repository) {
-        $repository->getShop();
+        $repository->get('123');
     })->toThrow(ApiException::class);
 })->with([
     ExampleErrorUnprocessableEntityResponse::class,

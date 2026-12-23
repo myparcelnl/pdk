@@ -4,20 +4,18 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Language\Repository;
 
-use MyParcelNL\Pdk\Api\Contract\ApiServiceInterface;
-use MyParcelNL\Pdk\Base\Repository\ApiRepository;
+use MyParcelNL\Pdk\Base\Repository\Repository;
 use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
 
-class LanguageRepository extends ApiRepository
+class LanguageRepository extends Repository
 {
     /**
      * 7 days.
      */
     private const CACHE_TTL = 604800;
 
-    public function __construct(ApiServiceInterface $api, private readonly CacheInterface $cache)
+    public function __construct(private readonly CacheInterface $cache)
     {
-        parent::__construct($api);
     }
 
     /**

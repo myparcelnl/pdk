@@ -15,8 +15,8 @@ use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Settings\Model\CarrierSettings;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
 use MyParcelNL\Pdk\Shipment\Model\PackageType;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseCapabilityV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseCapabilityV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageTypeV2;
 use MyParcelNL\Sdk\Services\Capabilities\SupportedCapabilitiesFilter;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 
@@ -71,8 +71,8 @@ final class CapabilitiesPackageTypeCalculator extends AbstractPdkOrderOptionCalc
         // weight are filtered client-side so the cache stays warm regardless of order weight.
         $currentCapability = $this->capabilitiesService->indexByCarrier(
             $this->capabilitiesService->getRepository()->getCapabilities([
-                'recipient'    => $this->capabilitiesRecipient(),
-                'package_type' => $v2CurrentType,
+                'recipient'   => $this->capabilitiesRecipient(),
+                'packageType' => $v2CurrentType,
             ])
         )[$carrier->carrier] ?? null;
 
@@ -103,7 +103,7 @@ final class CapabilitiesPackageTypeCalculator extends AbstractPdkOrderOptionCalc
      */
     private function isInternationalMailboxBlocked(string $v2PackageType, string $cc, Carrier $carrier): bool
     {
-        if (RefShipmentPackageTypeV2::MAILBOX !== $v2PackageType) {
+        if (RefShipmentPackageTypeV2::Mailbox->value !== $v2PackageType) {
             return false;
         }
 
@@ -144,8 +144,8 @@ final class CapabilitiesPackageTypeCalculator extends AbstractPdkOrderOptionCalc
 
             $capability = $this->capabilitiesService->indexByCarrier(
                 $this->capabilitiesService->getRepository()->getCapabilities([
-                    'recipient'    => $this->capabilitiesRecipient(),
-                    'package_type' => $v2Name,
+                    'recipient'   => $this->capabilitiesRecipient(),
+                    'packageType' => $v2Name,
                 ])
             )[$carrier->carrier] ?? null;
 
@@ -186,18 +186,8 @@ final class CapabilitiesPackageTypeCalculator extends AbstractPdkOrderOptionCalc
      */
     private static function extractMaxWeight(RefCapabilitiesResponseCapabilityV2 $capability): ?int
     {
-        $physicalProperties = $capability->getPhysicalProperties();
-        if (! $physicalProperties) { // @phpstan-ignore-line SDK declares non-nullable but API may omit
-            return null;
-        }
+        $max = $capability->physicalProperties->weight->max->value ?? null;
 
-        $weightConstraint = $physicalProperties->getWeight();
-        if (! $weightConstraint) {
-            return null;
-        }
-
-        $max = $weightConstraint->getMax();
-
-        return $max ? (int) $max->getValue() : null; // @phpstan-ignore-line SDK declares non-nullable but API may omit
+        return null === $max ? null : (int) $max;
     }
 }

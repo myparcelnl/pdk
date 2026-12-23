@@ -8,7 +8,7 @@ use MyParcelNL\Pdk\Base\Service\CountryCodes;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Shipment\Model\CustomsDeclaration;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesCarrier;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesCarrier;
 
 class ExamplePostOrdersResponse extends ExampleJsonResponse
 {
@@ -46,7 +46,7 @@ class ExamplePostOrdersResponse extends ExampleJsonResponse
                 'price'          => 260,
                 'shipment'       => [
                     'contract_id'        => '123',
-                    'carrier'            => RefTypesCarrier::POSTNL,
+                    'carrier'            => RefTypesCarrier::Postnl->value,
                     'customs_declaration' => [
                         'contents' => CustomsDeclaration::CONTENTS_COMMERCIAL_GOODS,
                         'invoice'  => '25',

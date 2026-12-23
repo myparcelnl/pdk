@@ -20,7 +20,7 @@ use MyParcelNL\Pdk\Settings\Model\ProductSettings;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
 use Symfony\Component\HttpFoundation\Request;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
 usesShared(new UsesMockPdkInstance());
@@ -73,7 +73,7 @@ it('saves settings', function (string $productId, array $settings, ?array $newSe
             (new NoTrackingDefinition())->getProductSettingsKey()       => TriStateService::ENABLED,
             ProductSettings::FIT_IN_DIGITAL_STAMP     => TriStateService::ENABLED,
             ProductSettings::FIT_IN_MAILBOX           => 10,
-            ProductSettings::PACKAGE_TYPE             => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+            ProductSettings::PACKAGE_TYPE             => ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
         ],
     ],
 ]);

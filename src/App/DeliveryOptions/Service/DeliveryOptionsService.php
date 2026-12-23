@@ -27,8 +27,8 @@ use MyParcelNL\Pdk\Settings\Model\CheckoutSettings;
 use MyParcelNL\Pdk\Shipment\Contract\DropOffServiceInterface;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
 use MyParcelNL\Sdk\Services\Capabilities\SupportedCapabilitiesFilter;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 use MyParcelNL\Sdk\Support\Str;
@@ -202,7 +202,7 @@ class DeliveryOptionsService implements DeliveryOptionsServiceInterface
                     : $value;
 
                 // For pickup price, ensure it doesn't exceed shipping costs
-                if ($key === SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::PICKUP)) {
+                if ($key === SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::Pickup->value)) {
                     $shippingCost = $this->currencyService->convertToEuros($cart->shipmentPrice);
                     $subtotal     = max(-$shippingCost, $value);
                 }
@@ -317,7 +317,7 @@ class DeliveryOptionsService implements DeliveryOptionsServiceInterface
 
             // Mailbox requires the cart contents to physically fit (product-level, not carrier-level).
             if (
-                RefShipmentPackageTypeV2::MAILBOX === $v2PackageType
+                RefShipmentPackageTypeV2::Mailbox->value === $v2PackageType
                 && $this->cartCalculationService->calculateMailboxPercentage($cart) > 100.0
             ) {
                 continue;
@@ -431,8 +431,8 @@ class DeliveryOptionsService implements DeliveryOptionsServiceInterface
         $capabilitiesByCarrier = $cc
             ? $this->capabilitiesValidation->indexByCarrier(
                 $this->capabilitiesValidation->getRepository()->getCapabilities([
-                    'recipient'    => ['country_code' => $cc, 'is_business' => $isBusiness],
-                    'package_type' => $v2PackageType,
+                    'recipient'   => ['countryCode' => $cc, 'isBusiness' => $isBusiness],
+                    'packageType' => $v2PackageType,
                 ])
             )
             : [];
@@ -449,7 +449,7 @@ class DeliveryOptionsService implements DeliveryOptionsServiceInterface
                 }
 
                 if (
-                    $v2PackageType === RefShipmentPackageTypeV2::MAILBOX
+                    $v2PackageType === RefShipmentPackageTypeV2::Mailbox->value
                     && ! $this->countryService->isLocalCountry($cc)
                     && ! ($carrierSettings[$carrier->carrier][SettingKey::allow(DeliveryOptions::DELIVERY_OPTION_INTERNATIONAL_MAILBOX)] ?? false)
                 ) {
@@ -467,10 +467,10 @@ class DeliveryOptionsService implements DeliveryOptionsServiceInterface
                     return false;
                 }
 
-                $contract = $capability->getContract();
+                $contractId = $capability->contract->id ?? null;
 
-                if ($contract) {
-                    $carrier->contractId = $contract->getId();
+                if (null !== $contractId) {
+                    $carrier->contractId = $contractId;
                 }
 
                 return true;
@@ -504,7 +504,7 @@ class DeliveryOptionsService implements DeliveryOptionsServiceInterface
         // via SupportedCapabilitiesFilter::isDeliveryTypeSupported() / isPackageTypeSupported().
         // PDK-only consts (no SDK counterpart) appended explicitly.
         $supportedDeliveryTypes = array_values(array_filter(
-            RefTypesDeliveryTypeV2::getAllowableEnumValues(),
+            array_column(RefTypesDeliveryTypeV2::cases(), 'value'),
             static function (string $v2): bool {
                 return SupportedCapabilitiesFilter::isDeliveryTypeSupported($v2);
             }
@@ -516,7 +516,7 @@ class DeliveryOptionsService implements DeliveryOptionsServiceInterface
         // Default package type's price is the carrier's basePrice, not a
         // surcharge. Excluded to avoid stacking semantics.
         $pricePackageTypes = array_filter(
-            RefShipmentPackageTypeV2::getAllowableEnumValues(),
+            array_column(RefShipmentPackageTypeV2::cases(), 'value'),
             static function (string $v2): bool {
                 return SupportedCapabilitiesFilter::isPackageTypeSupported($v2)
                     && $v2 !== DeliveryOptions::DEFAULT_PACKAGE_TYPE_V2;
@@ -561,14 +561,14 @@ class DeliveryOptionsService implements DeliveryOptionsServiceInterface
         // Express is stored under the legacy 'allowDeliveryTypeExpress' attribute (via
         // SettingKey ALLOW_EXCEPTIONS) but exposed to the widget under the clean
         // JS field 'allowExpressDelivery'. Swap the loop's entry for the JS-clean key.
-        $expressStorageKey = SettingKey::allow(RefTypesDeliveryTypeV2::EXPRESS);
+        $expressStorageKey = SettingKey::allow(RefTypesDeliveryTypeV2::Express->value);
         unset($map[$expressStorageKey]);
         $map['allowExpressDelivery'] = $expressStorageKey;
         // Pickup is exposed under the short JS field 'pricePickup' (not 'pricePickupDelivery'
         // produced by the auto-derive loop). Drop the loop's entry to avoid two JS fields
         // pointing at the same storage attribute.
-        unset($map[SettingKey::price(RefTypesDeliveryTypeV2::PICKUP)]);
-        $map['pricePickup'] = SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::PICKUP);
+        unset($map[SettingKey::price(RefTypesDeliveryTypeV2::Pickup->value)]);
+        $map['pricePickup'] = SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::Pickup->value);
         $map['excludeParcelLockers'] = CheckoutSettings::EXCLUDE_PARCEL_LOCKERS; // different settings class
 
         return $map;
@@ -582,7 +582,7 @@ class DeliveryOptionsService implements DeliveryOptionsServiceInterface
      */
     private function shouldUseInternationalMailboxPrice(string $packageType, string $cc): bool
     {
-        $isMailbox  = RefShipmentPackageTypeV2::MAILBOX === ApiMapperService::forPackageType()->v2NameFromLegacyName($packageType);
+        $isMailbox  = RefShipmentPackageTypeV2::Mailbox->value === ApiMapperService::forPackageType()->v2NameFromLegacyName($packageType);
         $isNotLocal = ! $this->countryService->isLocalCountry($cc);
 
         return $isMailbox && $isNotLocal;

@@ -6,32 +6,29 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\SdkApi\Service;
 
-use GuzzleHttp\Client;
-use GuzzleHttp\HandlerStack;
+use MyParcelNL\Pdk\Api\Exception\ApiException;
 use MyParcelNL\Pdk\Base\Config;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Logger\Contract\PdkLoggerInterface;
 use MyParcelNL\Pdk\Settings\Model\AccountSettings;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockPdkFactory;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
+use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use Psr\Log\LogLevel;
+use RuntimeException;
+use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+use TypeError;
 
 use function DI\value;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use MyParcelNL\Pdk\Tests\SdkApi\MockSdkClientFactory;
-use MyParcelNL\Pdk\SdkApi\Contract\SdkClientFactoryInterface;
-use MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\CapabilitiesService;
-use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
-use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleContractDefinitionsResponse;
 
 usesShared(new UsesMockPdkInstance());
 
-afterEach(function () {
-    // The handler queue is static, so it outlives the per-test PDK instance. Clearing it here
-    // rather than at the end of each test means an unconsumed response cannot leak into a later
-    // test when an assertion fails partway through.
+beforeEach(function () {
     MockSdkApiHandler::reset();
 });
 
@@ -40,17 +37,19 @@ class ConcreteSdkApiServiceForTest extends AbstractSdkApiService
 {
     public function __construct()
     {
-        parent::__construct(new MockSdkClientFactory());
+        parent::__construct(Pdk::get(HttpClientInterface::class));
     }
 
-    public function getApiConfig()
+    protected function createClient(string $apiKey, HttpClientInterface $httpClient): HttpClientInterface
     {
-        return null; // Dummy implementation
+        return $httpClient->withOptions(['headers' => ['Authorization' => $apiKey]]);
     }
 
-    protected function getApiClients(): array
+    public function send(?callable $callback = null): mixed
     {
-        return [];
+        return $this->request(
+            $callback ?? static fn (HttpClientInterface $client) => $client->request('GET', 'https://example.com/')->toArray()
+        );
     }
 
     // Expose protected methods for testing
@@ -67,16 +66,6 @@ class ConcreteSdkApiServiceForTest extends AbstractSdkApiService
     public function publicIsAcceptanceEnvironment(): bool
     {
         return $this->isAcceptanceEnvironment();
-    }
-
-    public function publicCreateGuzzleClientHandlerStack(): HandlerStack
-    {
-        return $this->createGuzzleClientHandlerStack();
-    }
-
-    public function publicCreateGuzzleClient(): Client
-    {
-        return $this->createGuzzleClient();
     }
 }
 
@@ -190,74 +179,120 @@ it('returns false when environment is not set', function () {
     expect($result)->toBeFalse();
 });
 
-// Tests for createGuzzleClientHandlerStack() and createGuzzleClient()
-it('createGuzzleClientHandlerStack returns a HandlerStack', function () {
+// Tests for request()
+/**
+ * @return ApiException The exception that the service throws
+ */
+function sendAndCatch(?callable $callback = null): ApiException
+{
+    try {
+        (new ConcreteSdkApiServiceForTest())->send($callback);
+    } catch (ApiException $e) {
+        return $e;
+    }
+
+    throw new RuntimeException('The service threw no ApiException');
+}
+
+/**
+ * @return string[]
+ */
+function errorMessages(): array
+{
+    return array_column(Pdk::get(PdkLoggerInterface::class)->getLogs(LogLevel::ERROR), 'message');
+}
+
+it('uses the new API key when it changes between two requests', function () {
+    MockSdkApiHandler::enqueue(new JsonMockResponse(['id' => 1]), new JsonMockResponse(['id' => 2]));
     $service = new ConcreteSdkApiServiceForTest();
-    $stack   = $service->publicCreateGuzzleClientHandlerStack();
 
-    expect($stack)->toBeInstanceOf(HandlerStack::class);
+    TestBootstrapper::hasApiKey('key-a');
+    $first = $service->send();
+    TestBootstrapper::hasApiKey('key-b');
+    $second = $service->send();
+
+    expect([$first, $second])
+        ->toBe([['id' => 1], ['id' => 2]])
+        ->and(array_column(array_column(MockSdkApiHandler::getRequests(), 'headers'), 'authorization'))
+        ->toBe(['key-a', 'key-b']);
 });
 
-it('createGuzzleClient returns a Guzzle Client', function () {
-    $service = new ConcreteSdkApiServiceForTest();
-    $client  = $service->publicCreateGuzzleClient();
+it('throws an ApiException with code 401 and sends no request when there is no API key', function () {
+    // The SDK reads this variable when it gets an empty API key.
+    putenv('API_KEY=key-from-environment');
 
-    expect($client)->toBeInstanceOf(Client::class);
+    try {
+        $exception = sendAndCatch();
+    } finally {
+        putenv('API_KEY');
+    }
+
+    expect($exception->getCode())
+        ->toBe(401)
+        ->and(MockSdkApiHandler::getRequests())
+        ->toBe([]);
 });
 
-// Tests for the injected transport
-it('sends through the injected factory rather than building its own client', function () {
-    $factory = new class implements SdkClientFactoryInterface {
-        /** @var int */
-        public $calls = 0;
-
-        /** @var null|HandlerStack */
-        public $receivedStack;
-
-        public function create(HandlerStack $stack): Client
-        {
-            $this->calls++;
-            $this->receivedStack = $stack;
-
-            return new Client(['handler' => $stack]);
-        }
-    };
-
-    $service = new class($factory) extends AbstractSdkApiService {
-        public function getApiConfig()
-        {
-            return null;
-        }
-
-        protected function getApiClients(): array
-        {
-            return [];
-        }
-
-        public function publicCreateGuzzleClient(): Client
-        {
-            return $this->createGuzzleClient();
-        }
-    };
-
-    $service->publicCreateGuzzleClient();
-
-    // The service must delegate: building the client inline would leave the factory untouched,
-    // which is what let SdkApi services reach the network from tests. The stack has to come
-    // from the service too, otherwise its middleware would be lost when the transport is swapped.
-    expect($factory->calls)->toBe(1)
-        ->and($factory->receivedStack)->toBeInstanceOf(HandlerStack::class);
-});
-
-it('resolves container-bound services onto the mock transport so no request leaves the process', function () {
+it('throws an ApiException with the status, message, errors and body of an error response, and logs it once', function () {
     TestBootstrapper::hasApiKey('test-key');
-    MockSdkApiHandler::enqueue(new ExampleContractDefinitionsResponse());
+    Pdk::get(PdkLoggerInterface::class)->clear();
+    $body = ['message' => 'Not allowed', 'errors' => [['code' => 3212]]];
+    MockSdkApiHandler::enqueue(new JsonMockResponse($body, ['http_code' => 403]));
 
-    /** @var CapabilitiesService $service */
-    $service = Pdk::get(CapabilitiesService::class);
-    $items   = $service->getContractDefinitions(null);
+    $exception = sendAndCatch();
 
-    // Answered from the queue. Before the transport was injectable this call went to the live
-    // API, because CapabilitiesService built its own Guzzle client.
-    expect($items)->not->toBeEmpty();
+    expect($exception->getCode())
+        ->toBe(403)
+        ->and($exception->getMessage())
+        ->toContain('Not allowed')
+        ->and($exception->getErrors())
+        ->toBe($body['errors'])
+        ->and(json_decode($exception->getResponse()->getBody(), true))
+        ->toBe($body)
+        ->and(errorMessages())
+        ->toBe(['[PDK]: API request failed']);
+});
+
+it('uses the detail or the title of an application/problem+json error as the exception message', function (array $body, string $message) {
+    TestBootstrapper::hasApiKey('test-key');
+    MockSdkApiHandler::enqueue(new JsonMockResponse($body, [
+        'http_code'        => 401,
+        'response_headers' => ['Content-Type' => 'application/problem+json'],
+    ]));
+
+    expect(sendAndCatch()->getMessage())->toContain($message);
+})->with([
+    'detail' => [['title' => 'Unauthorized', 'detail' => 'The key is expired'], 'The key is expired'],
+    'title'  => [['title' => 'Unauthorized'], 'Unauthorized'],
+]);
+
+it('throws an ApiException with code 0 for a connection error, and logs it once', function () {
+    TestBootstrapper::hasApiKey('test-key');
+    Pdk::get(PdkLoggerInterface::class)->clear();
+    MockSdkApiHandler::enqueue(new MockResponse('', ['error' => 'Connection timed out']));
+
+    $exception = sendAndCatch();
+
+    expect($exception->getCode())
+        ->toBe(0)
+        ->and($exception->getMessage())
+        ->toContain('Connection timed out')
+        ->and(errorMessages())
+        ->toBe(['[PDK]: API request failed']);
+});
+
+it('throws an ApiException with code 0 when the response cannot be processed, and logs it once', function () {
+    TestBootstrapper::hasApiKey('test-key');
+    Pdk::get(PdkLoggerInterface::class)->clear();
+
+    $exception = sendAndCatch(static fn () => throw new TypeError('Cannot assign null'));
+
+    expect($exception->getCode())
+        ->toBe(0)
+        ->and($exception->getMessage())
+        ->toContain('The API returned an unexpected response')
+        ->and($exception->getPrevious())
+        ->toBeInstanceOf(TypeError::class)
+        ->and(errorMessages())
+        ->toBe(['[PDK]: Failed to process an API request']);
 });

@@ -19,12 +19,12 @@ use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
 use MyParcelNL\Pdk\Shipment\Model\ShipmentOptions;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
 
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
@@ -104,8 +104,8 @@ it('exposes inherited options', function () {
         ->toEqual([
             'POSTNL'      => [
                 DeliveryOptions::LABEL_AMOUNT     => 1,
-                DeliveryOptions::DELIVERY_TYPE    => RefTypesDeliveryTypeV2::STANDARD,
-                DeliveryOptions::PACKAGE_TYPE     => RefShipmentPackageTypeV2::PACKAGE,
+                DeliveryOptions::DELIVERY_TYPE    => RefTypesDeliveryTypeV2::Standard->value,
+                DeliveryOptions::PACKAGE_TYPE     => RefShipmentPackageTypeV2::Package->value,
                 DeliveryOptions::SHIPMENT_OPTIONS => [
                     'insurance'                   => TriStateService::DISABLED,
                     // Enabled by carrier, but disabled by product
@@ -130,8 +130,8 @@ it('exposes inherited options', function () {
             ],
             'DHL_FOR_YOU' => [
                 DeliveryOptions::LABEL_AMOUNT     => 1,
-                DeliveryOptions::DELIVERY_TYPE    => RefTypesDeliveryTypeV2::STANDARD,
-                DeliveryOptions::PACKAGE_TYPE     => RefShipmentPackageTypeV2::PACKAGE,
+                DeliveryOptions::DELIVERY_TYPE    => RefTypesDeliveryTypeV2::Standard->value,
+                DeliveryOptions::PACKAGE_TYPE     => RefShipmentPackageTypeV2::Package->value,
                 DeliveryOptions::SHIPMENT_OPTIONS => [
                     'insurance'                   => TriStateService::DISABLED,
                     'requiresAgeVerification'     => TriStateService::DISABLED,
@@ -164,16 +164,16 @@ it('produces correct v2 delivery type through full context service flow', functi
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
                 ->withCarrier('POSTNL')
-                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::EVENING)
-                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX)
+                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::Evening->value)
+                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value)
         )
         ->make();
 
     $context = $service->createContexts([\MyParcelNL\Pdk\Context\Context::ID_ORDER_DATA], ['order' => $order]);
     $array   = $context->toArrayWithoutNull();
 
-    expect($array['orderData'][0]['deliveryOptions']['deliveryType'])->toBe(RefTypesDeliveryTypeV2::EVENING)
-        ->and($array['orderData'][0]['deliveryOptions']['packageType'])->toBe(RefShipmentPackageTypeV2::MAILBOX);
+    expect($array['orderData'][0]['deliveryOptions']['deliveryType'])->toBe(RefTypesDeliveryTypeV2::Evening->value)
+        ->and($array['orderData'][0]['deliveryOptions']['packageType'])->toBe(RefShipmentPackageTypeV2::Mailbox->value);
 });
 
 it('converts delivery type to v2 when order was filled with a DeliveryOptions object (post-updateOrders flow)', function () {
@@ -181,15 +181,15 @@ it('converts delivery type to v2 when order was filled with a DeliveryOptions ob
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
                 ->withCarrier('POSTNL')
-                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::EVENING)
-                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX)
+                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::Evening->value)
+                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value)
         )
         ->make();
 
     // Simulate AbstractOrderAction::updateOrders: fill the order with a DeliveryOptions object (not an array)
     $deliveryOptionsObject = DeliveryOptions::fromCapabilitiesDefinitions(array_merge(
         $order->deliveryOptions->toArray(),
-        ['deliveryType' => RefTypesDeliveryTypeV2::EVENING, 'packageType' => RefShipmentPackageTypeV2::MAILBOX]
+        ['deliveryType' => RefTypesDeliveryTypeV2::Evening->value, 'packageType' => RefShipmentPackageTypeV2::Mailbox->value]
     ));
     $order->fill(['deliveryOptions' => $deliveryOptionsObject]);
 
@@ -198,8 +198,8 @@ it('converts delivery type to v2 when order was filled with a DeliveryOptions ob
         ->with($order->getAttributes())
         ->make();
 
-    expect($context->deliveryOptions['deliveryType'])->toBe(RefTypesDeliveryTypeV2::EVENING)
-        ->and($context->deliveryOptions['packageType'])->toBe(RefShipmentPackageTypeV2::MAILBOX);
+    expect($context->deliveryOptions['deliveryType'])->toBe(RefTypesDeliveryTypeV2::Evening->value)
+        ->and($context->deliveryOptions['packageType'])->toBe(RefShipmentPackageTypeV2::Mailbox->value);
 });
 
 it('converts stored v1 delivery type to v2 in delivery options', function (string $storedDeliveryType, string $expectedV2DeliveryType) {
@@ -217,9 +217,9 @@ it('converts stored v1 delivery type to v2 in delivery options', function (strin
 
     expect($context->deliveryOptions['deliveryType'])->toBe($expectedV2DeliveryType);
 })->with([
-    'evening'  => [ShipmentDefsDeliveryOptionsDeliveryNameV2::EVENING, RefTypesDeliveryTypeV2::EVENING],
-    'morning'  => [ShipmentDefsDeliveryOptionsDeliveryNameV2::MORNING, RefTypesDeliveryTypeV2::MORNING],
-    'standard' => [ShipmentDefsDeliveryOptionsDeliveryNameV2::STANDARD, RefTypesDeliveryTypeV2::STANDARD],
+    'evening'  => [ShipmentDefsDeliveryOptionsDeliveryNameV2::Evening->value, RefTypesDeliveryTypeV2::Evening->value],
+    'morning'  => [ShipmentDefsDeliveryOptionsDeliveryNameV2::Morning->value, RefTypesDeliveryTypeV2::Morning->value],
+    'standard' => [ShipmentDefsDeliveryOptionsDeliveryNameV2::Standard->value, RefTypesDeliveryTypeV2::Standard->value],
 ]);
 
 it('converts stored v1 package type to v2 in delivery options', function (string $storedPackageType, string $expectedV2PackageType) {
@@ -237,8 +237,8 @@ it('converts stored v1 package type to v2 in delivery options', function (string
 
     expect($context->deliveryOptions['packageType'])->toBe($expectedV2PackageType);
 })->with([
-    'package'  => [ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE, RefShipmentPackageTypeV2::PACKAGE],
-    'mailbox'  => [ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX, RefShipmentPackageTypeV2::MAILBOX],
+    'package'  => [ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value, RefShipmentPackageTypeV2::Package->value],
+    'mailbox'  => [ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value, RefShipmentPackageTypeV2::Mailbox->value],
 ]);
 
 it('gets digital stamp ranges', function () {

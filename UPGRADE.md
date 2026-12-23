@@ -38,21 +38,21 @@ The PDK actions read their parameters from the query string (`$request->query`),
 
 ### symfony/http-foundation
 
-PDK 6 requires `symfony/http-foundation` 5.4, 6.3, 6.4 or 7: the versions that Symfony still maintained when PHP 8.3 came out. Older versions are not supported.
+PDK 6 requires `symfony/http-foundation` 6.4 or 7. The PDK sends its API requests with `symfony/http-client` 7, which does not work with an older version.
 
 ### StorageInterface is removed
 
 In PDK 5, a repository kept its data for the current request in `StorageInterface`. In PDK 6, it keeps that data itself, with `memo()`. Change each class in your plugin that extends one of these classes:
 
-| PDK class                             | Used for                                                             |
-| ------------------------------------- | -------------------------------------------------------------------- |
-| `AbstractPdkCartRepository`           | `PdkCartRepositoryInterface`                                         |
-| `AbstractPdkOrderRepository`          | `PdkOrderRepositoryInterface`                                        |
-| `AbstractPdkOrderNoteRepository`      | `PdkOrderNoteRepositoryInterface`                                    |
-| `AbstractPdkPdkProductRepository`     | `PdkProductRepositoryInterface`                                      |
-| `AbstractPdkShippingMethodRepository` | `PdkShippingMethodRepositoryInterface`                               |
-| `Repository`                          | Your own repositories, such as one for `PdkAuditRepositoryInterface` |
-| `ApiRepository`                       | Your own repositories that call the MyParcel API                     |
+| PDK class                             | Used for                                                              |
+| ------------------------------------- | --------------------------------------------------------------------- |
+| `AbstractPdkCartRepository`           | `PdkCartRepositoryInterface`                                          |
+| `AbstractPdkOrderRepository`          | `PdkOrderRepositoryInterface`                                         |
+| `AbstractPdkOrderNoteRepository`      | `PdkOrderNoteRepositoryInterface`                                     |
+| `AbstractPdkPdkProductRepository`     | `PdkProductRepositoryInterface`                                       |
+| `AbstractPdkShippingMethodRepository` | `PdkShippingMethodRepositoryInterface`                                |
+| `Repository`                          | Your own repositories, such as one for `PdkAuditRepositoryInterface`  |
+| `ApiRepository`                       | Your own repositories. Call the MyParcel API through `myparcelnl/sdk` |
 
 The repositories for the account, the settings and the webhooks are not in this table, because the PDK now has its own. See [The PDK stores the account, the settings and the webhooks](#the-pdk-stores-the-account-the-settings-and-the-webhooks).
 
@@ -109,7 +109,63 @@ These changes apply to every plugin, also one without a cache driver.
 - `all()` and `get()` of `PdkSettingsRepositoryInterface` have a new parameter `bool $fresh = false`. With `true`, they read the settings from your platform, not from the cache. Pass `fresh: true` when you change settings and store them again.
 - If your plugin extends `InstallerService` or `UpdateAccountAction` and has its own constructor, add a `MyParcelNL\Pdk\Cache\Contract\CacheInterface` as the last argument of `parent::__construct()`.
 - The environment variable `PDK_DISABLE_CACHE` no longer turns off the compiled container. It now turns off the cache for data. If you set it because the cache folder is read-only, or to load config changes during development, set `PDK_DISABLE_CONTAINER_CACHE` instead.
+- `MyParcelNL\Pdk\Language\Repository\LanguageRepository` extends `MyParcelNL\Pdk\Base\Repository\Repository`, and its constructor has only a `MyParcelNL\Pdk\Cache\Contract\CacheInterface`.
 - The PDK requires `psr/simple-cache` `^3.0`. Raise that requirement if your plugin or another package in it requires version 1 or 2.
+
+### SDK 12
+
+PDK 6 uses `myparcelnl/sdk` 12. Its generated clients and models are in the namespace `MyParcelNL\Sdk\Client\Generated\Jane`. Read the `UPGRADE.md` of the SDK for the changes in the SDK itself. These changes affect a plugin most:
+
+- The values of the API are PHP enums. Replace a constant with the value of the enum case:
+
+  ```php
+  // PDK 5
+  MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2::PICKUP;
+  // PDK 6
+  MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2::Pickup->value;
+  ```
+
+- A model of the SDK has public properties and no getters. A property that the API did not send is not initialized, so read it with `??`. For example, replace `$carrier->options->getInsurance()` with `$carrier->options->insurance ?? null`.
+- The attributes of the PDK `Carrier` model, such as `carrier`, `packageTypes` and `deliveryTypes`, still return strings. They are read-only now: pass them to the constructor.
+- SDK 12 no longer requires `guzzlehttp/guzzle`. If your plugin uses Guzzle, add it to the `require` of its own `composer.json`.
+
+The services in `MyParcelNL\Pdk\SdkApi` changed too:
+
+- They throw `MyParcelNL\Pdk\Api\Exception\ApiException` for every error of a request, not the `ApiException` of the generated client. `getCode()` returns the HTTP status, or 0 for a connection error or an unusable response. It returns 401 when no API key is set and 422 when the SDK refuses the request. In both cases, the PDK sends no request.
+- `CapabilitiesService::getCapabilities()` throws an `InvalidArgumentException` for a parameter of the wrong type.
+- `CapabilitiesService::getCapabilities()` and `CarrierCapabilitiesRepository::getCapabilities()` accept only the camelCase names of the API. For example, replace `['recipient' => ['country_code' => 'NL'], 'package_type' => 'PACKAGE']` with `['recipient' => ['countryCode' => 'NL'], 'packageType' => 'PACKAGE']`. The PDK ignores a name in snake_case: without `countryCode` the request fails with a 422, and any other parameter is left out without an error.
+- A request stops after 10 seconds without data, or after 60 seconds in total. To change this, bind `Symfony\Contracts\HttpClient\HttpClientInterface`.
+- A class that extends `AbstractSdkApiService`, or one of the base classes for an API, gets a `Symfony\Contracts\HttpClient\HttpClientInterface` in its constructor and sends each request with `request()`. A class that extends `AbstractSdkApiService` directly must also implement `createClient()`.
+- `refreshApiConfig()`, `getApiConfig()` and `getApiClients()` are removed. Each request uses the current API key and environment, so remove your calls to `refreshApiConfig()`.
+- `WhoamiService::getWhoami()` returns a `PrincipalShop` or a `PrincipalUser` from `MyParcelNL\Sdk\Client\Generated\Jane\IamApi\Model`. Replace `getFeatures()` with `MyParcelNL\Pdk\Base\Support\Utils::enumValue($principal->features ?? [])`.
+- `UpdateAccountAction`, `SwitchToAcceptanceApiAction` and `SwitchToProductionApiAction` no longer have a `CapabilitiesService` in their constructor.
+
+| Removed                                                                     | Use instead                                                                      |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `MyParcelNL\Pdk\SdkApi\Contract\SdkClientFactoryInterface`                  | A binding of `Symfony\Contracts\HttpClient\HttpClientInterface`                  |
+| `MyParcelNL\Pdk\SdkApi\Service\GuzzleSdkClientFactory`                      | A binding of `Symfony\Contracts\HttpClient\HttpClientInterface`                  |
+| `MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\AbstractShipmentApiService` | `MyParcelNL\Pdk\SdkApi\Service\CoreApi\AbstractCoreApiService`                   |
+| `MyParcelNL\Pdk\SdkApi\Middleware\LoggingMiddleware`                        | Nothing. `MyParcelNL\Pdk\SdkApi\Service\AbstractSdkApiService` logs each request |
+| `MyParcelNL\Pdk\SdkApi\Middleware\FeatureFlagMiddleware`                    | Nothing. The services in `MyParcelNL\Pdk\SdkApi` send the feature flags          |
+| `MyParcelNL\Pdk\Base\Support\SdkModelHelper`                                | `MyParcelNL\Sdk\Client\Jane\CoreApiModels`                                       |
+| `MyParcelNL\Pdk\Carrier\Model\Carrier::getOptionMetadata($key)`             | `$carrier->options->{$key} ?? null`                                              |
+| `MyParcelNL\Pdk\Carrier\Model\Carrier::getSdkModel()`                       | The attributes of the `Carrier`                                                  |
+
+### Unused account classes are removed
+
+The WooCommerce, PrestaShop and Shopware plugins do not use these classes.
+
+| Removed                                                           | Use instead                                           |
+| ----------------------------------------------------------------- | ----------------------------------------------------- |
+| `MyParcelNL\Pdk\Account\Repository\ShopRepository`                | `MyParcelNL\Pdk\Account\Repository\AccountRepository` |
+| `MyParcelNL\Pdk\Account\Request\GetShopRequest`                   | `MyParcelNL\Pdk\Account\Repository\AccountRepository` |
+| `MyParcelNL\Pdk\Account\Request\GetShopsRequest`                  | `MyParcelNL\Pdk\Account\Repository\AccountRepository` |
+| `MyParcelNL\Pdk\Account\Response\GetShopsResponse`                | `MyParcelNL\Pdk\Account\Repository\AccountRepository` |
+| `MyParcelNL\Pdk\Account\Repository\AclRepository`                 | `MyParcelNL\Pdk\SdkApi\Service\Iam\WhoamiService`     |
+| `MyParcelNL\Pdk\Account\Request\GetSubscriptionFeaturesRequest`   | `MyParcelNL\Pdk\SdkApi\Service\Iam\WhoamiService`     |
+| `MyParcelNL\Pdk\Account\Response\GetSubscriptionFeaturesResponse` | `MyParcelNL\Pdk\SdkApi\Service\Iam\WhoamiService`     |
+
+`WhoamiService` calls the IAM API, not `/acl` of the Core API. It has the same subscription features under other names, such as `ORDER_NOTES` for `allow_order_notes`.
 
 ### Test utilities
 
@@ -120,5 +176,10 @@ The test utilities that the PDK ships in `tests/`, such as `TestCase`, `usesShar
 - The PDK `TestCase` no longer has `assertMatchesJsonSnapshot()`. Use `expect($value)->toMatchSnapshot()`, which writes the snapshots to `tests/.pest/snapshots`.
 - A dataset row with string keys passes each value to the test parameter with the same name. Rename the keys to the parameter names, or remove the keys.
 - `MockPdkAccountRepository`, `MockSettingsRepository` and `MockPdkWebhooksRepository` are removed. Use the PDK repositories in your tests. They store their data in `MockKeyValueStore`. To start a test with stored data, call `set()` on it.
+- `MockRepository`, `ExampleGetShopsResponse` and `ExampleAclResponse` are removed. To start a test with an account or a shop, use the factories, such as `factory(Shop::class)`.
 - `MockMemoryCacheStorage` is removed. Use `MockArrayCacheStore`. `MockPdkConfig` binds it and `MockKeyValueStore`, so remove your own binding of the old mocks.
+- `MockSdkClientFactory` is removed. Bind `HttpClientInterface::class => factory([MockSdkApiHandler::class, 'createHttpClient'])`. `MockPdkConfig` does this already.
+- `MockSdkApiHandler::enqueue()` accepts a `Symfony\Component\HttpClient\Response\MockResponse`, not a Guzzle response. `getHandler()` is removed. Use `count()`, `getRequests()` and `getLastRequestBody()`.
+- A test response that extends `SdkJsonResponse` implements `getPayload()`, not `getContent()`.
+- `UsesSdkApiMock` sets an API key, because a service in `MyParcelNL\Pdk\SdkApi` sends no request without one.
 - If a test double extends `CarrierCapabilitiesRepository`, pass a `CapabilitiesService` and a `CacheInterface` to its constructor, and add the parameter `bool $filterSupported = false` to `getCapabilities()`.

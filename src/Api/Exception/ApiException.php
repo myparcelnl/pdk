@@ -8,6 +8,10 @@ use Exception;
 use MyParcelNL\Pdk\Api\Contract\ClientResponseInterface;
 use Throwable;
 
+/**
+ * One exception type for the errors of every MyParcel API, so the PDK and the plugins do not have to handle each
+ * exception type of the SDK.
+ */
 class ApiException extends Exception
 {
     /**
@@ -42,7 +46,7 @@ class ApiException extends Exception
         $this->response    = $response;
         $this->errors      = $body['errors'] ?? [];
         $this->requestId   = $body['request_id'] ?? null;
-        $this->bodyMessage = $body['message'] ?? $body['Message'] ?? null;
+        $this->bodyMessage = $body['message'] ?? $body['Message'] ?? $body['detail'] ?? $body['title'] ?? null;
 
         parent::__construct(
             sprintf(

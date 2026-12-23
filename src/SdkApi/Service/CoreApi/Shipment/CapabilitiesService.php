@@ -4,147 +4,191 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment;
 
-use GuzzleHttp\HandlerStack;
+use InvalidArgumentException;
+use MyParcelNL\Pdk\Base\Support\Utils;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\CapabilitiesPostCapabilitiesRequestV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\CapabilitiesPostContractDefinitionsRequestV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\CapabilitiesResponsesCapabilitiesV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ModelInterface;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseContractDefinitionsV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseCapabilityV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseOptionsOptionsV2;
+use MyParcelNL\Pdk\SdkApi\Service\CoreApi\AbstractCoreApiService;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Client;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\CapabilitiesPostCapabilitiesRequestV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\CapabilitiesPostContractDefinitionsRequestV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\CapabilitiesResponsesCapabilitiesV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\CapabilitiesResponsesContractDefinitionsV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseContractDefinitionsV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseCapabilityV2;
+use MyParcelNL\Sdk\Client\Jane\CoreApiModels;
 use MyParcelNL\Sdk\Services\Capabilities\SupportedCapabilitiesFilter;
-use MyParcelNL\Sdk\Support\Str;
-use Psr\Http\Message\RequestInterface;
+use TypeError;
 
 /**
- * Service for retrieving capabilities information from the CoreAPI.
+ * Service for retrieving capabilities information from the Core API.
  *
- * This service provides access to two main capabilities endpoints:
- * - Shipment capabilities: Calculate available delivery options, package types, and shipment options
- *   based on specific shipment parameters (sender, recipient, carrier, etc.)
- * - Contract definitions: Retrieve contract-specific configuration and available options for carriers
+ * This service provides access to two capabilities endpoints:
+ * - Shipment capabilities: the delivery types, package types and shipment options that are available for a shipment,
+ *   based on its parameters (sender, recipient, carrier, etc.)
+ * - Contract definitions: what the carriers of the account can do in general
  *
  * **Usage Examples:**
  * ```php
- * $service = new CapabilitiesService();
+ * $service = Pdk::get(CapabilitiesService::class);
  *
  * // Get dynamic capabilities for a specific shipment
  * $capabilities = $service->getCapabilities([
  *     'carrier' => 'POSTNL',
- *     'recipient' => ['country_code' => 'NL', 'postal_code' => '2132WT'],
- *     'package_type' => 'PACKAGE',
+ *     'recipient' => ['countryCode' => 'NL', 'postalCode' => '2132WT'],
+ *     'packageType' => 'PACKAGE',
  * ]);
  *
  * // Get contract definitions for a carrier
  * $definitions = $service->getContractDefinitions('POSTNL');
  * ```
  *
- * @see \MyParcelNL\Pdk\SdkApi\Service\CoreApi\AbstractShipmentApiService
- * @see \MyParcelNL\Sdk\Client\Generated\CoreApi\Api\ShipmentApi::postCapabilities()
- * @see \MyParcelNL\Sdk\Client\Generated\CoreApi\Api\ShipmentApi::postCapabilitiesContractDefinitions()
+ * @see \MyParcelNL\Pdk\SdkApi\Service\CoreApi\AbstractCoreApiService
+ * @see \MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Client::postCapabilities()
+ * @see \MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Client::postCapabilitiesContractDefinitions()
  */
-class CapabilitiesService extends AbstractShipmentApiService
+class CapabilitiesService extends AbstractCoreApiService
 {
     /**
-     * Create a HandlerStack with custom middleware for capabilities endpoints.
-     *
-     * Adds middleware that enforces the Accept header to 'application/json;charset=utf-8;version=2'
-     * for all capabilities endpoints, ensuring consistent API version responses.
-     *
-     * @return HandlerStack The configured handler stack
+     * Ask for version 2 only. Without this, the SDK client also accepts version 1.
      */
-    protected function createGuzzleClientHandlerStack(): HandlerStack
-    {
-        $stack = parent::createGuzzleClientHandlerStack();
-
-        // Add middleware to enforce version 2 Accept header for capabilities endpoints
-        $stack->push(function (callable $handler) {
-            return function (RequestInterface $request, array $options) use ($handler) {
-                $path = $request->getUri()->getPath();
-
-                // Apply to both capabilities endpoints
-                if (str_contains($path, '/shipments/capabilities')) {
-                    $request = $request->withHeader('Accept', 'application/json;charset=utf-8;version=2');
-                }
-
-                return $handler($request, $options);
-            };
-        });
-
-        return $stack;
-    }
+    private const ACCEPT = ['Accept' => ['application/json;charset=utf-8;version=2']];
 
     /**
-     * Get shipment capabilities based on specific parameters.
+     * Get the delivery types, package types and options that are available for a shipment.
      *
-     * Calculates and returns available delivery options, shipment options, and capabilities
-     * based on shipment details like sender, recipient, carrier, package type, etc.
-     * This is useful for building checkout flows with dynamic delivery options.
+     * @param  array{
+     *     recipient: array{countryCode: string, postalCode?: string, isBusiness?: bool},
+     *     sender?: array{countryCode?: string, postalCode?: string, isBusiness?: bool},
+     *     carrier?: string,
+     *     packageType?: string,
+     *     deliveryType?: string,
+     *     direction?: string,
+     *     physicalProperties?: array{
+     *         weight?: array{value: int|float, unit: string},
+     *         height?: array{value: int|float, unit: string},
+     *         width?: array{value: int|float, unit: string},
+     *         length?: array{value: int|float, unit: string}
+     *     },
+     *     options?: array<string, mixed>,
+     *     pickup?: array{location?: array{type?: string}},
+     *     incoterms?: array{rule?: string},
+     *     shopId?: int,
+     *     contractId?: int
+     * } $parameters The names and values are those of the capabilities API, such as 'POSTNL', 'PACKAGE' and
+     *               'STANDARD_DELIVERY'. A parameter that is null is not sent.
      *
-     * Nested arrays are wrapped into the typed SDK models the schema declares,
-     * so that attributeMap-driven serialization produces V2-correct wire keys
-     * (e.g. {@see CapabilitiesRecipientV2}'s `country_code` property → wire `countryCode`).
-     *
-     * @param array $parameters Array of shipment parameters. Keys may be either the SDK property
-     *                          names (snake_case from `openAPITypes`) or the API wire keys
-     *                          (camelCase from `attributeMap`). Conversion happens at every
-     *                          nesting level. Documented as snake_case for clarity:
-     *                          - recipient: array (required) - {country_code, postal_code, is_business}
-     *                          - carrier: string (optional) - Carrier identifier
-     *                          - sender: array (optional) - Sender address details
-     *                          - package_type: string (optional) - Package type (PACKAGE, MAILBOX, LETTER, ...)
-     *                          - physical_properties: array (optional) - {weight, height, width, length}
-     *                          - options: array (optional) - Requested shipment options
-     *                          - delivery_type: string (optional) - Delivery type (standard, morning, evening)
-     *                          - direction: string (optional) - Direction (outbound, inbound)
-     *                          - pickup: array (optional) - Pickup location details
-     *
-     * @return RefCapabilitiesResponseCapabilityV2[] The capabilities response with available options
-     * @throws \MyParcelNL\Sdk\Client\Generated\CoreApi\ApiException On API errors
-     * @throws \InvalidArgumentException If required parameters are missing
+     * @return RefCapabilitiesResponseCapabilityV2[]
+     * @throws \MyParcelNL\Pdk\Api\Exception\ApiException
+     * @throws \InvalidArgumentException For a value of the wrong type
      */
     public function getCapabilities(array $parameters): array
     {
         $request = $this->createCapabilitiesRequest($parameters);
 
-        /** @var CapabilitiesResponsesCapabilitiesV2 $response */
-        $response = $this->shipmentApi->postCapabilities($request, $this->getUserAgent());
+        $response = $this->request(
+            static fn (Client $client): CapabilitiesResponsesCapabilitiesV2 => $client->postCapabilities(
+                requestBody: $request,
+                accept: self::ACCEPT
+            )
+        );
 
-        return $this->dropDeprecatedInsuranceShape($response->getResults());
+        return $this->dropDeprecatedInsuranceShape($response->results ?? []);
     }
 
     /**
-     * Create the request that getCapabilities() sends. Its JSON does not depend on the order of the parameters, or on
-     * whether their names are in snake_case or camelCase.
+     * Create the request that getCapabilities() sends. Its JSON does not depend on the order of the parameters.
      *
-     * @param  array $parameters The parameters of getCapabilities()
+     * @param  array{
+     *     recipient: array{countryCode: string, postalCode?: string, isBusiness?: bool},
+     *     sender?: array{countryCode?: string, postalCode?: string, isBusiness?: bool},
+     *     carrier?: string,
+     *     packageType?: string,
+     *     deliveryType?: string,
+     *     direction?: string,
+     *     physicalProperties?: array{
+     *         weight?: array{value: int|float, unit: string},
+     *         height?: array{value: int|float, unit: string},
+     *         width?: array{value: int|float, unit: string},
+     *         length?: array{value: int|float, unit: string}
+     *     },
+     *     options?: array<string, mixed>,
+     *     pickup?: array{location?: array{type?: string}},
+     *     incoterms?: array{rule?: string},
+     *     shopId?: int,
+     *     contractId?: int
+     * } $parameters The names and values are those of the capabilities API, such as 'POSTNL', 'PACKAGE' and
+     *               'STANDARD_DELIVERY'. A parameter that is null is not sent.
+     *
+     * @throws \InvalidArgumentException For a value of the wrong type
      */
     public function createCapabilitiesRequest(array $parameters): CapabilitiesPostCapabilitiesRequestV2
     {
-        /** @var CapabilitiesPostCapabilitiesRequestV2 $request */
-        $request = $this->hydrateModel(CapabilitiesPostCapabilitiesRequestV2::class, $parameters);
+        try {
+            return CoreApiModels::toModel(
+                $this->dropNullValues($parameters),
+                CapabilitiesPostCapabilitiesRequestV2::class
+            );
+        } catch (TypeError $e) {
+            throw new InvalidArgumentException('The capabilities request has a value of the wrong type', 400, $e);
+        }
+    }
 
-        return $request;
+    /**
+     * Get the contract definitions of the carriers of the account.
+     *
+     * @param  null|string $carrier         V2 carrier name, such as "POSTNL", or null for all carriers
+     * @param  bool        $filterSupported Drop everything that this PDK version does not support
+     *
+     * @return RefCapabilitiesContractDefinitionsResponseContractDefinitionsV2[]
+     * @throws \MyParcelNL\Pdk\Api\Exception\ApiException
+     */
+    public function getContractDefinitions(?string $carrier, bool $filterSupported = false): array
+    {
+        $request = new CapabilitiesPostContractDefinitionsRequestV2();
+
+        if ($carrier) {
+            $request->carrier = $carrier;
+        }
+
+        $response = $this->request(
+            static fn (Client $client): CapabilitiesResponsesContractDefinitionsV2 => $client
+                ->postCapabilitiesContractDefinitions(requestBody: $request, accept: self::ACCEPT)
+        );
+
+        $items = $this->dropDeprecatedInsuranceShape($response->items ?? []);
+
+        return $filterSupported ? $this->filterSupportedCapabilities($items) : $items;
     }
 
     /**
      * Drop the carriers, delivery types, package types and options that the SDK cannot send, then the options
-     * that have no order option definition in this PDK.
+     * that have no order option definition in this PDK. Returns copies.
      *
-     * @param  array<int, RefCapabilitiesResponseCapabilityV2|RefCapabilitiesContractDefinitionsResponseContractDefinitionsV2> $models
+     * @template T of RefCapabilitiesResponseCapabilityV2|RefCapabilitiesContractDefinitionsResponseContractDefinitionsV2
      *
-     * @return array<int, RefCapabilitiesResponseCapabilityV2|RefCapabilitiesContractDefinitionsResponseContractDefinitionsV2>
+     * @param  T[] $models
+     *
+     * @return T[]
      */
     public function filterSupportedCapabilities(array $models): array
     {
         $supported = SupportedCapabilitiesFilter::filter($models);
+        $allowed   = Carrier::getRegisteredCapabilitiesKeys();
 
         foreach ($supported as $model) {
-            $options = $model->getOptions();
-            if ($options !== null) {
-                $model->setOptions($this->stripUnregisteredOptions($options));
+            $options = $model->options ?? null;
+
+            foreach (array_keys($options?->toArray() ?? []) as $name) {
+                if (isset($allowed[$name])) {
+                    continue;
+                }
+
+                if (isset($options->{$name})) {
+                    unset($options->{$name});
+                } else {
+                    // An option that the SDK does not define has no property of its own.
+                    $options->offsetUnset($name);
+                }
             }
         }
 
@@ -152,133 +196,45 @@ class CapabilitiesService extends AbstractShipmentApiService
     }
 
     /**
-     * Remove options whose camelCase key has no registered OrderOptionDefinition in this PDK.
+     * Drop null values on every level. The SDK models do not accept them.
      *
-     * Uses {@see \ArrayAccess::offsetUnset()} on the SDK options model rather than the typed
-     * setters: many setters throw on null for non-nullable fields, but offsetUnset cleanly
-     * removes the property from the underlying container so the serializer skips it.
+     * @param  array<int|string, mixed> $parameters
      *
-     * @param RefCapabilitiesResponseOptionsOptionsV2|RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2 $options
-     * @return RefCapabilitiesResponseOptionsOptionsV2|RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2
+     * @return array<int|string, mixed>
      */
-    private function stripUnregisteredOptions($options): object
+    private function dropNullValues(array $parameters): array
     {
-        $allowed      = Carrier::getRegisteredCapabilitiesKeys();
-
-        foreach ((array) $options->jsonSerialize() as $name => $option) {
-            if (! isset($allowed[$name])) {
-                // Convert name back to snake_case for the offset, as the SDK models store properties in snake_case but expose them as camelCase via attributeMap-driven getters/setters and jsonSerialize.
-                $snakeName = Str::snake($name);
-                // Set the properties to null, this is how the SDK models handles properties that would be omitted from the incoming request body.
-                // @phpstan-ignore argument.type
-                $options->offsetSet($snakeName, null);
-            }
-        }
-
-        return $options;
-    }
-
-    /**
-     * Recursively normalize an input array into a typed SDK model, in a single walk:
-     *  - Convert API-style camelCase keys to SDK-input snake_case using the model's `attributeMap`.
-     *  - Wrap nested arrays whose declared type is a `ModelInterface` subclass into typed models.
-     *
-     * Already-snake_case keys and already-typed model instances pass through. Primitives,
-     * enums, and arrays-of-scalars are left alone.
-     *
-     * @param  class-string<ModelInterface> $modelClass
-     * @param  array                        $data
-     *
-     * @return ModelInterface
-     */
-    private function hydrateModel(string $modelClass, array $data): ModelInterface
-    {
-        $camelToSnake = array_flip($modelClass::attributeMap());
-        $openAPITypes = $modelClass::openAPITypes();
-        $normalized   = [];
-
-        foreach ($data as $key => $value) {
-            $property    = $camelToSnake[$key] ?? $key;
-            $nestedClass = ltrim((string) ($openAPITypes[$property] ?? ''), '\\');
-
-            if (
-                is_array($value)
-                && class_exists($nestedClass)
-                && is_subclass_of($nestedClass, ModelInterface::class)
-            ) {
-                $value = $this->hydrateModel($nestedClass, $value);
-            }
-
-            $normalized[$property] = $value;
-        }
-
-        return new $modelClass($normalized);
-    }
-
-    /**
-     * Get contract definitions for carriers.
-     *
-     * Retrieves contract-specific configuration including available package types, shipment options,
-     * and capabilities for specific carriers based on the user's contracts. This provides static
-     * configuration data rather than dynamic calculations.
-     *
-     * @param string|null $carrier The carrier identifier (e.g., 'POSTNL', 'DPD', 'DHL_FOR_YOU') to get a
-     *                             specific carrier's contract definitions, or null to retrieve all.
-     * @param bool $filterSupported Whether to drop carriers, delivery types, package types and options
-     *                              that are not supported by this PDK version. Defaults to false.
-     *
-     * @return RefCapabilitiesContractDefinitionsResponseContractDefinitionsV2[] An array of contract definitions per carrier.
-     * @throws \MyParcelNL\Sdk\Client\Generated\CoreApi\ApiException On API errors
-     */
-    public function getContractDefinitions(?string $carrier, bool $filterSupported = false): array
-    {
-        // Set carrier explicitly as it otherwise does not validate via the constructor.
-        $request = new CapabilitiesPostContractDefinitionsRequestV2();
-        if ($carrier) {
-            $request->setCarrier($carrier);
-        }
-
-        $response = $this->shipmentApi->postCapabilitiesContractDefinitions(
-            $request,
-            $this->getUserAgent()
+        return array_map(
+            fn (mixed $value): mixed => is_array($value) ? $this->dropNullValues($value) : $value,
+            Utils::filterNull($parameters)
         );
-        $items = $this->dropDeprecatedInsuranceShape($response->getItems());
-
-        return $filterSupported ? $this->filterSupportedCapabilities($items) : $items;
     }
 
     /**
      * Remove the deprecated nested insurance wrapper so only the flat bounds survive.
      *
-     * The API still returns `insured_amount` alongside the flat `min`/`max`/`default`. We drop
+     * The API still returns `insuredAmount` alongside the flat `min`/`max`/`default`. We drop
      * it on the way in so nothing downstream can start depending on it again: stored carrier
      * data and the payload handed to the admin end up flat-only, on the migration refresh and
      * on every refresh after it.
-     *
-     * Uses the same trick as {@see stripUnregisteredOptions()}: `insured_amount` is declared
-     * non-nullable, and the serializer omits non-nullable nulls, so setting it to null makes
-     * the key disappear from `jsonSerialize()` entirely.
      *
      * @TODO: Remove this method and both call sites once INT-1696 has regenerated the SDK
      *        against the schema without the nested wrapper — there is nothing left to strip
      *        then, and the property no longer exists on the model.
      *
-     * @param  array<int, RefCapabilitiesResponseCapabilityV2|RefCapabilitiesContractDefinitionsResponseContractDefinitionsV2> $models
+     * @template T of RefCapabilitiesResponseCapabilityV2|RefCapabilitiesContractDefinitionsResponseContractDefinitionsV2
      *
-     * @return array<int, RefCapabilitiesResponseCapabilityV2|RefCapabilitiesContractDefinitionsResponseContractDefinitionsV2>
+     * @param  T[] $models
+     *
+     * @return T[]
      */
     private function dropDeprecatedInsuranceShape(array $models): array
     {
         foreach ($models as $model) {
-            $options = $model->getOptions();
+            $insurance = $model->options->insurance ?? null;
 
-            if (null !== $options) {
-                $insurance = $options->getInsurance();
-
-                if (null !== $insurance && null !== $insurance->getInsuredAmount()) {
-                    // @phpstan-ignore argument.type
-                    $insurance->offsetSet('insured_amount', null);
-                }
+            if (null !== $insurance) {
+                unset($insurance->insuredAmount);
             }
         }
 
