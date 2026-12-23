@@ -23,7 +23,7 @@ it('gets correct headers', function () {
 
     $headers = $api->getHeaders();
     expect(array_keys($headers))
-        ->toEqual(['Authorization', 'User-Agent'])
+        ->toEqual(['Authorization', 'User-Agent', 'Accept-Language'])
         ->and($headers['Authorization'])
         ->toBeNull()
         ->and($headers['User-Agent'])
@@ -44,9 +44,21 @@ it('adds the configured feature flags to the headers', function () {
     $headers = $api->getHeaders();
 
     expect(array_keys($headers))
-        ->toEqual(['Authorization', 'User-Agent', 'x-dmp-no-tracking'])
+        ->toEqual(['Authorization', 'User-Agent', 'Accept-Language', 'x-dmp-no-tracking'])
         ->and($headers['x-dmp-no-tracking'])
         ->toBe('true');
+});
+
+it('sends the language of the shop as accept language', function () {
+    $pdk = MockPdkFactory::create([
+        ApiServiceInterface::class => get(MyParcelApiService::class),
+    ]);
+
+    /** @var \MyParcelNL\Pdk\Api\Service\MyParcelApiService $api */
+    $api = $pdk->get(ApiServiceInterface::class);
+
+    // MockLanguageService reports nl-NL as the current language.
+    expect($api->getHeaders()['Accept-Language'])->toBe('nl');
 });
 
 it('gets base url', function () {
