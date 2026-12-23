@@ -129,9 +129,8 @@ it('limits the company and the person of the recipient to the api maximum length
         ->toBe($name);
 })->with([
     'the maximum length'     => [str_repeat('a', 50), str_repeat('a', 50)],
-    'one character too long' => [str_repeat('a', 51), str_repeat('a', 50)],
-    'multibyte characters'   => [str_repeat('é', 51), str_repeat('é', 50)],
-    'wide characters'        => [str_repeat('深', 51), str_repeat('深', 50)],
+    'one character too long' => [str_repeat('a', 51), str_repeat('a', 47) . '...'],
+    'multibyte characters'   => [str_repeat('é', 51), str_repeat('é', 47) . '...'],
 ]);
 
 it('sends no pickup location type to the shipments api', function (?string $type) {

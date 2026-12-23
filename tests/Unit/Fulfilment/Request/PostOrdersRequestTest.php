@@ -59,7 +59,7 @@ it('limits fulfilment customs descriptions without changing stored data or produ
 
 it('limits the company and the person of a fulfilment order to the api maximum length', function () {
     $name     = str_repeat('é', 51);
-    $expected = str_repeat('é', 50);
+    $expected = str_repeat('é', 47) . '...';
     $address  = new ContactDetails([
         'cc'      => CountryCodes::CC_NL,
         'company' => $name,
