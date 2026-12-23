@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use MyParcelNL\Pdk\Account\Repository\AclRepository;
-use MyParcelNL\Pdk\Account\Repository\ShopRepository;
 use MyParcelNL\Pdk\App\Account\Repository\PdkAccountRepository;
 use MyParcelNL\Pdk\App\Action\Backend\Account\UpdateAccountAction;
 use MyParcelNL\Pdk\App\Installer\Service\CacheReadingMigration;
@@ -28,13 +26,11 @@ arch('only these classes use the cache')
         Base64CacheStore::class,
         CacheReadingMigration::class,
         // Classes that may cache data.
-        AclRepository::class,
         CarrierCapabilitiesRepository::class,
         InstallerService::class,
         LanguageRepository::class,
         PdkAccountRepository::class,
         PdkSettingsRepository::class,
-        ShopRepository::class,
         UpdateAccountAction::class,
         'MyParcelNL\Pdk\Tests',
     ]);

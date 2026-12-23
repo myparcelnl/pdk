@@ -111,6 +111,22 @@ These changes apply to every plugin, also one without a cache driver.
 - The environment variable `PDK_DISABLE_CACHE` no longer turns off the compiled container. It now turns off the cache for data. If you set it because the cache folder is read-only, or to load config changes during development, set `PDK_DISABLE_CONTAINER_CACHE` instead.
 - The PDK requires `psr/simple-cache` `^3.0`. Raise that requirement if your plugin or another package in it requires version 1 or 2.
 
+### Unused account classes are removed
+
+The WooCommerce, PrestaShop and Shopware plugins do not use these classes.
+
+| Removed                                                           | Use instead                                           |
+| ----------------------------------------------------------------- | ----------------------------------------------------- |
+| `MyParcelNL\Pdk\Account\Repository\ShopRepository`                | `MyParcelNL\Pdk\Account\Repository\AccountRepository` |
+| `MyParcelNL\Pdk\Account\Request\GetShopRequest`                   | `MyParcelNL\Pdk\Account\Repository\AccountRepository` |
+| `MyParcelNL\Pdk\Account\Request\GetShopsRequest`                  | `MyParcelNL\Pdk\Account\Repository\AccountRepository` |
+| `MyParcelNL\Pdk\Account\Response\GetShopsResponse`                | `MyParcelNL\Pdk\Account\Repository\AccountRepository` |
+| `MyParcelNL\Pdk\Account\Repository\AclRepository`                 | `MyParcelNL\Pdk\SdkApi\Service\Iam\WhoamiService`     |
+| `MyParcelNL\Pdk\Account\Request\GetSubscriptionFeaturesRequest`   | `MyParcelNL\Pdk\SdkApi\Service\Iam\WhoamiService`     |
+| `MyParcelNL\Pdk\Account\Response\GetSubscriptionFeaturesResponse` | `MyParcelNL\Pdk\SdkApi\Service\Iam\WhoamiService`     |
+
+`WhoamiService` calls the IAM API, not `/acl` of the Core API. It has the same subscription features under other names, such as `ORDER_NOTES` for `allow_order_notes`.
+
 ### Test utilities
 
 The test utilities that the PDK ships in `tests/`, such as `TestCase`, `usesShared()` and the PHPUnit hooks, now work with Pest 4 and 5 (PHPUnit 12 and 13). PDK 5 used Pest 1.
@@ -120,5 +136,6 @@ The test utilities that the PDK ships in `tests/`, such as `TestCase`, `usesShar
 - The PDK `TestCase` no longer has `assertMatchesJsonSnapshot()`. Use `expect($value)->toMatchSnapshot()`, which writes the snapshots to `tests/.pest/snapshots`.
 - A dataset row with string keys passes each value to the test parameter with the same name. Rename the keys to the parameter names, or remove the keys.
 - `MockPdkAccountRepository`, `MockSettingsRepository` and `MockPdkWebhooksRepository` are removed. Use the PDK repositories in your tests. They store their data in `MockKeyValueStore`. To start a test with stored data, call `set()` on it.
+- `MockRepository`, `ExampleGetShopsResponse` and `ExampleAclResponse` are removed. To start a test with an account or a shop, use the factories, such as `factory(Shop::class)`.
 - `MockMemoryCacheStorage` is removed. Use `MockArrayCacheStore`. `MockPdkConfig` binds it and `MockKeyValueStore`, so remove your own binding of the old mocks.
 - If a test double extends `CarrierCapabilitiesRepository`, pass a `CapabilitiesService` and a `CacheInterface` to its constructor, and add the parameter `bool $filterSupported = false` to `getCapabilities()`.

@@ -16,8 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Fetches the current account features from the IAM /whoami endpoint and
  * stores them on the account model for later use by PdkAccountFeaturesService.
  *
- * Replaces the former AclRepository-based implementation. The action name is
- * kept for backward compatibility with plugin integrations.
+ * The action name is kept for backward compatibility with plugin integrations.
  *
  * @see \MyParcelNL\Pdk\Account\Service\PdkAccountFeaturesService
  * @see \MyParcelNL\Pdk\SdkApi\Service\Iam\WhoamiService
