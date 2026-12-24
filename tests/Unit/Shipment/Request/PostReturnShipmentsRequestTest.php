@@ -119,6 +119,27 @@ it('ensures return capabilities for shipments', function () {
         ->toBe('John Doe');
 });
 
+it('leaves a recipient field that the return sender does not accept out of the request', function (
+    array  $recipientAttributes,
+    string $senderField
+) {
+    $shipmentCollection = makeReturnShipmentCollection();
+    $shipmentCollection->first()->recipient->fill($recipientAttributes);
+
+    $request = new PostReturnShipmentsRequest($shipmentCollection);
+    $sender  = Arr::get(json_decode($request->getBody(), true), 'data.return_shipments.0.sender');
+
+    expect($sender)
+        ->not->toHaveKey($senderField)
+        ->and($sender)
+        ->toHaveKey('cc', 'NL');
+})->with([
+    'a filled state' => [['state' => 'NH'], 'state'],
+    'an empty state' => [['state' => ''], 'state'],
+    'an EORI number' => [['eoriNumber' => 'NL123456789'], 'eori_number'],
+    'a VAT number'   => [['vatNumber' => 'NL123456789B01'], 'vat_number'],
+]);
+
 /**
  * Build a one-shipment collection for return-capabilities tests.
  * The carrier is PostNL by default; the recipient has cc=NL to satisfy the country-code guard.
