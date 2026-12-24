@@ -26,7 +26,6 @@ use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
 use Psr\Log\LogLevel;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesTransactionTypes;
@@ -177,11 +176,11 @@ it('saves carrier capabilities as account->shop->carriers correctly', function (
     expect($firstCarrier->collo->getMax())->toBe(10);
 });
 
-it('saves a Spring contract as a shop carrier and shows it in the carrier settings', function () {
-    // Example values, not Spring's real contract.
+it('saves a contract as a shop carrier and shows it in the carrier settings', function (string $carrierName) {
+    // Example values, not the real contract of the carrier.
     executeUpdateAccount(['apiKey' => 'test-api-key'], null, [
         [
-            'carrier'          => RefCapabilitiesSharedCarrierV2::SPRING,
+            'carrier'          => $carrierName,
             'packageTypes'     => [RefShipmentPackageTypeV2::PACKAGE, RefShipmentPackageTypeV2::SMALL_PACKAGE],
             'deliveryTypes'    => [RefTypesDeliveryTypeV2::STANDARD],
             'transactionTypes' => [RefTypesTransactionTypes::B2_C],
@@ -193,21 +192,21 @@ it('saves a Spring contract as a shop carrier and shows it in the carrier settin
     ]);
 
     $carriers = AccountSettings::getAccount()->shops->first()->carriers;
-    $spring   = $carriers->firstWhere('carrier', RefCapabilitiesSharedCarrierV2::SPRING);
+    $carrier  = $carriers->firstWhere('carrier', $carrierName);
 
-    expect($carriers->pluck('carrier')->all())->toBe([RefCapabilitiesSharedCarrierV2::SPRING])
-        ->and($spring->packageTypes)->toBe([RefShipmentPackageTypeV2::PACKAGE, RefShipmentPackageTypeV2::SMALL_PACKAGE])
-        ->and($spring->deliveryTypes)->toBe([RefTypesDeliveryTypeV2::STANDARD])
-        ->and($spring->transactionTypes)->toBe([RefTypesTransactionTypes::B2_C])
-        ->and($spring->options->getRequiresSignature()->getIsRequired())->toBeTrue()
-        ->and($spring->options->getRequiresSignature()->getIsSelectedByDefault())->toBeTrue()
-        ->and($spring->options->getNoTracking())->toBeNull()
-        ->and($spring->collo->getMax())->toBe(1);
+    expect($carriers->pluck('carrier')->all())->toBe([$carrierName])
+        ->and($carrier->packageTypes)->toBe([RefShipmentPackageTypeV2::PACKAGE, RefShipmentPackageTypeV2::SMALL_PACKAGE])
+        ->and($carrier->deliveryTypes)->toBe([RefTypesDeliveryTypeV2::STANDARD])
+        ->and($carrier->transactionTypes)->toBe([RefTypesTransactionTypes::B2_C])
+        ->and($carrier->options->getRequiresSignature()->getIsRequired())->toBeTrue()
+        ->and($carrier->options->getRequiresSignature()->getIsSelectedByDefault())->toBeTrue()
+        ->and($carrier->options->getNoTracking())->toBeNull()
+        ->and($carrier->collo->getMax())->toBe(1);
 
     $carrierSettingsIds = array_column((new CarrierSettingsView())->toArray()['children'], 'id');
 
-    expect($carrierSettingsIds)->toBe([RefCapabilitiesSharedCarrierV2::SPRING]);
-});
+    expect($carrierSettingsIds)->toBe([$carrierName]);
+})->with('carrierNames');
 
 it('updates validity of api key', function (?string $apiKey, bool $expectedValidity) {
     executeUpdateAccount(['apiKey' => $apiKey]);
