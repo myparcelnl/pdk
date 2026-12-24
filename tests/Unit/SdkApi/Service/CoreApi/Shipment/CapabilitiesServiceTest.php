@@ -18,7 +18,6 @@ use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
-use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 use Psr\Http\Message\RequestInterface;
 use Psr\Log\LogLevel;
 
@@ -371,11 +370,7 @@ it('keeps each carrier that has a v1 id in the SDK when filterSupported is true'
 
     expect($models)->toHaveCount(1)
         ->and($models[0]->getCarrier())->toBe($carrier);
-})->with(function () {
-    foreach (array_keys(ApiMapperService::forCarrier()->v2ToIdMap()) as $carrier) {
-        yield $carrier => [$carrier];
-    }
-})->with([
+})->with('carrierNames')->with([
     'capabilities'         => ['results', 'getCapabilities'],
     'contract definitions' => ['items', 'getContractDefinitions'],
 ]);
