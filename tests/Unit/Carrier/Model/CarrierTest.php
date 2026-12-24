@@ -231,11 +231,7 @@ it('reports support only for carriers known to this PDK version', function () {
 it('supports every SDK carrier with a v1 export ID and resolves it back from that ID', function (string $carrierName, int $id) {
     expect(Carrier::isSupported($carrierName))->toBeTrue()
         ->and(Carrier::v2NameFromLegacyId($id))->toBe($carrierName);
-})->with(function () {
-    foreach (ApiMapperService::forCarrier()->v2ToIdMap() as $carrierName => $id) {
-        yield $carrierName => [$carrierName, $id];
-    }
-});
+})->with('carrierNamesWithIds');
 
 it('does not treat a legacy carrier name as a V2 carrier name', function (string $legacyName) {
     expect(Carrier::isSupported($legacyName))->toBeFalse();
