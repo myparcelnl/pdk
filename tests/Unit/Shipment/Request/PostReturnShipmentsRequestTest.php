@@ -67,6 +67,33 @@ it('creates a valid request for return shipments', function () {
         ->toBe('REF-1');
 });
 
+it('limits the company and the person of the sender to the api maximum length', function () {
+    $name     = str_repeat('é', 51);
+    $expected = str_repeat('é', 47) . '...';
+
+    $request = new PostReturnShipmentsRequest(
+        new ShipmentCollection([
+            new Shipment([
+                'id'        => 100020,
+                'carrier'   => factory(Carrier::class)->withCarrier('POSTNL')->make(),
+                'recipient' => new ContactDetails([
+                    'cc'      => 'NL',
+                    'email'   => 'john@example.com',
+                    'company' => $name,
+                    'person'  => $name,
+                ]),
+            ]),
+        ])
+    );
+
+    $sender = Arr::get(json_decode($request->getBody(), true), 'data.return_shipments.0.sender');
+
+    expect($sender['company'])
+        ->toBe($expected)
+        ->and($sender['person'])
+        ->toBe($expected);
+});
+
 it('throws an exception when recipient data is missing', function () {
     $shipmentCollection = new ShipmentCollection([
         new Shipment([

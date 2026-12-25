@@ -101,6 +101,38 @@ it('preserves a missing customs description while limiting other items', functio
         ->and($items[1]['description'])->toBe(str_repeat('a', 47) . '...');
 });
 
+it('limits the company and the person of the recipient to the api maximum length', function (
+    string $name,
+    string $expected
+) {
+    $shipment = new Shipment([
+        'carrier'   => factory(Carrier::class)
+            ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+            ->make(),
+        'recipient' => new ContactDetails([
+            'cc'      => CountryCodes::CC_NL,
+            'company' => $name,
+            'person'  => $name,
+        ]),
+    ]);
+
+    $body      = json_decode((new PostShipmentsRequest(new ShipmentCollection([$shipment])))->getBody(), true);
+    $recipient = $body['data']['shipments'][0]['recipient'];
+
+    expect($recipient['company'])
+        ->toBe($expected)
+        ->and($recipient['person'])
+        ->toBe($expected)
+        ->and($shipment->recipient->company)
+        ->toBe($name)
+        ->and($shipment->recipient->person)
+        ->toBe($name);
+})->with([
+    'the maximum length'     => [str_repeat('a', 50), str_repeat('a', 50)],
+    'one character too long' => [str_repeat('a', 51), str_repeat('a', 47) . '...'],
+    'multibyte characters'   => [str_repeat('é', 51), str_repeat('é', 47) . '...'],
+]);
+
 it('sends no pickup location type to the shipments api', function (?string $type) {
     $location = factory(RetailLocation::class)
         ->inTheNetherlands()
