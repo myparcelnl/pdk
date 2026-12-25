@@ -14,6 +14,7 @@ use MyParcelNL\Pdk\App\Order\Model\PdkOrder;
 use MyParcelNL\Pdk\Base\Support\Arr;
 use MyParcelNL\Pdk\Facade\AccountSettings;
 use MyParcelNL\Pdk\Facade\Actions;
+use MyParcelNL\Pdk\Facade\Language;
 use MyParcelNL\Pdk\Facade\Logger;
 use MyParcelNL\Pdk\Facade\Notifications;
 use MyParcelNL\Pdk\Facade\Pdk;
@@ -192,7 +193,7 @@ class ExportOrderAction extends AbstractOrderAction
             }
 
             Notifications::error(
-                'Could not create shipment',
+                Language::translate('notification_create_shipment_error'),
                 $errorMessages,
                 Notification::CATEGORY_ACTION,
                 [

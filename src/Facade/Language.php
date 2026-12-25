@@ -10,6 +10,7 @@ use MyParcelNL\Pdk\Language\Contract\LanguageServiceInterface;
 /**
  * @method static string getIso2(string $language = null)
  * @method static string getLanguage()
+ * @method static string getLanguageWithFallback(string $isoCode)
  * @method static array<string, string> getTranslations(string $language = null)
  * @method static string translate(string $string, string $language = null)
  * @method static array translateArray(array $array, string $language = null)
