@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.3.9](https://github.com/myparcelnl/pdk/compare/v5.3.8...v5.3.9) (2026-12-25)
+
+### :bug: Bug Fixes
+
+* **shipment:** fix return shipments that fail on the recipient state ([#620](https://github.com/myparcelnl/pdk/issues/620)) ([7efeb26](https://github.com/myparcelnl/pdk/commit/7efeb26090daeeda2b76f58524f245366d0b567b))
+
 ## [5.3.8](https://github.com/myparcelnl/pdk/compare/v5.3.7...v5.3.8) (2026-12-22)
 
 ### :bug: Bug Fixes
