@@ -16,3 +16,9 @@ dataset('carrierIds', function () {
         yield [$id];
     }
 });
+
+dataset('carrierNamesWithIds', function () {
+    foreach (ApiMapperService::forCarrier()->v2ToIdMap() as $name => $id) {
+        yield [$name, $id];
+    }
+});

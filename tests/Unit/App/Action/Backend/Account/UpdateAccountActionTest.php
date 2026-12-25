@@ -13,6 +13,7 @@ use MyParcelNL\Pdk\Facade\AccountSettings;
 use MyParcelNL\Pdk\Facade\Actions;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Facade\Settings;
+use MyParcelNL\Pdk\Frontend\View\CarrierSettingsView;
 use MyParcelNL\Pdk\Logger\Contract\PdkLoggerInterface;
 use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetAccountsResponse;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
@@ -25,6 +26,9 @@ use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
 use Psr\Log\LogLevel;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2;
+use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
+use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesTransactionTypes;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -34,10 +38,11 @@ usesShared(new UsesMockPdkInstance(), new UsesApiMock(), new UsesSdkApiMock());
 
 function executeUpdateAccount(
     ?array $settings,
-    array  $accounts = null
+    array  $accounts = null,
+    ?array $contractDefinitions = null
 ): Response {
     MockSdkApiHandler::enqueue(
-        new ExampleContractDefinitionsResponse()
+        new ExampleContractDefinitionsResponse($contractDefinitions)
     );
     MockApi::enqueue(new ExampleGetAccountsResponse($accounts));
 
@@ -170,6 +175,38 @@ it('saves carrier capabilities as account->shop->carriers correctly', function (
 
     expect($firstCarrier->collo->getMax())->toBe(10);
 });
+
+it('saves a contract as a shop carrier and shows it in the carrier settings', function (string $carrierName) {
+    // Example values, not the real contract of the carrier.
+    executeUpdateAccount(['apiKey' => 'test-api-key'], null, [
+        [
+            'carrier'          => $carrierName,
+            'packageTypes'     => [RefShipmentPackageTypeV2::PACKAGE, RefShipmentPackageTypeV2::SMALL_PACKAGE],
+            'deliveryTypes'    => [RefTypesDeliveryTypeV2::STANDARD],
+            'transactionTypes' => [RefTypesTransactionTypes::B2_C],
+            'options'          => [
+                'requiresSignature' => ['isSelectedByDefault' => true, 'isRequired' => true],
+            ],
+            'collo'            => ['max' => 1],
+        ],
+    ]);
+
+    $carriers = AccountSettings::getAccount()->shops->first()->carriers;
+    $carrier  = $carriers->firstWhere('carrier', $carrierName);
+
+    expect($carriers->pluck('carrier')->all())->toBe([$carrierName])
+        ->and($carrier->packageTypes)->toBe([RefShipmentPackageTypeV2::PACKAGE, RefShipmentPackageTypeV2::SMALL_PACKAGE])
+        ->and($carrier->deliveryTypes)->toBe([RefTypesDeliveryTypeV2::STANDARD])
+        ->and($carrier->transactionTypes)->toBe([RefTypesTransactionTypes::B2_C])
+        ->and($carrier->options->getRequiresSignature()->getIsRequired())->toBeTrue()
+        ->and($carrier->options->getRequiresSignature()->getIsSelectedByDefault())->toBeTrue()
+        ->and($carrier->options->getNoTracking())->toBeNull()
+        ->and($carrier->collo->getMax())->toBe(1);
+
+    $carrierSettingsIds = array_column((new CarrierSettingsView())->toArray()['children'], 'id');
+
+    expect($carrierSettingsIds)->toBe([$carrierName]);
+})->with('carrierNames');
 
 it('updates validity of api key', function (?string $apiKey, bool $expectedValidity) {
     executeUpdateAccount(['apiKey' => $apiKey]);

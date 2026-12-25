@@ -16,6 +16,8 @@ use MyParcelNL\Pdk\SdkApi\Service\GuzzleSdkClientFactory;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
 use Psr\Http\Message\RequestInterface;
 use Psr\Log\LogLevel;
 
@@ -344,6 +346,31 @@ it('drops carriers, delivery types and package types that the SDK cannot send wh
         ->and($models[0]->getDeliveryTypes())->toEqual(['STANDARD_DELIVERY'])
         ->and($models[0]->getPackageTypes())->toEqual(['PACKAGE']);
 })->with([
+    'capabilities'         => ['results', 'getCapabilities'],
+    'contract definitions' => ['items', 'getContractDefinitions'],
+]);
+
+it('keeps each carrier that has a v1 id in the SDK when filterSupported is true', function (string $carrier, string $key, string $method) {
+    TestBootstrapper::hasApiKey('test-key');
+
+    $service = new MockableCapabilitiesService();
+    $service->mockHandler->append(new Response(200, [], json_encode([
+        $key => [
+            [
+                'carrier'       => $carrier,
+                'deliveryTypes' => [RefTypesDeliveryTypeV2::STANDARD],
+                'packageTypes'  => [RefShipmentPackageTypeV2::PACKAGE],
+            ],
+        ],
+    ])));
+
+    $models = 'getCapabilities' === $method
+        ? $service->getCapabilities(['recipient' => ['country_code' => 'NL']], true)
+        : $service->getContractDefinitions(null, true);
+
+    expect($models)->toHaveCount(1)
+        ->and($models[0]->getCarrier())->toBe($carrier);
+})->with('carrierNames')->with([
     'capabilities'         => ['results', 'getCapabilities'],
     'contract definitions' => ['items', 'getContractDefinitions'],
 ]);
