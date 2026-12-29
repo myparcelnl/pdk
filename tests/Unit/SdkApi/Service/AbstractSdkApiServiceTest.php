@@ -15,6 +15,9 @@ use MyParcelNL\Pdk\Tests\Bootstrap\MockPdkFactory;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
 use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentPostShipmentsRequestV11;
+use MyParcelNL\Sdk\Client\Jane\CoreApiModels;
+use MyParcelNL\Sdk\Services\CoreApi\CoreApiFactory;
 use Psr\Log\LogLevel;
 use RuntimeException;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -338,6 +341,49 @@ it('keeps the status of an application/problem+json error that it cannot read', 
     'a string'             => ['"Bad gateway"'],
     'fields of wrong type' => ['{"title": ["a"], "detail": 1, "request_id": 2, "errors": "b"}'],
 ]);
+
+it('names the field when the SDK refuses a request, as the API does', function () {
+    TestBootstrapper::hasApiKey('test-key');
+    $request = CoreApiModels::toModel([
+        'data' => [
+            'shipments' => [
+                [
+                    'carrier'             => 1,
+                    'recipient'           => [
+                        'cc'          => 'US',
+                        'city'        => 'New York',
+                        'person'      => 'Test Person',
+                        'postal_code' => '10001',
+                        'street'      => 'Broadway',
+                    ],
+                    'customs_declaration' => [
+                        'contents' => 1,
+                        'weight'   => 100,
+                        'items'    => [
+                            [
+                                'amount'         => 1,
+                                'classification' => '1234',
+                                'item_value'     => ['amount' => 1000, 'currency' => 'EUR'],
+                                'weight'         => 100,
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ],
+    ], ShipmentPostShipmentsRequestV11::class);
+
+    $exception = sendAndCatch(
+        static fn (HttpClientInterface $client) => CoreApiFactory::make('test-key', httpClient: $client)->postShipments($request)
+    );
+
+    expect($exception->getCode())
+        ->toBe(422)
+        ->and($exception->getHumanMessages())
+        ->toBe(['items[0].description: This field is missing.'])
+        ->and(MockSdkApiHandler::getRequests())
+        ->toBeEmpty();
+});
 
 it('throws an ApiException with code 0 for a connection error, and logs it once', function () {
     TestBootstrapper::hasApiKey('test-key');

@@ -173,7 +173,9 @@ abstract class AbstractSdkApiService
             $messages = [];
 
             foreach ($e->getViolationList() as $violation) {
-                $messages[] = sprintf('%s: %s', trim($violation->getPropertyPath(), '[]'), $violation->getMessage());
+                // Write the path as the API does: [items][0][description] becomes items[0].description.
+                $path       = ltrim(preg_replace('/\[(\D[^]]*)]/', '.$1', $violation->getPropertyPath()), '.');
+                $messages[] = sprintf('%s: %s', $path, $violation->getMessage());
             }
 
             Logger::error('The SDK refused to send an API request', ['errors' => $messages]);
