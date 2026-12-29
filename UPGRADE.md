@@ -141,6 +141,8 @@ The services in `MyParcelNL\Pdk\SdkApi` changed too:
 - `refreshApiConfig()`, `getApiConfig()` and `getApiClients()` are removed. Each request uses the current API key and environment, so remove your calls to `refreshApiConfig()`.
 - `WhoamiService::getWhoami()` returns a `PrincipalShop` or a `PrincipalUser` from `MyParcelNL\Sdk\Client\Generated\Jane\IamApi\Model`. Replace `getFeatures()` with `MyParcelNL\Pdk\Base\Support\Utils::enumValue($principal->features ?? [])`.
 - `UpdateAccountAction`, `SwitchToAcceptanceApiAction` and `SwitchToProductionApiAction` no longer have a `CapabilitiesService` in their constructor.
+- `MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository` sends its requests through the new `MyParcelNL\Pdk\SdkApi\Service\CoreApi\Webhook\WebhookSubscriptionService`. It extends `MyParcelNL\Pdk\Base\Repository\Repository`, and its constructor has only that service. Its methods have the same parameters and return values, but they throw an `ApiException` for a connection error too, not a `RuntimeException`.
+- The services in `MyParcelNL\Pdk\SdkApi`, now also used for the webhook subscriptions, do not read the config entry `apiUrl` or the environment variable `PDK_API_URL`. To use the acceptance API, run the `PdkBackendActions::SWITCH_TO_ACCEPTANCE_API` action.
 
 | Removed                                                                     | Use instead                                                                      |
 | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -152,6 +154,11 @@ The services in `MyParcelNL\Pdk\SdkApi` changed too:
 | `MyParcelNL\Pdk\Base\Support\SdkModelHelper`                                | `MyParcelNL\Sdk\Client\Jane\CoreApiModels`                                       |
 | `MyParcelNL\Pdk\Carrier\Model\Carrier::getOptionMetadata($key)`             | `$carrier->options->{$key} ?? null`                                              |
 | `MyParcelNL\Pdk\Carrier\Model\Carrier::getSdkModel()`                       | The attributes of the `Carrier`                                                  |
+| `MyParcelNL\Pdk\Webhook\Request\DeleteWebhookSubscriptionRequest`           | `MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository`                |
+| `MyParcelNL\Pdk\Webhook\Request\GetWebhookSubscriptionRequest`              | `MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository`                |
+| `MyParcelNL\Pdk\Webhook\Request\GetWebhookSubscriptionsRequest`             | `MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository`                |
+| `MyParcelNL\Pdk\Webhook\Request\PostWebhookSubscriptionsRequest`            | `MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository`                |
+| `MyParcelNL\Pdk\Webhook\Response\GetWebhookSubscriptionsResponse`           | `MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository`                |
 
 ### Unused account classes are removed
 
@@ -182,6 +189,7 @@ The test utilities that the PDK ships in `tests/`, such as `TestCase`, `usesShar
 - `MockMemoryCacheStorage` is removed. Use `MockArrayCacheStore`. `MockPdkConfig` binds it and `MockKeyValueStore`, so remove your own binding of the old mocks.
 - `MockSdkClientFactory` is removed. Bind `HttpClientInterface::class => factory([MockSdkApiHandler::class, 'createHttpClient'])`. `MockPdkConfig` does this already.
 - `MockSdkApiHandler::enqueue()` accepts a `Symfony\Component\HttpClient\Response\MockResponse`, not a Guzzle response. `getHandler()` is removed. Use `count()`, `getRequests()` and `getLastRequestBody()`.
+- `ExampleGetWebhookSubscriptionsResponse`, `ExamplePostWebhooksResponse` and `Example204NoContentResponse` are removed. Add the responses to webhook requests with `MockSdkApiHandler::enqueue()`, such as `new ExampleWebhookSubscriptionsResponse()`.
 - A test response that extends `SdkJsonResponse` implements `getPayload()`, not `getContent()`.
 - `UsesSdkApiMock` sets an API key, because a service in `MyParcelNL\Pdk\SdkApi` sends no request without one.
 - If a test double extends `CarrierCapabilitiesRepository`, pass a `CapabilitiesService` and a `CacheInterface` to its constructor, and add the parameter `bool $filterSupported = false` to `getCapabilities()`.

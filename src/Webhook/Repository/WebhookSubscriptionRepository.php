@@ -5,15 +5,12 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Webhook\Repository;
 
 use BadMethodCallException;
-use MyParcelNL\Pdk\Api\Response\PostIdsResponse;
-use MyParcelNL\Pdk\Base\Repository\ApiRepository;
+use MyParcelNL\Pdk\Api\Exception\ApiException;
+use MyParcelNL\Pdk\Base\Repository\Repository;
+use MyParcelNL\Pdk\Base\Support\Collection;
+use MyParcelNL\Pdk\SdkApi\Service\CoreApi\Webhook\WebhookSubscriptionService;
 use MyParcelNL\Pdk\Webhook\Collection\WebhookSubscriptionCollection;
 use MyParcelNL\Pdk\Webhook\Model\WebhookSubscription;
-use MyParcelNL\Pdk\Webhook\Request\DeleteWebhookSubscriptionRequest;
-use MyParcelNL\Pdk\Webhook\Request\GetWebhookSubscriptionRequest;
-use MyParcelNL\Pdk\Webhook\Request\GetWebhookSubscriptionsRequest;
-use MyParcelNL\Pdk\Webhook\Request\PostWebhookSubscriptionsRequest;
-use MyParcelNL\Pdk\Webhook\Response\GetWebhookSubscriptionsResponse;
 use MyParcelNL\Sdk\Support\Str;
 use MyParcelNL\Pdk\Facade\Logger;
 
@@ -25,11 +22,15 @@ use MyParcelNL\Pdk\Facade\Logger;
  * @method WebhookSubscription subscribeToShopCarrierConfigurationUpdated(string $url)
  * @method WebhookSubscription subscribeToShopUpdated(string $url)
  */
-class WebhookSubscriptionRepository extends ApiRepository
+class WebhookSubscriptionRepository extends Repository
 {
     private const SHORTHAND_PREFIX = 'subscribeTo';
     private const KEY_ALL          = 'webhook_subscriptions';
     private const KEY_PREFIX_ONE   = 'webhook_subscription_';
+
+    public function __construct(private readonly WebhookSubscriptionService $service)
+    {
+    }
 
     /**
      * Support dynamic method calls to subscribe to a webhook.
@@ -60,13 +61,7 @@ class WebhookSubscriptionRepository extends ApiRepository
     public function get(int $id): WebhookSubscription
     {
         return $this->memo(self::KEY_PREFIX_ONE . $id, function () use ($id) {
-            /** @var \MyParcelNL\Pdk\Webhook\Response\GetWebhookSubscriptionsResponse $response */
-            $response = $this->api->doRequest(
-                new GetWebhookSubscriptionRequest($id),
-                GetWebhookSubscriptionsResponse::class
-            );
-
-            return $response->getSubscriptions()
+            return $this->service->getSubscriptionsById($id)
                 ->first();
         });
     }
@@ -79,13 +74,7 @@ class WebhookSubscriptionRepository extends ApiRepository
     public function getAll(): WebhookSubscriptionCollection
     {
         return $this->memo(self::KEY_ALL, function () {
-            /** @var \MyParcelNL\Pdk\Webhook\Response\GetWebhookSubscriptionsResponse $response */
-            $response = $this->api->doRequest(
-                new GetWebhookSubscriptionsRequest(),
-                GetWebhookSubscriptionsResponse::class
-            );
-
-            return $response->getSubscriptions();
+            return $this->service->getSubscriptions();
         });
     }
 
@@ -114,10 +103,9 @@ class WebhookSubscriptionRepository extends ApiRepository
      */
     public function subscribeMany(WebhookSubscriptionCollection $subscriptions): WebhookSubscriptionCollection
     {
-        /** @var \MyParcelNL\Pdk\Api\Response\PostIdsResponse $response */
-        $response = $this->api->doRequest(new PostWebhookSubscriptionsRequest($subscriptions), PostIdsResponse::class);
+        $ids = $this->service->createSubscriptions($subscriptions);
 
-        $subscriptions->addIds($response->getIds());
+        $subscriptions->addIds(new Collection(array_map(static fn (int $id): array => ['id' => $id], $ids)));
 
         $this->forgetMemo(self::KEY_ALL);
 
@@ -131,34 +119,32 @@ class WebhookSubscriptionRepository extends ApiRepository
     }
 
     /**
-     * Unsubscribe from a webhook by id.
+     * Unsubscribe from a webhook by id. Also returns true for a webhook of another shop, which the API does not delete.
      *
      * @param  int $id
      *
      * @return bool
+     * @throws \MyParcelNL\Pdk\Api\Exception\ApiException
      */
     public function unsubscribe(int $id): bool
     {
         try {
-            $isOk = $this->api
-                ->doRequest(new DeleteWebhookSubscriptionRequest($id))
-                ->isOkResponse();
-
-            $this->forgetMemo(self::KEY_ALL);
-            $this->forgetMemo(self::KEY_PREFIX_ONE . $id);
-
-            return $isOk;
-        } catch (\Exception $e) {
-            if (str_contains($e->getMessage(), 'deleteResourceOwnedByOthers')) {
-                // Log that we couldn't delete this webhook because it's owned by another shop
-                Logger::warning('Could not delete webhook because it is owned by another shop', [
-                    'webhook_id' => $id,
-                    'error'      => $e->getMessage()
-                ]);
-                return true; // Return true since we can consider this webhook "removed" from our perspective
+            $this->service->deleteSubscription($id);
+        } catch (ApiException $e) {
+            // Each missing permission has the same status and type, only the message names the permission.
+            if (! str_contains($e->getMessage(), 'deleteResourceOwnedByOthers')) {
+                throw $e;
             }
 
-            throw $e;
+            Logger::warning('Could not delete webhook because it is owned by another shop', [
+                'webhook_id' => $id,
+                'error'      => $e->getMessage(),
+            ]);
         }
+
+        $this->forgetMemo(self::KEY_ALL);
+        $this->forgetMemo(self::KEY_PREFIX_ONE . $id);
+
+        return true;
     }
 }

@@ -5,23 +5,30 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\App\Action\Backend\Webhook;
 
+use MyParcelNL\Pdk\Api\Exception\ApiException;
 use MyParcelNL\Pdk\App\Api\Backend\PdkBackendActions;
 use MyParcelNL\Pdk\App\Webhook\Contract\PdkWebhooksRepositoryInterface;
 use MyParcelNL\Pdk\Facade\Actions;
 use MyParcelNL\Pdk\Facade\Pdk;
-use MyParcelNL\Pdk\Tests\Api\Response\Example204NoContentResponse;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetWebhookSubscriptionsResponse;
-use MyParcelNL\Pdk\Tests\Api\Response\ExamplePostWebhooksResponse;
-use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
-use MyParcelNL\Pdk\Tests\Uses\UsesApiMock;
+use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleWebhookSubscriptionsResponse;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
+use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
 use MyParcelNL\Pdk\Webhook\Model\WebhookSubscription;
+use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpFoundation\Request;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
 uses()->group('webhook');
 
-usesShared(new UsesMockPdkInstance(), new UsesApiMock());
+usesShared(new UsesMockPdkInstance(), new UsesSdkApiMock());
+
+function createdWebhooks(int ...$ids): JsonMockResponse
+{
+    return new JsonMockResponse([
+        'data' => ['ids' => array_map(static fn (int $id): array => ['id' => $id], $ids)],
+    ]);
+}
 
 function createWebhooks(array $options): void
 {
@@ -29,9 +36,9 @@ function createWebhooks(array $options): void
 }
 
 it('creates single webhook subscription', function () {
-    MockApi::enqueue(
-        new ExamplePostWebhooksResponse(),
-        new ExampleGetWebhookSubscriptionsResponse()
+    MockSdkApiHandler::enqueue(
+        createdWebhooks(1),
+        new ExampleWebhookSubscriptionsResponse()
     );
 
     createWebhooks(['hooks' => WebhookSubscription::SHIPMENT_STATUS_CHANGE]);
@@ -53,11 +60,9 @@ it('creates single webhook subscription', function () {
 });
 
 it('creates multiple webhook subscriptions', function () {
-    MockApi::enqueue(
-        new ExamplePostWebhooksResponse(array_map(function (int $index) {
-            return ['id' => $index + 1];
-        }, array_keys(WebhookSubscription::ALL))),
-        new ExampleGetWebhookSubscriptionsResponse()
+    MockSdkApiHandler::enqueue(
+        createdWebhooks(...range(1, count(WebhookSubscription::ALL))),
+        new ExampleWebhookSubscriptionsResponse()
     );
 
     Actions::execute(new Request([
@@ -87,11 +92,11 @@ it('refreshes the url on each generation', function () {
     /** @var \MyParcelNL\Pdk\App\Webhook\Contract\PdkWebhooksRepositoryInterface $repo */
     $repo = Pdk::get(PdkWebhooksRepositoryInterface::class);
 
-    MockApi::enqueue(
-        new ExamplePostWebhooksResponse(),
-        new ExampleGetWebhookSubscriptionsResponse(),
-        new ExamplePostWebhooksResponse(),
-        new ExampleGetWebhookSubscriptionsResponse()
+    MockSdkApiHandler::enqueue(
+        createdWebhooks(1),
+        new ExampleWebhookSubscriptionsResponse(),
+        createdWebhooks(1),
+        new ExampleWebhookSubscriptionsResponse()
     );
 
     createWebhooks(['hooks' => WebhookSubscription::SHIPMENT_STATUS_CHANGE]);
@@ -109,9 +114,9 @@ it('refreshes the url on each generation', function () {
 });
 
 it('deletes all webhooks and clears local storage', function () {
-    MockApi::enqueue(
-        new ExamplePostWebhooksResponse([['id' => 1], ['id' => 2]]), // aanmaken webhooks (subscribeMany)
-        new ExampleGetWebhookSubscriptionsResponse()                 // ophalen bestaande webhooks (FETCH_WEBHOOKS)
+    MockSdkApiHandler::enqueue(
+        createdWebhooks(1, 2),                    // aanmaken webhooks (subscribeMany)
+        new ExampleWebhookSubscriptionsResponse() // ophalen bestaande webhooks (FETCH_WEBHOOKS)
     );
 
     createWebhooks([
@@ -131,9 +136,11 @@ it('deletes all webhooks and clears local storage', function () {
 });
 
 it('creates no webhook subscription when no hooks are sent', function () {
-    MockApi::enqueue(new ExampleGetWebhookSubscriptionsResponse(), new ExampleGetWebhookSubscriptionsResponse());
-
-    createWebhooks([]);
+    // The API does not accept an empty list, so the SDK does not send it.
+    expect(fn () => createWebhooks([]))
+        ->toThrow(ApiException::class, 'The request is not valid')
+        ->and(MockSdkApiHandler::getRequests())
+        ->toBe([]);
 
     /** @var \MyParcelNL\Pdk\App\Webhook\Contract\PdkWebhooksRepositoryInterface $repo */
     $repo = Pdk::get(PdkWebhooksRepositoryInterface::class);
