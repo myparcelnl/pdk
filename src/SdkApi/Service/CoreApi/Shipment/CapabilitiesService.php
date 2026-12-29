@@ -18,6 +18,7 @@ use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseCa
 use MyParcelNL\Sdk\Client\Jane\CoreApiModels;
 use MyParcelNL\Sdk\Services\Capabilities\SupportedCapabilitiesFilter;
 use TypeError;
+use UnexpectedValueException;
 
 /**
  * Service for retrieving capabilities information from the Core API.
@@ -128,7 +129,8 @@ class CapabilitiesService extends AbstractCoreApiService
                 $this->dropNullValues($parameters),
                 CapabilitiesPostCapabilitiesRequestV2::class
             );
-        } catch (TypeError $e) {
+        } catch (TypeError|UnexpectedValueException $e) {
+            // The SDK throws an UnexpectedValueException for a string or a number in the place of an object
             throw new InvalidArgumentException('The capabilities request has a value of the wrong type', 400, $e);
         }
     }

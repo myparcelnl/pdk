@@ -91,14 +91,18 @@ it('getCapabilities rejects the V1 key cc for the country before making a reques
         ->toBe([]);
 });
 
-it('getCapabilities rejects a value of the wrong type before making a request', function () {
+it('getCapabilities rejects a value of the wrong type before making a request', function (array $parameters) {
     $service = Pdk::get(CapabilitiesService::class);
 
-    expect(fn () => $service->getCapabilities(['recipient' => ['countryCode' => ['NL']]]))
-        ->toThrow(InvalidArgumentException::class)
+    expect(fn () => $service->getCapabilities($parameters))
+        ->toThrow(InvalidArgumentException::class, 'The capabilities request has a value of the wrong type')
         ->and(MockSdkApiHandler::getRequests())
         ->toBe([]);
-});
+})->with([
+    'an array for a string'  => [['recipient' => ['countryCode' => ['NL']]]],
+    'a string for an object' => [['recipient' => 'NL']],
+    'a number for an object' => [['recipient' => ['countryCode' => 'NL'], 'physicalProperties' => ['weight' => 1500]]],
+]);
 
 it('getCapabilities rejects an unknown carrier before making a request', function () {
     $service = Pdk::get(CapabilitiesService::class);

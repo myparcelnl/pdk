@@ -176,6 +176,8 @@ components:
               $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/frozen
             hideSender:
               $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/hideSender
+            incoterms:
+              $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/incoterms
             noTracking:
               $ref: https://order.api.myparcel.nl/openapi.yaml#/components/schemas/ShipmentOptionsCommonInput/properties/noTracking
             oversizedPackage:

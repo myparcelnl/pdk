@@ -30,7 +30,7 @@ use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
 use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
 use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
-use MyParcelNL\Sdk\Client\Generated\Jane\OrderApi\Model\ShipmentOptions as OrderApiShipmentOptions;
+use MyParcelNL\Sdk\Client\Generated\Jane\OrderApi\Model\ShipmentOptionsInput as OrderApiShipmentOptions;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 use PHPUnit\Framework\Assert;
 use stdClass;

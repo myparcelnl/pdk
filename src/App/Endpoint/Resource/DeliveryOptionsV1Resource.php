@@ -17,7 +17,7 @@ use MyParcelNL\Pdk\Types\Service\TriStateService;
 use MyParcelNL\Sdk\Client\Generated\Jane\OrderApi\Model\Carrier as OrderApiCarrier;
 use MyParcelNL\Sdk\Client\Generated\Jane\OrderApi\Model\DeliveryType as OrderApiDeliveryType;
 use MyParcelNL\Sdk\Client\Generated\Jane\OrderApi\Model\PackageType as OrderApiPackageType;
-use MyParcelNL\Sdk\Client\Generated\Jane\OrderApi\Model\ShipmentOptions as ModelShipmentOptions;
+use MyParcelNL\Sdk\Client\Generated\Jane\OrderApi\Model\ShipmentOptionsInput as ModelShipmentOptions;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 use MyParcelNL\Sdk\Services\Mapping\ShipmentOptionMapper;
 use MyParcelNL\Sdk\Support\Str;
