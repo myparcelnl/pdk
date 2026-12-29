@@ -29,7 +29,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  *         $response = $this->request(
  *             fn (Client $client) => $client->postCapabilitiesContractDefinitions(
  *                 requestBody: $requestBody,
- *                 accept: ['Accept' => ['application/json;charset=utf-8;version=2']]
+ *                 accept: ['Accept' => 'application/json;charset=utf-8;version=2, application/problem+json']
  *             )
  *         );
  *

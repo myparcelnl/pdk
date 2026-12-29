@@ -50,9 +50,10 @@ use UnexpectedValueException;
 class CapabilitiesService extends AbstractCoreApiService
 {
     /**
-     * Ask for version 2 only. Without this, the SDK client also accepts version 1.
+     * Ask for version 2 only, and for errors as application/problem+json. Without this, the SDK client also accepts
+     * version 1.
      */
-    private const ACCEPT = ['Accept' => ['application/json;charset=utf-8;version=2']];
+    private const ACCEPT = ['Accept' => 'application/json;charset=utf-8;version=2, application/problem+json'];
 
     /**
      * Get the delivery types, package types and options that are available for a shipment.

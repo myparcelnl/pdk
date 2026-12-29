@@ -41,6 +41,16 @@ final class ProblemDetails implements Arrayable
     private $instance;
 
     /**
+     * @var string|null The id of the request, which MyParcel uses to find it in the logs
+     */
+    private $requestId;
+
+    /**
+     * @var ProblemDetails[] The separate errors, such as one for each field with a wrong value
+     */
+    private $errors;
+
+    /**
      * @var array Extension members (additional problem-specific properties)
      */
     private $extensions;
@@ -51,19 +61,25 @@ final class ProblemDetails implements Arrayable
      * @param  int|null $status        HTTP status code
      * @param  string|null $detail Human-readable explanation
      * @param  string|null $instance URI reference identifying this occurrence
+     * @param  string|null $requestId Id of the request
+     * @param  ProblemDetails[] $errors The separate errors, such as one for each field with a wrong value
      */
     public function __construct(
         ?string $type = null,
         ?string $title = null,
         ?int $status = null,
         ?string $detail = null,
-        ?string $instance = null
+        ?string $instance = null,
+        ?string $requestId = null,
+        array $errors = []
     ) {
         $this->type = $type;
         $this->title = $title;
         $this->status = $status;
         $this->detail = $detail;
         $this->instance = $instance;
+        $this->requestId = $requestId;
+        $this->errors = $errors;
         $this->extensions = [];
     }
 
@@ -105,6 +121,24 @@ final class ProblemDetails implements Arrayable
     public function getInstance(): ?string
     {
         return $this->instance;
+    }
+
+    /**
+     * Get the id of the request.
+     */
+    public function getRequestId(): ?string
+    {
+        return $this->requestId;
+    }
+
+    /**
+     * Get the separate errors, such as one for each field with a wrong value.
+     *
+     * @return ProblemDetails[]
+     */
+    public function getErrors(): array
+    {
+        return $this->errors;
     }
 
     /**
@@ -153,6 +187,14 @@ final class ProblemDetails implements Arrayable
 
         if ($this->instance !== null) {
             $data['instance'] = $this->instance;
+        }
+
+        if ($this->requestId !== null) {
+            $data['request_id'] = $this->requestId;
+        }
+
+        if ($this->errors) {
+            $data['errors'] = array_map(static fn (self $error): array => $error->toArray(), $this->errors);
         }
 
         // Add extension members

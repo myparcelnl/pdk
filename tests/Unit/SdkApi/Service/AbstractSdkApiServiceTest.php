@@ -266,6 +266,79 @@ it('uses the detail or the title of an application/problem+json error as the exc
     'title'  => [['title' => 'Unauthorized'], 'Unauthorized'],
 ]);
 
+it('reads the message, request id and field errors of an application/problem+json error', function () {
+    TestBootstrapper::hasApiKey('test-key');
+    $fieldError = [
+        'type'     => 'urn:problem:invalid-query-parameter-contents',
+        'title'    => 'Invalid query parameter contents',
+        'detail'   => 'data.shipments[1].recipient.city Must be at most 35 characters long',
+        'instance' => '/data/shipments/1/recipient/city',
+    ];
+    $body       = [
+        'type'       => 'urn:problem:invalid-query-parameter-contents',
+        'title'      => 'Invalid query parameter contents',
+        'status'     => 422,
+        'detail'     => 'The request does not match the schema',
+        'request_id' => '12345',
+        'errors'     => [$fieldError, ['title' => 'Only a title']],
+    ];
+    MockSdkApiHandler::enqueue(new JsonMockResponse($body, [
+        'http_code'        => 422,
+        'response_headers' => ['Content-Type' => 'application/problem+json; charset=utf-8'],
+    ]));
+
+    $exception = sendAndCatch();
+
+    expect($exception->getCode())
+        ->toBe(422)
+        ->and($exception->getBodyMessage())
+        ->toBe('The request does not match the schema')
+        ->and($exception->getRequestId())
+        ->toBe('12345')
+        ->and($exception->getHumanMessages())
+        ->toBe(['data.shipments[1].recipient.city Must be at most 35 characters long', 'Only a title'])
+        ->and($exception->getErrors())
+        ->toBe([['message' => $fieldError['detail']] + $fieldError, ['title' => 'Only a title']])
+        ->and($exception->getProblemDetails()?->getType())
+        ->toBe('urn:problem:invalid-query-parameter-contents')
+        ->and($exception->getProblemDetails()?->getErrors()[0]->getInstance())
+        ->toBe('/data/shipments/1/recipient/city')
+        ->and(json_decode($exception->getResponse()->getBody(), true))
+        ->toBe($body);
+});
+
+it('reads an application/problem+json error that has only a message', function () {
+    TestBootstrapper::hasApiKey('test-key');
+    MockSdkApiHandler::enqueue(new JsonMockResponse(['errors' => [['code' => 1, 'message' => 'Internal Server Error']]], [
+        'http_code'        => 500,
+        'response_headers' => ['Content-Type' => 'application/problem+json'],
+    ]));
+
+    expect(sendAndCatch()->getHumanMessages())->toBe(['Internal Server Error']);
+});
+
+it('keeps the status of an application/problem+json error that it cannot read', function (string $body) {
+    TestBootstrapper::hasApiKey('test-key');
+    // The IAM client passes such a response on. The Core API client throws an exception without a response.
+    MockSdkApiHandler::enqueue(new MockResponse($body, [
+        'http_code'        => 502,
+        'response_headers' => ['Content-Type' => 'application/problem+json'],
+    ]));
+
+    $exception = sendAndCatch();
+
+    expect($exception->getCode())
+        ->toBe(502)
+        ->and($exception->getBodyMessage())
+        ->toBeNull()
+        ->and($exception->getErrors())
+        ->toBe([]);
+})->with([
+    'no JSON'              => ['<html>Bad gateway</html>'],
+    'a string'             => ['"Bad gateway"'],
+    'fields of wrong type' => ['{"title": ["a"], "detail": 1, "request_id": 2, "errors": "b"}'],
+]);
+
 it('throws an ApiException with code 0 for a connection error, and logs it once', function () {
     TestBootstrapper::hasApiKey('test-key');
     Pdk::get(PdkLoggerInterface::class)->clear();

@@ -150,6 +150,12 @@ abstract class AbstractSdkApiService
 
         // LoggingHttpClient has logged error responses and connection errors already.
         if ($response instanceof ResponseInterface && $response->getStatusCode() >= 400) {
+            $problemDetailsReader = new ProblemDetailsReader();
+
+            if ($problemDetailsReader->supports($response)) {
+                return $problemDetailsReader->read($response, $e);
+            }
+
             $statusCode = $response->getStatusCode();
 
             return new ApiException(

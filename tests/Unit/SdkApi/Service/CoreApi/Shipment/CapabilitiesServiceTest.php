@@ -337,5 +337,5 @@ it('sets version-2 Accept header for all capabilities endpoints', function () {
     $service->getContractDefinitions(null);
 
     expect(array_column(array_column(MockSdkApiHandler::getRequests(), 'headers'), 'accept'))
-        ->toBe(array_fill(0, 2, 'application/json;charset=utf-8;version=2'));
+        ->toBe(array_fill(0, 2, 'application/json;charset=utf-8;version=2, application/problem+json'));
 });

@@ -6,6 +6,8 @@ namespace MyParcelNL\Pdk\Api\Exception;
 
 use Exception;
 use MyParcelNL\Pdk\Api\Contract\ClientResponseInterface;
+use MyParcelNL\Pdk\App\Endpoint\ProblemDetails;
+use MyParcelNL\Pdk\Base\Support\Utils;
 use Throwable;
 
 /**
@@ -38,15 +40,34 @@ class ApiException extends Exception
      * @param  \MyParcelNL\Pdk\Api\Contract\ClientResponseInterface $response
      * @param  int                                                  $code
      * @param  \Throwable|null                                      $previous
+     * @param  \MyParcelNL\Pdk\App\Endpoint\ProblemDetails|null     $problemDetails Only for an application/problem+json response
      */
-    public function __construct(ClientResponseInterface $response, int $code = 0, ?Throwable $previous = null)
-    {
-        $body = json_decode($response->getBody(), true);
+    public function __construct(
+        ClientResponseInterface          $response,
+        int                              $code = 0,
+        ?Throwable                       $previous = null,
+        private readonly ?ProblemDetails $problemDetails = null
+    ) {
+        $this->response = $response;
 
-        $this->response    = $response;
-        $this->errors      = $body['errors'] ?? [];
-        $this->requestId   = $body['request_id'] ?? null;
-        $this->bodyMessage = $body['message'] ?? $body['Message'] ?? $body['detail'] ?? $body['title'] ?? null;
+        if ($problemDetails) {
+            // The admin shows the message of each error to the user.
+            $this->errors      = array_map(
+                static fn (ProblemDetails $error): array => Utils::filterNull(
+                    ['message' => $error->getDetail()] + $error->toArray()
+                ),
+                $problemDetails->getErrors()
+            );
+            $this->requestId   = $problemDetails->getRequestId();
+            $this->bodyMessage = $problemDetails->getDetail() ?? $problemDetails->getTitle();
+        } else {
+            $body = json_decode($response->getBody(), true);
+
+            $this->errors      = $body['errors'] ?? [];
+            $this->requestId   = $body['request_id'] ?? null;
+            // The address service, which AbstractApiService calls, returns a detail and a title.
+            $this->bodyMessage = $body['message'] ?? $body['Message'] ?? $body['detail'] ?? $body['title'] ?? null;
+        }
 
         parent::__construct(
             sprintf(
@@ -123,6 +144,14 @@ class ApiException extends Exception
         }
 
         return $messages;
+    }
+
+    /**
+     * Get the error of an application/problem+json response, or null for a response in another format.
+     */
+    public function getProblemDetails(): ?ProblemDetails
+    {
+        return $this->problemDetails;
     }
 
     /**
