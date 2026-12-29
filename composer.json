@@ -34,7 +34,7 @@
         "brick/varexporter": "^0.4",
         "guzzlehttp/guzzle": "^7.5",
         "league/openapi-psr7-validator": "^0.24",
-        "nette/robot-loader": "^3.0.0",
+        "nette/robot-loader": "^3.0.0 || ^4.0.0",
         "pestphp/pest": "^1.0.0",
         "phpdocumentor/reflection-docblock": "^5.0.0",
         "phpmd/phpmd": "^2.15",
