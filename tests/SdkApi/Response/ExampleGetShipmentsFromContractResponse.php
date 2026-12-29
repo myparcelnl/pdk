@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace MyParcelNL\Pdk\Tests\Api\Response;
+namespace MyParcelNL\Pdk\Tests\SdkApi\Response;
 
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesCarrier;
 
-class ExampleGetShipmentsFromContractResponse extends ExampleJsonResponse
+class ExampleGetShipmentsFromContractResponse extends ExampleGetShipmentsResponse
 {
     /**
      * @return array[]
      */
-    protected function getDefaultResponseContent(): array
+    protected function getDefaultShipments(): array
     {
         return [
             [
@@ -181,13 +181,5 @@ class ExampleGetShipmentsFromContractResponse extends ExampleJsonResponse
                 'partner_tracktraces'          => [],
             ],
         ];
-    }
-
-    /**
-     * @return string
-     */
-    protected function getResponseProperty(): string
-    {
-        return 'shipments';
     }
 }

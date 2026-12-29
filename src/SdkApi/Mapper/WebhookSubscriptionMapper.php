@@ -22,10 +22,7 @@ class WebhookSubscriptionMapper extends AbstractSdkMapper
      */
     public function toSdk(Model $model): RefWebhookWebhookV10
     {
-        return $this->fill(new RefWebhookWebhookV10(), [
-            'hook' => $model->hook,
-            'url'  => $model->url,
-        ]);
+        return $this->fillFromModel(new RefWebhookWebhookV10(), $model);
     }
 
     /**
@@ -33,10 +30,6 @@ class WebhookSubscriptionMapper extends AbstractSdkMapper
      */
     public function fromSdk(object $sdkModel): WebhookSubscription
     {
-        return new WebhookSubscription([
-            'id'   => $sdkModel->id ?? null,
-            'hook' => $sdkModel->hook ?? null,
-            'url'  => $sdkModel->url ?? null,
-        ]);
+        return new WebhookSubscription($this->getModelValues(WebhookSubscription::class, $sdkModel));
     }
 }

@@ -74,24 +74,9 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/src/Shipment/Repository/ShipmentRepository.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property MyParcelNL\\\\Pdk\\\\Shipment\\\\Request\\\\FetchShipmentsRequest\\:\\:\\$ids \\(MyParcelNL\\\\Pdk\\\\Base\\\\Support\\\\Collection\\) does not accept MyParcelNL\\\\Sdk\\\\Support\\\\Collection\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/src/Shipment/Request/FetchShipmentsRequest.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Property MyParcelNL\\\\Pdk\\\\Shipment\\\\Request\\\\FetchShipmentsRequest\\:\\:\\$referenceIdentifiers \\(MyParcelNL\\\\Pdk\\\\Base\\\\Support\\\\Collection\\) does not accept MyParcelNL\\\\Sdk\\\\Support\\\\Collection\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/src/Shipment/Request/FetchShipmentsRequest.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Offset \'positions\' on array\\{string, string\\} on left side of \\?\\? does not exist\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/src/Shipment/Request/GetLabelsRequest.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to function is_scalar\\(\\) with int\\|string will always evaluate to true\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/src/Shipment/Request/GetShipmentsRequest.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to an undefined method DateTimeInterface\\:\\:modify\\(\\)\\.$#',

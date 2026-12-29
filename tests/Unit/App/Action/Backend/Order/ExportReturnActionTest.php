@@ -17,11 +17,11 @@ use MyParcelNL\Pdk\Facade\Notifications;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
 use MyParcelNL\Pdk\Shipment\Model\Shipment;
 use MyParcelNL\Pdk\Shipment\Model\ShipmentOptions;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetShipmentsResponse;
-use MyParcelNL\Pdk\Tests\Api\Response\ExamplePostIdsResponse;
-use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleGetShipmentsResponse;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExamplePostShipmentsResponse;
+use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
-use MyParcelNL\Pdk\Tests\Uses\UsesApiMock;
+use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use Symfony\Component\HttpFoundation\Response;
 use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesCarrier;
@@ -30,7 +30,7 @@ use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentDefsDeliveryOptio
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
-usesShared(new UsesMockPdkInstance(), new UsesAccountMock(), new UsesApiMock());
+usesShared(new UsesMockPdkInstance(), new UsesAccountMock(), new UsesSdkApiMock(false));
 
 beforeEach(function () {
     Notifications::clear();
@@ -39,8 +39,8 @@ beforeEach(function () {
 it('exports return', function (PdkOrderCollectionFactory $ordersFactory) {
     $ordersFactory->store();
 
-    MockApi::enqueue(
-        new ExamplePostIdsResponse([['id' => 30011], ['id' => 30012]]),
+    MockSdkApiHandler::enqueue(
+        new ExamplePostShipmentsResponse([30011, 30012]),
         new ExampleGetShipmentsResponse()
     );
 

@@ -1,27 +1,39 @@
 [
     {
-        "carrier": 1,
-        "customs_declaration": {
-            "contents": 1,
-            "items": [],
-            "weight": 1
+        "recipient": {
+            "cc": "CA",
+            "postal_code": "2132JE",
+            "city": "Hoofddorp",
+            "street": "Antareslaan 31",
+            "person": "Jaap Krekel"
         },
-        "general_settings": {
-            "save_recipient_address": 0
+        "physical_properties": {
+            "weight": 100
         },
         "options": {
             "package_type": 1,
             "delivery_type": 2
         },
-        "physical_properties": {
-            "weight": 1
+        "customs_declaration": {
+            "contents": 1,
+            "weight": 100,
+            "items": [
+                {
+                    "description": "Item",
+                    "amount": 1,
+                    "weight": 100,
+                    "item_value": {
+                        "currency": "EUR",
+                        "amount": 1000
+                    },
+                    "classification": "1234",
+                    "country": "NL"
+                }
+            ]
         },
-        "recipient": {
-            "cc": "CA",
-            "city": "Hoofddorp",
-            "person": "Jaap Krekel",
-            "postal_code": "2132JE",
-            "street": "Antareslaan 31"
+        "carrier": 1,
+        "general_settings": {
+            "save_recipient_address": 0
         }
     }
 ]

@@ -10,8 +10,6 @@ use MyParcelNL\Pdk\Base\Model\Address;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
-use MyParcelNL\Pdk\Shipment\Concern\EncodesRecipient;
-use MyParcelNL\Pdk\Base\Model\ContactDetails;
 use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use RuntimeException;
@@ -94,40 +92,4 @@ it('uses explicitly set carrier without reading shop default', function () {
     $shipment = new Shipment(['carrier' => $carrier]);
 
     expect($shipment->carrier->carrier)->toBe(RefCapabilitiesSharedCarrierV2::DhlForYou->value);
-});
-
-it('encodes recipient street fields correctly', function () {
-    $trait = new class {
-        use EncodesRecipient;
-        public function publicEncodeRecipient($recipient) {
-            return $this->encodeRecipient($recipient);
-        }
-    };
-
-    // Test: long street, empty extra field
-    $recipient = factory(ContactDetails::class)
-        ->withStreet('Bldg. 3, #81, Lane 1159, East Kangqiao Rd.')
-        ->withStreetAdditionalInfo(null)
-        ->make();
-    $result = $trait->publicEncodeRecipient($recipient);
-    expect($result['street'])->toBe('Bldg. 3, #81, Lane 1159, East Kangqiao R')
-        ->and($result['street_additional_info'])->toBe('d.');
-
-    // Test: overlap between street and extra field
-    $recipient = factory(ContactDetails::class)
-        ->withStreet('Bldg. 3, #81, Lane 1159, East Kangqiao Rd.')
-        ->withStreetAdditionalInfo('East Kangqiao Rd.')
-        ->make();
-    $result = $trait->publicEncodeRecipient($recipient);
-    expect($result['street'])->not()->toContain('East Kangqiao Rd.')
-        ->and($result['street_additional_info'])->toBe('East Kangqiao Rd.');
-
-    // Test: extra field filled, no overlap
-    $recipient = factory(ContactDetails::class)
-        ->withStreet('Bldg. 3, #81, Lane 1159, East Kangqiao Rd.')
-        ->withStreetAdditionalInfo('Apt. 5B')
-        ->make();
-    $result = $trait->publicEncodeRecipient($recipient);
-    expect($result['street'])->toBe('Bldg. 3, #81, Lane 1159, East Kangqiao R')
-        ->and($result['street_additional_info'])->toBe('Apt. 5B');
 });

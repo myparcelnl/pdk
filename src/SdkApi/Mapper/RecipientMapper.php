@@ -2,31 +2,32 @@
 
 declare(strict_types=1);
 
-namespace MyParcelNL\Pdk\Shipment\Concern;
+namespace MyParcelNL\Pdk\SdkApi\Mapper;
 
 use MyParcelNL\Pdk\Base\Model\ContactDetails;
+use MyParcelNL\Pdk\Base\Model\Model;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentDefsShipmentRecipient;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentDefsShipmentSender;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentPostShipmentsRequestV11DataShipmentsItemRecipient;
 use MyParcelNL\Sdk\Support\Str;
-use MyParcelNL\Pdk\Base\Support\Utils;
 
-trait EncodesRecipient
+/**
+ * Convert the recipient of a shipment to and from the models of the Core API client.
+ *
+ * @extends \MyParcelNL\Pdk\SdkApi\Mapper\AbstractSdkMapper<ContactDetails, ShipmentPostShipmentsRequestV11DataShipmentsItemRecipient, ShipmentDefsShipmentRecipient|ShipmentDefsShipmentSender>
+ */
+class RecipientMapper extends AbstractSdkMapper
 {
     private static int $maxStreetLength = 40;
     private static int $maxStreetAdditionalInfoLength = 50;
 
     /**
-     * @return null|array
+     * Create the recipient, with a street and additional information that fit the limits of the API.
      */
-    private function encodeRecipient(?ContactDetails $recipient): ?array
+    public function toSdk(Model $model): ShipmentPostShipmentsRequestV11DataShipmentsItemRecipient
     {
-        if ($recipient === null) {
-            return null;
-        }
-
-        $street = $recipient->street;
-        $streetAdditionalInfo = $recipient->streetAdditionalInfo;
-
         // Remove overlap if extra info starts with the end of street
-        [$street, $streetAdditionalInfo] = $this->removeStreetOverlap($street, $streetAdditionalInfo);
+        [$street, $streetAdditionalInfo] = $this->removeStreetOverlap($model->street, $model->streetAdditionalInfo);
 
         // Always truncate street to max length
         [$street, $overflow] = $this->truncateStreet($street, self::$maxStreetLength);
@@ -39,24 +40,18 @@ trait EncodesRecipient
         // Truncate extra field if needed
         $streetAdditionalInfo = $this->truncateExtra($streetAdditionalInfo, self::$maxStreetAdditionalInfoLength);
 
-        return Utils::filterNull([
-            'box_number'             => $recipient->boxNumber,
-            'cc'                     => $recipient->cc,
-            'city'                   => $recipient->city,
-            'company'                => $recipient->company,
-            'email'                  => $recipient->email,
-            'number'                 => $recipient->number,
-            'number_suffix'          => $recipient->numberSuffix,
-            'person'                 => $recipient->person,
-            'phone'                  => $recipient->phone,
-            'postal_code'            => $recipient->postalCode,
-            'region'                 => $recipient->region,
-            'state'                  => $recipient->state,
-            'street'                 => $street,
-            'street_additional_info' => $streetAdditionalInfo,
-            'eori_number'            => $recipient->eoriNumber,
-            'vat_number'             => $recipient->vatNumber,
+        return $this->fillFromModel(new ShipmentPostShipmentsRequestV11DataShipmentsItemRecipient(), $model, [
+            'street'               => $street,
+            'streetAdditionalInfo' => $streetAdditionalInfo,
         ]);
+    }
+
+    /**
+     * Create the contact details from the recipient or the sender that the API returns.
+     */
+    public function fromSdk(object $sdkModel): ContactDetails
+    {
+        return new ContactDetails(array_filter($this->getModelValues(ContactDetails::class, $sdkModel)));
     }
 
     /**

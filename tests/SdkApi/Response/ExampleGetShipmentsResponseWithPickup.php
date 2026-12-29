@@ -2,37 +2,33 @@
 
 declare(strict_types=1);
 
-namespace MyParcelNL\Pdk\Tests\Api\Response;
+namespace MyParcelNL\Pdk\Tests\SdkApi\Response;
 
-use MyParcelNL\Pdk\Carrier\Model\Carrier;
-use MyParcelNL\Pdk\Proposition\Proposition;
-use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesCarrier;
-
-class ExampleGetShipmentsResponseWithDropOffPoint extends ExampleJsonResponse
+class ExampleGetShipmentsResponseWithPickup extends ExampleGetShipmentsResponse
 {
     /**
      * @return array[]
      */
-    protected function getDefaultResponseContent(): array
+    protected function getDefaultShipments(): array
     {
         return [
             [
-                'id'                           => 136510070,
+                'id'                           => 136464938,
                 'parent_id'                    => null,
                 'account_id'                   => 170402,
                 'shop_id'                      => 93683,
                 'shipment_type'                => 1,
                 'recipient'                    => [
                     'cc'                     => 'NL',
-                    'postal_code'            => '7345AB',
-                    'city'                   => 'Wenum Wiesel',
-                    'street'                 => 'Wieselsedwarsweg',
+                    'postal_code'            => '2771AX',
+                    'city'                   => 'Boskoop',
+                    'street'                 => 'Azalealaan',
                     'street_additional_info' => '',
-                    'number'                 => '12',
-                    'number_suffix'          => 'c',
-                    'person'                 => 'Epke Zonderland',
-                    'email'                  => 'test@webshopje.nl',
-                    'phone'                  => '0172765435',
+                    'number'                 => '25',
+                    'number_suffix'          => 'a',
+                    'person'                 => 'Piet Boomkweker',
+                    'email'                  => 'mooieplanten@kweker.nl',
+                    'phone'                  => '0613124565',
                 ],
                 'sender'                       => [
                     'phone'                  => '0606607834',
@@ -47,24 +43,24 @@ class ExampleGetShipmentsResponseWithDropOffPoint extends ExampleJsonResponse
                     'person'                 => 'Mister Parcel',
                     'number_suffix'          => '',
                 ],
-                'status'                       => 1,
+                'status'                       => 2,
                 'options'                      => [
                     'package_type'             => 1,
                     'collect'                  => 0,
-                    'only_recipient'           => 1,
-                    'signature'                => 0,
-                    'return'                   => 1,
+                    'only_recipient'           => 0,
+                    'signature'                => 1,
+                    'return'                   => 0,
                     'insurance'                => [
                         'amount'   => 0,
                         'currency' => 'EUR',
                     ],
-                    'large_format'             => 1,
-                    'same_day_delivery'        => 1,
-                    'age_check'                => 1,
+                    'large_format'             => 0,
+                    'same_day_delivery'        => 0,
+                    'age_check'                => 0,
                     'saturday_delivery'        => 0,
                     'drop_off_at_postal_point' => 0,
-                    'label_description'        => 'Vliegtuig',
-                    'delivery_type'            => 2,
+                    'label_description'        => '',
+                    'delivery_type'            => 4,
                 ],
                 'general_settings'             => [
                     'save_recipient_address' => 1,
@@ -79,59 +75,51 @@ class ExampleGetShipmentsResponseWithDropOffPoint extends ExampleJsonResponse
                         'bcc_email'                        => '',
                     ],
                 ],
-                'pickup'                       => null,
+                'pickup'                       => [
+                    'postal_code'       => '2771GS',
+                    'location_name'     => 'Wolswijk thodn Intertoys Boskoop',
+                    'city'              => 'BOSKOOP',
+                    'street'            => 'Kerkstraat',
+                    'number'            => '7',
+                    'cc'                => 'NL',
+                    'location_code'     => '216107',
+                    'retail_network_id' => 'PNPNL-01',
+                ],
                 'customs_declaration'          => null,
                 'physical_properties'          => [
-                    'weight' => 5000,
+                    'weight' => 1000,
                 ],
-                'created'                      => '2022-07-13 11:56:18',
-                'modified'                     => '2022-07-13 11:56:18',
+                'created'                      => '2022-07-12 17:28:27',
+                'modified'                     => '2022-07-12 17:28:28',
                 'reference_identifier'         => '',
                 'created_by'                   => 82444,
                 'modified_by'                  => 82444,
                 'transaction_status'           => 'unpaid',
-                'drop_off_point'               => [
-                    'postal_code'   => '2321 TD',
-                    'location_name' => 'Instabox',
-                    'city'          => 'Leiden',
-                    'street'        => 'Telderskade',
-                    'number'        => '2',
-                    'number_suffix' => 'H',
-                    'cc'            => 'NL',
-                    'location_code' => 'ed14eb91-7374-4dcc-a41d-34c0d3e45c01',
-                ],
+                'drop_off_point'               => null,
                 'hidden'                       => 0,
                 'price'                        => [
-                    'amount'   => 1920,
+                    'amount'   => 625,
                     'currency' => 'EUR',
                 ],
-                'barcode'                      => '',
+                'barcode'                      => '3SMYPA056396924',
                 'region'                       => 'NL',
                 'external_provider'            => null,
                 'external_provider_id'         => null,
                 'payment_status'               => 'unpaid',
-                'carrier_id'                   => RefTypesCarrier::DhlForYou->value,
+                'carrier_id'                   => 1,
                 'contract_id'                  => null,
-                'platform_id'                  => Proposition::MYPARCEL_ID,
+                'platform_id'                  => 1,
                 'origin'                       => 'backoffice_shipment_form',
                 'user_agent'                   => 'ShipmentForm/',
                 'secondary_shipments'          => [],
                 'collection_contact'           => null,
                 'multi_collo_main_shipment_id' => null,
-                'external_identifier'          => null,
+                'external_identifier'          => '3SMYPA056396924',
                 'delayed'                      => false,
                 'delivered'                    => false,
                 'link_consumer_portal'         => null,
                 'partner_tracktraces'          => [],
             ],
         ];
-    }
-
-    /**
-     * @return string
-     */
-    protected function getResponseProperty(): string
-    {
-        return 'shipments';
     }
 }

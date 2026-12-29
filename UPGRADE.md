@@ -142,7 +142,13 @@ The services in `MyParcelNL\Pdk\SdkApi` changed too:
 - `WhoamiService::getWhoami()` returns a `PrincipalShop` or a `PrincipalUser` from `MyParcelNL\Sdk\Client\Generated\Jane\IamApi\Model`. Replace `getFeatures()` with `MyParcelNL\Pdk\Base\Support\Utils::enumValue($principal->features ?? [])`.
 - `UpdateAccountAction`, `SwitchToAcceptanceApiAction` and `SwitchToProductionApiAction` no longer have a `CapabilitiesService` in their constructor.
 - `MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository` sends its requests through the new `MyParcelNL\Pdk\SdkApi\Service\CoreApi\Webhook\WebhookSubscriptionService`. It extends `MyParcelNL\Pdk\Base\Repository\Repository`, and its constructor has only that service. Its methods have the same parameters and return values, but they throw an `ApiException` for a connection error too, not a `RuntimeException`.
-- The services in `MyParcelNL\Pdk\SdkApi`, now also used for the webhook subscriptions, do not read the config entry `apiUrl` or the environment variable `PDK_API_URL`. To use the acceptance API, run the `PdkBackendActions::SWITCH_TO_ACCEPTANCE_API` action.
+- `MyParcelNL\Pdk\Shipment\Repository\ShipmentRepository` creates and reads shipments through the new `MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\ShipmentService`. Its methods have the same parameters and return values, but its constructor has more parameters. These things change:
+  - `createConcepts()`, `createReturnShipments()`, `getShipments()`, `getByReferenceIdentifiers()`, `query()` and `update()` throw an `ApiException` for a connection error too, not a `RuntimeException`.
+  - `createConcepts()` and `createReturnShipments()` throw an `ApiException` with status 422 for a shipment that does not follow the specification of the API, such as a recipient without a city. The SDK finds this before it sends a request.
+  - `query()` throws an `ApiException` for a parameter that `GET /shipments` of the Core API does not have, and for a value of the wrong type, such as a string for `size`.
+  - `createConcepts()` sets only the `id` of each shipment. The `referenceIdentifier` keeps the value that the shipment already has.
+- The attribute `collectionContact` of a `Shipment` from the API is always `null`. The API returns an object with contact details, and the attribute is a string.
+- The services in `MyParcelNL\Pdk\SdkApi`, now also used for the webhook subscriptions and the shipments, do not read the config entry `apiUrl` or the environment variable `PDK_API_URL`. To use the acceptance API, run the `PdkBackendActions::SWITCH_TO_ACCEPTANCE_API` action.
 
 | Removed                                                                     | Use instead                                                                      |
 | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -159,6 +165,15 @@ The services in `MyParcelNL\Pdk\SdkApi` changed too:
 | `MyParcelNL\Pdk\Webhook\Request\GetWebhookSubscriptionsRequest`             | `MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository`                |
 | `MyParcelNL\Pdk\Webhook\Request\PostWebhookSubscriptionsRequest`            | `MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository`                |
 | `MyParcelNL\Pdk\Webhook\Response\GetWebhookSubscriptionsResponse`           | `MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository`                |
+| `MyParcelNL\Pdk\Api\Response\PostIdsResponse`                               | `MyParcelNL\Pdk\Shipment\Repository\ShipmentRepository`                          |
+| `MyParcelNL\Pdk\Shipment\Request\FetchShipmentsRequest`                     | `MyParcelNL\Pdk\Shipment\Repository\ShipmentRepository`                          |
+| `MyParcelNL\Pdk\Shipment\Request\GetShipmentsRequest`                       | `MyParcelNL\Pdk\Shipment\Repository\ShipmentRepository`                          |
+| `MyParcelNL\Pdk\Shipment\Request\PostReturnShipmentsRequest`                | `MyParcelNL\Pdk\Shipment\Repository\ShipmentRepository`                          |
+| `MyParcelNL\Pdk\Shipment\Request\PostShipmentsRequest`                      | `MyParcelNL\Pdk\Shipment\Repository\ShipmentRepository`                          |
+| `MyParcelNL\Pdk\Shipment\Request\PrintShipmentsRequest`                     | `MyParcelNL\Pdk\Shipment\Repository\ShipmentRepository`                          |
+| `MyParcelNL\Pdk\Shipment\Response\GetShipmentsResponse`                     | `MyParcelNL\Pdk\Shipment\Repository\ShipmentRepository`                          |
+| `MyParcelNL\Pdk\Shipment\Concern\EncodesCustomsDeclaration`                 | `MyParcelNL\Pdk\SdkApi\Mapper\CustomsDeclarationMapper`                          |
+| `MyParcelNL\Pdk\Shipment\Concern\EncodesRecipient`                          | `MyParcelNL\Pdk\SdkApi\Mapper\RecipientMapper`                                   |
 
 ### Unused account classes are removed
 
@@ -190,6 +205,7 @@ The test utilities that the PDK ships in `tests/`, such as `TestCase`, `usesShar
 - `MockSdkClientFactory` is removed. Bind `HttpClientInterface::class => factory([MockSdkApiHandler::class, 'createHttpClient'])`. `MockPdkConfig` does this already.
 - `MockSdkApiHandler::enqueue()` accepts a `Symfony\Component\HttpClient\Response\MockResponse`, not a Guzzle response. `getHandler()` is removed. Use `count()`, `getRequests()` and `getLastRequestBody()`.
 - `ExampleGetWebhookSubscriptionsResponse`, `ExamplePostWebhooksResponse` and `Example204NoContentResponse` are removed. Add the responses to webhook requests with `MockSdkApiHandler::enqueue()`, such as `new ExampleWebhookSubscriptionsResponse()`.
+- `ExampleGetShipmentsResponse`, `ExampleGetShipmentsResponseWithPickup`, `ExampleGetShipmentsResponseWithDropOffPoint`, `ExampleGetShipmentsFromContractResponse`, `ExamplePostShipmentsResponse` and `ExamplePostShipmentsValidationErrorResponse` move from `MyParcelNL\Pdk\Tests\Api\Response` to `MyParcelNL\Pdk\Tests\SdkApi\Response`. Add them with `MockSdkApiHandler::enqueue()`, not with `MockApi::enqueue()`. `ExamplePostShipmentsResponse` accepts a list of ids, such as `new ExamplePostShipmentsResponse([1, 2])`, and replaces `ExamplePostIdsResponse`.
 - A test response that extends `SdkJsonResponse` implements `getPayload()`, not `getContent()`.
-- `UsesSdkApiMock` sets an API key, because a service in `MyParcelNL\Pdk\SdkApi` sends no request without one.
+- `UsesSdkApiMock` sets an API key, because a service in `MyParcelNL\Pdk\SdkApi` sends no request without one. Pass `false` to keep the default capabilities of the mock repository, so that no capabilities request takes a response from the queue.
 - If a test double extends `CarrierCapabilitiesRepository`, pass a `CapabilitiesService` and a `CacheInterface` to its constructor, and add the parameter `bool $filterSupported = false` to `getCapabilities()`.

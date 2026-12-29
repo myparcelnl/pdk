@@ -5,32 +5,28 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Shipment\Repository;
 
-use GuzzleHttp\Psr7\Response;
 use InvalidArgumentException;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Shipment\Collection\ShipmentCollection;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetShipmentsResponse;
-use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleGetShipmentsResponse;
+use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
+use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
+use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
-usesShared(new UsesMockPdkInstance());
+usesShared(new UsesMockPdkInstance(), new UsesAccountMock(), new UsesSdkApiMock(false));
 
-it('updates shipment', function (array $collection, ?int $size, $path, $query) {
-    MockApi::enqueue(new Response());
+it('updates shipment', function (array $collection, ?int $size, string $url) {
+    MockSdkApiHandler::enqueue(new ExampleGetShipmentsResponse());
 
     /** @var \MyParcelNL\Pdk\Shipment\Repository\ShipmentRepository $repository */
     $repository = Pdk::get(ShipmentRepository::class);
 
     $response = $repository->update(new ShipmentCollection($collection), $size);
-    $request  = MockApi::ensureLastRequest();
 
-    $uri = $request->getUri();
-
-    expect($uri->getQuery())
-        ->toBe($query)
-        ->and($uri->getPath())
-        ->toBe($path)
+    expect(MockSdkApiHandler::getRequests()[0]['url'])
+        ->toBe($url)
         ->and($response)
         ->toBeInstanceOf(ShipmentCollection::class);
 })->with([
@@ -41,8 +37,7 @@ it('updates shipment', function (array $collection, ?int $size, $path, $query) {
         ],
 
         'size'  => 100,
-        'path'  => 'API/shipments/5;6',
-        'query' => 'size=100',
+        'url'   => 'https://api.myparcel.nl/shipments/5,6',
     ],
     'multiple reference ids'      => [
         'collection' => [
@@ -50,8 +45,7 @@ it('updates shipment', function (array $collection, ?int $size, $path, $query) {
             ['referenceIdentifier' => 6],
         ],
         'size'       => 30,
-        'path'       => 'API/shipments',
-        'query'      => 'reference_identifier=5%3B6&size=30',
+        'url'        => 'https://api.myparcel.nl/shipments?reference_identifier=5%3B6&size=30',
     ],
     'both ids and reference ids'  => [
         'collection' => [
@@ -59,8 +53,7 @@ it('updates shipment', function (array $collection, ?int $size, $path, $query) {
             ['id' => 55, 'referenceIdentifier' => 'order-12'],
         ],
         'size'       => null,
-        'path'       => 'API/shipments/10;55',
-        'query'      => '',
+        'url'        => 'https://api.myparcel.nl/shipments/10,55',
     ],
     'one id and one reference id' => [
         'collection' => [
@@ -68,14 +61,11 @@ it('updates shipment', function (array $collection, ?int $size, $path, $query) {
             ['referenceIdentifier' => 'order-12'],
         ],
         'size'       => 10,
-        'path'       => 'API/shipments/10',
-        'query'      => 'size=10',
+        'url'        => 'https://api.myparcel.nl/shipments/10',
     ],
 ]);
 
 it('throws error when updating collection without ids or reference ids', function () {
-    MockApi::enqueue(new Response());
-
     /** @var \MyParcelNL\Pdk\Shipment\Repository\ShipmentRepository $repository */
     $repository = Pdk::get(ShipmentRepository::class);
 
@@ -88,10 +78,7 @@ it('throws error when updating collection without ids or reference ids', functio
 })->throws(InvalidArgumentException::class);
 
 it('fetches the shipments again on every update', function () {
-    // Drop a response that an earlier test in this file left in the queue.
-    MockApi::getMock()->reset();
-
-    MockApi::enqueue(
+    MockSdkApiHandler::enqueue(
         new ExampleGetShipmentsResponse([array_replace(ExampleGetShipmentsResponse::DEFAULT_SHIPMENT_DATA, ['status' => 1])]),
         new ExampleGetShipmentsResponse([array_replace(ExampleGetShipmentsResponse::DEFAULT_SHIPMENT_DATA, ['status' => 7])])
     );
@@ -103,7 +90,7 @@ it('fetches the shipments again on every update', function () {
     $first  = $repository->update($collection);
     $second = $repository->update($collection);
 
-    expect(MockApi::getMock()->count())
+    expect(MockSdkApiHandler::count())
         ->toBe(0)
         ->and($first->first()->status)
         ->toBe(1)

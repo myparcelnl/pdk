@@ -2,9 +2,16 @@
 
 declare(strict_types=1);
 
-namespace MyParcelNL\Pdk\Tests\Api\Response;
+namespace MyParcelNL\Pdk\Tests\SdkApi\Response;
 
-class ExampleGetShipmentsResponse extends ExampleJsonResponse
+/**
+ * Mock response for ShipmentService::getShipments() and getShipmentsById().
+ *
+ * Pass a custom list of shipments to the constructor to override the default one.
+ *
+ * @see \MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesShipments
+ */
+class ExampleGetShipmentsResponse extends SdkJsonResponse
 {
     public const DEFAULT_SHIPMENT_DATA = [
         'id'                           => 7,
@@ -135,21 +142,22 @@ class ExampleGetShipmentsResponse extends ExampleJsonResponse
         'partner_tracktraces'          => [],
     ];
 
-    /**
-     * @return array[]
-     */
-    protected function getDefaultResponseContent(): array
+    protected function getPayload(): array
     {
         return [
-            self::DEFAULT_SHIPMENT_DATA,
+            'data' => [
+                'shipments' => $this->responseContent ?? $this->getDefaultShipments(),
+            ],
         ];
     }
 
     /**
-     * @return string
+     * @return array[]
      */
-    protected function getResponseProperty(): string
+    protected function getDefaultShipments(): array
     {
-        return 'shipments';
+        return [
+            self::DEFAULT_SHIPMENT_DATA,
+        ];
     }
 }

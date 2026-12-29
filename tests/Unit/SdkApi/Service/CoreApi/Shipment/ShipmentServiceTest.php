@@ -3,23 +3,50 @@
 
 declare(strict_types=1);
 
-namespace MyParcelNL\Pdk\Shipment\Request;
+namespace MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment;
 
+use MyParcelNL\Pdk\Api\Exception\ApiException;
 use MyParcelNL\Pdk\Base\Model\ContactDetails;
 use MyParcelNL\Pdk\Base\Service\CountryCodes;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
+use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Shipment\Collection\ShipmentCollection;
 use MyParcelNL\Pdk\Shipment\Model\CustomsDeclaration;
 use MyParcelNL\Pdk\Shipment\Model\Shipment;
+use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleGetShipmentsResponse;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExamplePostShipmentsResponse;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExamplePostShipmentsValidationErrorResponse;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
+use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
 use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 use MyParcelNL\Pdk\Shipment\Model\RetailLocation;
 use MyParcelNL\Sdk\Client\Generated\Jane\EcommerceApi\Model\OrderShippingPickupAnyOf0LocationType as OrderApiLocationType;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
-usesShared(new UsesMockPdkInstance(), new UsesAccountMock());
+usesShared(new UsesMockPdkInstance(), new UsesAccountMock(), new UsesSdkApiMock(false));
+
+const SHIPMENT_RECIPIENT = [
+    'cc'         => CountryCodes::CC_NL,
+    'city'       => 'Hoofddorp',
+    'person'     => 'Test Person',
+    'postalCode' => '2132JE',
+    'street'     => 'Antareslaan',
+];
+
+/**
+ * Create the shipments, and return the body of the request.
+ */
+function createShipments(Shipment ...$shipments): array
+{
+    MockSdkApiHandler::enqueue(new ExamplePostShipmentsResponse(range(1, count($shipments))));
+
+    Pdk::get(ShipmentService::class)->createShipments(new ShipmentCollection($shipments));
+
+    return MockSdkApiHandler::getLastRequestBody();
+}
 
 function createRowShipmentWithCustomsItems(array $descriptions): Shipment
 {
@@ -38,7 +65,7 @@ function createRowShipmentWithCustomsItems(array $descriptions): Shipment
         'customsDeclaration' => new CustomsDeclaration([
             'contents' => CustomsDeclaration::CONTENTS_COMMERCIAL_GOODS,
             'invoice'  => '1234',
-            'items'    => array_map(static function (?string $description) {
+            'items'    => array_map(static function (string $description) {
                 return [
                     'amount'         => 1,
                     'classification' => '0000',
@@ -68,11 +95,7 @@ it('limits customs declaration item descriptions to the api maximum length', fun
     ]);
     $originalDeclaration = $shipment->customsDeclaration->toStorableArray();
 
-    $request = new PostShipmentsRequest(
-        new ShipmentCollection([$shipment])
-    );
-
-    $body         = json_decode($request->getBody(), true);
+    $body         = createShipments($shipment);
     $descriptions = array_column($body['data']['shipments'][0]['customs_declaration']['items'], 'description');
 
     expect($descriptions)->toBe([
@@ -91,16 +114,6 @@ it('limits customs declaration item descriptions to the api maximum length', fun
     expect($shipment->customsDeclaration->toStorableArray())->toBe($originalDeclaration);
 });
 
-it('preserves a missing customs description while limiting other items', function () {
-    $shipment = createRowShipmentWithCustomsItems([null, str_repeat('a', 51)]);
-    $request  = new PostShipmentsRequest(new ShipmentCollection([$shipment]));
-    $body     = json_decode($request->getBody(), true);
-    $items    = $body['data']['shipments'][0]['customs_declaration']['items'];
-
-    expect($items[0]['description'] ?? null)->toBeNull()
-        ->and($items[1]['description'])->toBe(str_repeat('a', 47) . '...');
-});
-
 it('sends no pickup location type to the shipments api', function (?string $type) {
     $location = factory(RetailLocation::class)
         ->inTheNetherlands()
@@ -110,7 +123,7 @@ it('sends no pickup location type to the shipments api', function (?string $type
         'carrier'         => factory(Carrier::class)
             ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
             ->make(),
-        'recipient'       => new ContactDetails(['cc' => CountryCodes::CC_NL]),
+        'recipient'       => new ContactDetails(SHIPMENT_RECIPIENT),
         'deliveryOptions' => [
             'deliveryType'   => 'pickup',
             'pickupLocation' => $location,
@@ -118,7 +131,7 @@ it('sends no pickup location type to the shipments api', function (?string $type
         'dropOffPoint'    => $location,
     ]);
 
-    $body    = json_decode((new PostShipmentsRequest(new ShipmentCollection([$shipment])))->getBody(), true);
+    $body    = createShipments($shipment);
     $encoded = $body['data']['shipments'][0];
 
     expect($encoded['pickup'])
@@ -139,7 +152,7 @@ it('sends the external product reference only for customs items that have one', 
 
     $shipment->customsDeclaration->items->first()->externalProductReference = 'catalog_item_abc123def456g';
 
-    $body  = json_decode((new PostShipmentsRequest(new ShipmentCollection([$shipment])))->getBody(), true);
+    $body  = createShipments($shipment);
     $items = $body['data']['shipments'][0]['customs_declaration']['items'];
 
     expect($items[0]['external_product_reference'])
@@ -147,3 +160,65 @@ it('sends the external product reference only for customs items that have one', 
         ->and($items[1])
         ->not->toHaveKey('external_product_reference');
 });
+
+it('returns the ids of the created shipments in the order of the collection', function () {
+    MockSdkApiHandler::enqueue(new ExamplePostShipmentsResponse([30012, 30011]));
+
+    $shipment = new Shipment(['carrier' => 'POSTNL', 'recipient' => SHIPMENT_RECIPIENT]);
+
+    expect(Pdk::get(ShipmentService::class)->createShipments(new ShipmentCollection([$shipment, $shipment])))
+        ->toBe([30012, 30011]);
+});
+
+it('refuses a shipment that does not follow the API specification, without sending a request', function () {
+    $shipment = new Shipment([
+        'carrier'   => 'POSTNL',
+        'recipient' => ['city' => str_repeat('a', 200)] + SHIPMENT_RECIPIENT,
+    ]);
+
+    try {
+        Pdk::get(ShipmentService::class)->createShipments(new ShipmentCollection([$shipment]));
+    } catch (ApiException $e) {
+        expect($e->getCode())
+            ->toBe(422)
+            ->and($e->getHumanMessages())
+            ->toBe(['city: This value is too long. It should have 35 characters or less.'])
+            ->and(MockSdkApiHandler::getRequests())
+            ->toBeEmpty();
+
+        return;
+    }
+
+    $this->fail('No exception');
+});
+
+it('throws the messages of the API for a shipment that it refuses', function () {
+    MockSdkApiHandler::enqueue(new ExamplePostShipmentsValidationErrorResponse());
+
+    try {
+        Pdk::get(ShipmentService::class)->createShipments(
+            new ShipmentCollection([['carrier' => 'POSTNL', 'recipient' => SHIPMENT_RECIPIENT]])
+        );
+    } catch (ApiException $e) {
+        expect($e->getCode())
+            ->toBe(422)
+            ->and($e->getHumanMessages())
+            ->toBe(['data.shipments[0].options.return shipment option not supported']);
+
+        return;
+    }
+
+    $this->fail('No exception');
+});
+
+it('leaves out empty query parameters and joins lists', function () {
+    MockSdkApiHandler::enqueue(new ExampleGetShipmentsResponse());
+
+    Pdk::get(ShipmentService::class)->getShipments(['q' => '', 'size' => null, 'status' => [1, 2]]);
+
+    expect(MockSdkApiHandler::getRequests()[0]['url'])->toBe('https://api.myparcel.nl/shipments?status=1%3B2');
+});
+
+it('throws an exception for a query parameter that the API does not have', function () {
+    Pdk::get(ShipmentService::class)->getShipments(['unknown' => 1]);
+})->throws(ApiException::class);

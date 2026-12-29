@@ -13,10 +13,11 @@ use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockPdkFactory;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
 use MyParcelNL\Pdk\Tests\Integration\Api\Adapter\BehatMyParcelClientAdapter;
+use MyParcelNL\Pdk\Tests\Integration\Api\Adapter\BehatSdkHttpClient;
 use MyParcelNL\Pdk\Tests\Integration\Api\Service\BehatMyParcelApiService;
 use MyParcelNL\Pdk\Tests\Integration\Base\BehatConfig;
-use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
-use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleContractDefinitionsResponse;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+use function DI\factory;
 use function DI\get;
 use function DI\value;
 
@@ -42,16 +43,8 @@ final class PdkContext extends AbstractContext
             ApiServiceInterface::class           => get(BehatMyParcelApiService::class),
             ClientAdapterInterface::class        => get(BehatMyParcelClientAdapter::class),
             ConfigInterface::class               => get(BehatConfig::class),
+            HttpClientInterface::class           => factory([BehatSdkHttpClient::class, 'create']),
         ]);
-
-        $this->onBeforeScenario(function () {
-            MockSdkApiHandler::reset();
-            MockSdkApiHandler::enqueue(new ExampleContractDefinitionsResponse());
-        });
-
-        $this->onAfterScenario(function () {
-            MockSdkApiHandler::reset();
-        });
     }
 
     #[Given('/^I expect my account to have (\\d+) shops?$/')]
