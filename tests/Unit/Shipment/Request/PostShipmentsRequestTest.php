@@ -134,6 +134,19 @@ it('sends no pickup location type to the shipments api', function (?string $type
     'no type'       => [null],
 ]);
 
+it('sends the v1 carrier id that the SDK maps to the carrier of the shipment', function (string $carrier, int $id) {
+    $shipment = new Shipment([
+        'carrier'   => factory(Carrier::class)
+            ->withCarrier($carrier)
+            ->make(),
+        'recipient' => new ContactDetails(['cc' => CountryCodes::CC_NL]),
+    ]);
+
+    $body = json_decode((new PostShipmentsRequest(new ShipmentCollection([$shipment])))->getBody(), true);
+
+    expect($body['data']['shipments'][0]['carrier'])->toBe($id);
+})->with('carrierNamesWithIds');
+
 it('sends the external product reference only for customs items that have one', function () {
     $shipment = createRowShipmentWithCustomsItems(['With reference', 'Without reference']);
 
