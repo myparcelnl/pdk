@@ -28,7 +28,7 @@ use RuntimeException;
  * @property array<string, mixed>   $generalSettings
  * @property array<string, mixed>   $return
  * @property array<string, mixed>   $shipmentOptions
- * @property array<string, mixed>[] $trackTrace
+ * @property array<string, mixed>   $trackTrace
  * @property-read Carrier|null      $defaultCarrierModel
  */
 class Shop extends Model

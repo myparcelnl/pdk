@@ -17,7 +17,14 @@ final class BehatSdkHttpClient
     public static function create(BehatMyParcelClientAdapter $adapter): HttpClientInterface
     {
         return new MockHttpClient(static function (string $method, string $url, array $options) use ($adapter): MockResponse {
-            $example = $adapter->getMockedResponse($method, $url, ['body' => $options['body'] ?? null]);
+            $example = $adapter->getMockedResponse($method, $url, [
+                'body'    => $options['body'] ?? null,
+                'headers' => array_map(
+                    // Symfony keeps each header as a list of lines, such as ['Accept: application/json'].
+                    static fn (array $lines): string => explode(': ', $lines[0], 2)[1] ?? '',
+                    $options['normalized_headers']
+                ),
+            ]);
 
             if (! $example) {
                 throw new NoExampleException(sprintf('No example found for %s request to %s.', $method, $url));

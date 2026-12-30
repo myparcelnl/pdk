@@ -5,22 +5,21 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Account\Repository;
 
 use MyParcelNL\Pdk\Account\Model\Account;
-use MyParcelNL\Pdk\Account\Request\GetAccountsRequest;
-use MyParcelNL\Pdk\Account\Response\GetAccountsResponse;
-use MyParcelNL\Pdk\Base\Repository\ApiRepository;
+use MyParcelNL\Pdk\Base\Repository\Repository;
+use MyParcelNL\Pdk\SdkApi\Service\CoreApi\Account\AccountService;
 
-class AccountRepository extends ApiRepository
+class AccountRepository extends Repository
 {
+    public function __construct(private readonly AccountService $accountService)
+    {
+    }
+
     /**
      * @return \MyParcelNL\Pdk\Account\Model\Account
+     * @throws \MyParcelNL\Pdk\Api\Exception\ApiException
      */
     public function getAccount(): Account
     {
-        return $this->memo('account', function () {
-            /** @var GetAccountsResponse $response */
-            $response = $this->api->doRequest(new GetAccountsRequest(), GetAccountsResponse::class);
-
-            return $response->getAccount();
-        });
+        return $this->memo('account', fn () => $this->accountService->getAccount());
     }
 }

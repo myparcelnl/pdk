@@ -3,18 +3,21 @@
 declare(strict_types=1);
 
 use MyParcelNL\Pdk\Api\Contract\ClientResponseInterface;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetAccountsResponse;
 use MyParcelNL\Pdk\Tests\Integration\Api\Response\BehatClientResponse;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleGetAccountsResponse;
+use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpFoundation\Request;
 
 return [
     'match' => static function (Request $request): bool {
         return '/accounts' === $request->getPathInfo()
             && 'GET' === $request->getMethod()
-            && 'invalid-api-key' !== $request->headers->get('X-Api-Key');
+            && 'Bearer ' . base64_encode('invalid-api-key') !== $request->headers->get('Authorization');
     },
 
-    'response' => static function (): ClientResponseInterface {
-        return BehatClientResponse::create(new ExampleGetAccountsResponse());
+    'response' => static function (Request $request): ClientResponseInterface {
+        $response = (new MockHttpClient(new ExampleGetAccountsResponse()))->request('GET', $request->getUri());
+
+        return new BehatClientResponse($response->getContent(), 200);
     },
 ];

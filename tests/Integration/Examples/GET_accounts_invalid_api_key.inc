@@ -11,7 +11,7 @@ return [
     'match' => static function (Request $request): bool {
         return '/accounts' === $request->getPathInfo()
             && 'GET' === $request->getMethod()
-            && 'invalid-api-key' === $request->headers->get('X-Api-Key');
+            && 'Bearer ' . base64_encode('invalid-api-key') === $request->headers->get('Authorization');
     },
 
     'response' => static function (): ClientResponseInterface {

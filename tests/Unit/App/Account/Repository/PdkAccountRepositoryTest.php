@@ -8,21 +8,21 @@ namespace MyParcelNL\Pdk\App\Account\Repository;
 
 use MyParcelNL\Pdk\Account\Model\Account;
 use MyParcelNL\Pdk\Account\Repository\AccountRepository;
-use MyParcelNL\Pdk\Api\Contract\ApiServiceInterface;
 use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
 use MyParcelNL\Pdk\Facade\Pdk;
+use MyParcelNL\Pdk\SdkApi\Service\CoreApi\Account\AccountService;
 use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetAccountsResponse;
-use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockKeyValueStore;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
-use MyParcelNL\Pdk\Tests\Uses\UsesApiMock;
+use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleGetAccountsResponse;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
+use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\mockPdkProperty;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
-usesShared(new UsesMockPdkInstance(), new UsesApiMock());
+usesShared(new UsesMockPdkInstance(), new UsesSdkApiMock(false));
 
 /**
  * The account in the format that the plugins store today: Account::toStorableArray().
@@ -113,7 +113,7 @@ it('reads the account from the key in settingKeyAccount', function () {
 function nextRequestAccountRepository(): PdkAccountRepository
 {
     return new PdkAccountRepository(
-        new AccountRepository(Pdk::get(ApiServiceInterface::class)),
+        new AccountRepository(Pdk::get(AccountService::class)),
         Pdk::get(PdkSettingsRepositoryInterface::class),
         Pdk::get(MockKeyValueStore::class),
         Pdk::get(CacheInterface::class)
@@ -139,6 +139,8 @@ it('gets the account from the cache in the next request', function () {
 });
 
 it('returns the new account in the next request after store()', function () {
+    // Without an API key, no account comes from the API.
+    TestBootstrapper::hasApiKey(null);
     Pdk::get(MockKeyValueStore::class)
         ->set(Pdk::get('settingKeyAccount'), storedAccount(3));
 
@@ -159,17 +161,20 @@ it('returns the new account in the next request after store()', function () {
 it('gets the account from the api when none is stored, and does not cache it', function (bool $fresh) {
     TestBootstrapper::hasApiKey();
 
-    MockApi::enqueue(new ExampleGetAccountsResponse(), new ExampleGetAccountsResponse());
+    MockSdkApiHandler::enqueue(new ExampleGetAccountsResponse(), new ExampleGetAccountsResponse());
 
     expect(nextRequestAccountRepository()->getAccount($fresh)->id)
         ->toBe(120)
         ->and(nextRequestAccountRepository()->getAccount($fresh)->id)
         ->toBe(120)
-        ->and(MockApi::getMock()->count())
+        ->and(MockSdkApiHandler::count())
         ->toBe(0);
 })->with(['normal read' => [false], 'fresh read' => [true]]);
 
 it('finds the first account in the next request after store()', function () {
+    // Without an API key, no account comes from the API.
+    TestBootstrapper::hasApiKey(null);
+
     $withoutAccount = nextRequestAccountRepository()->getAccount();
 
     nextRequestAccountRepository()->store(new Account(storedAccount(3)));
@@ -182,7 +187,7 @@ it('finds the first account in the next request after store()', function () {
 
 it('reads the stored account on a fresh read, not the cache or the api', function () {
     TestBootstrapper::hasApiKey();
-    MockApi::enqueue(new ExampleGetAccountsResponse());
+    MockSdkApiHandler::enqueue(new ExampleGetAccountsResponse());
 
     $cachedAccount = factory(Account::class)->withId(3)->withShops(1)->make();
 
@@ -195,6 +200,6 @@ it('reads the stored account on a fresh read, not the cache or the api', functio
         ->toBe(4)
         ->and($repository->getAccount()->id)
         ->toBe(3)
-        ->and(MockApi::getMock()->count())
+        ->and(MockSdkApiHandler::count())
         ->toBe(1);
 });
