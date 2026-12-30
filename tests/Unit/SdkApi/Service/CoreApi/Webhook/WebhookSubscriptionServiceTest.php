@@ -101,7 +101,7 @@ it('throws an ApiException with the message and request id of the API', function
     expect($exception?->getCode())
         ->toBe(403)
         ->and($exception?->getBodyMessage())
-        ->toBe('Permission Denied. (webhookPermission)')
+        ->toBe('Permission Denied. (webhookPermission) (request_id: 12345)')
         ->and($exception?->getRequestId())
         ->toBe('12345');
 })->with('webhook requests');

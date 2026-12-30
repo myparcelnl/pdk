@@ -60,6 +60,7 @@ use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageTypeV2;
 use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesCarrier;
 use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
+use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -818,7 +819,10 @@ it('adds api errors as notifications if shipment export fails', function () {
         $response = Actions::execute(PdkBackendActions::EXPORT_ORDERS, ['orderIds' => 'error']);
         expect($response->getStatusCode())->toBe(400);
     } catch (ApiException $e) {
-        expect($e->getMessage())->toBe('Request failed. Status code: 422. Message: Shipment validation error');
+        expect($e->getMessage())->toBe(sprintf(
+            'Request failed. Status code: 422. Message: Shipment validation error (request_id: %s)',
+            ExamplePostShipmentsValidationErrorResponse::REQUEST_ID
+        ));
         $notifications = Notifications::all()
             ->toArrayWithoutNull();
 
@@ -843,6 +847,43 @@ it('adds api errors as notifications if shipment export fails', function () {
                 ],
             ]);
     }
+});
+
+it('shows each message when the api refuses the format of a value', function () {
+    TestBootstrapper::hasSubscriptionFeatures([]);
+
+    $messages = [
+        'data.shipments[0].recipient.state Must be at most 2 characters long',
+        'data.shipments[0].recipient.postal_code Must be at most 10 characters long',
+    ];
+
+    MockSdkApiHandler::enqueue(
+        new JsonMockResponse([
+            'message' => 'JSON schema validation failed',
+            'errors'  => [
+                [
+                    'code'   => 0,
+                    'fields' => ['data.shipments[0].recipient.state', 'data.shipments[0].recipient.postal_code'],
+                    'human'  => $messages,
+                ],
+            ],
+        ], ['http_code' => 422])
+    );
+
+    factory(CarrierSettings::class, RefCapabilitiesSharedCarrierV2::Postnl->value)->store();
+    factory(PdkOrder::class)
+        ->withExternalIdentifier('error')
+        ->withDeliveryOptions(
+            factory(DeliveryOptions::class)->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
+        )
+        ->store();
+
+    expect(fn () => Actions::execute(PdkBackendActions::EXPORT_ORDERS, ['orderIds' => 'error']))
+        ->toThrow(ApiException::class)
+        ->and(Notifications::all()->toArrayWithoutNull())
+        ->toHaveLength(1)
+        ->and(Notifications::all()->first()->content)
+        ->toBe($messages);
 });
 
 it('exports order and directly returns barcode if concept shipments is off', function () {
