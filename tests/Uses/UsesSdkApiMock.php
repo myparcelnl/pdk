@@ -24,6 +24,14 @@ use function MyParcelNL\Pdk\Tests\flushRepositoryMemo;
  */
 class UsesSdkApiMock implements BaseMock
 {
+    /**
+     * @param  bool $sendCapabilitiesRequests Pass false to keep the default capabilities of the mock repository, so that
+     *                                        no capabilities request takes a response from the queue
+     */
+    public function __construct(private readonly bool $sendCapabilitiesRequests = true)
+    {
+    }
+
     public function beforeEach(): void
     {
         MockSdkApiHandler::reset();
@@ -34,7 +42,7 @@ class UsesSdkApiMock implements BaseMock
 
         $repo = Pdk::get(CarrierCapabilitiesRepository::class);
 
-        if ($repo instanceof MockCarrierCapabilitiesRepository) {
+        if ($this->sendCapabilitiesRequests && $repo instanceof MockCarrierCapabilitiesRepository) {
             $repo->enablePassthrough();
         }
     }

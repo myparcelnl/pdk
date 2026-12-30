@@ -175,25 +175,9 @@ class ExportOrderAction extends AbstractOrderAction
                 $orders->updateShipments($shipmentsWithBarcode);
             }
         } catch (ApiException $e) {
-            $errorMessages = [];
-
-            foreach ($e->getErrors() as $error) {
-                if (is_array($error)) {
-                    foreach ($error as $code => $details) {
-                        if (isset($details['human'])) {
-                            $errorMessages = array_merge($errorMessages, $details['human']);
-                        }
-                    }
-                }
-            }
-
-            if (empty($errorMessages)) {
-                $errorMessages = [$e->getMessage()];
-            }
-
             Notifications::error(
                 'Could not create shipment',
-                $errorMessages,
+                $e->getHumanMessages() ?: [$e->getMessage()],
                 Notification::CATEGORY_ACTION,
                 [
                     'action'     => PdkBackendActions::EXPORT_ORDERS,

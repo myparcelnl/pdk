@@ -18,13 +18,11 @@ use MyParcelNL\Pdk\Facade\Settings;
 use MyParcelNL\Pdk\Logger\Contract\PdkLoggerInterface;
 use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
 use MyParcelNL\Pdk\Settings\Model\AccountSettings as AccountSettingsModel;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetAccountsResponse;
-use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockImplicationsService;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
 use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
 use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleContractDefinitionsResponse;
-use MyParcelNL\Pdk\Tests\Uses\UsesApiMock;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleGetAccountsResponse;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockEachLogger;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
@@ -36,7 +34,7 @@ use Symfony\Component\HttpFoundation\Response;
 use function MyParcelNL\Pdk\Tests\flushRepositoryMemo;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
-usesShared(new UsesMockPdkInstance(), new UsesApiMock(), new UsesSdkApiMock(), new UsesMockEachLogger());
+usesShared(new UsesMockPdkInstance(), new UsesSdkApiMock(), new UsesMockEachLogger());
 
 function executeUpdateAccount(
     ?array $settings,
@@ -44,9 +42,9 @@ function executeUpdateAccount(
     ?array $contractDefinitions = null
 ): Response {
     MockSdkApiHandler::enqueue(
+        new ExampleGetAccountsResponse($accounts),
         new ExampleContractDefinitionsResponse($contractDefinitions)
     );
-    MockApi::enqueue(new ExampleGetAccountsResponse($accounts));
 
     // Call the actual update account endpoint (uses the mocked responses above)
     $request = new Request(
@@ -96,6 +94,8 @@ it('fetches new account and carrier data from api when called with empty array',
 
     expect($existingAccount)->toBeInstanceOf(Account::class);
 
+    // The second update is another request, so nothing is remembered.
+    flushRepositoryMemo();
     executeUpdateAccount([]);
 
     $currentAccount = AccountSettings::getAccount();
@@ -272,7 +272,7 @@ it('skips the ImplicationsService and logs a warning when the shop has no id', f
             'id'          => 120,
             'platform_id' => 1,
             'status'      => 2,
-            'shops'       => [['id' => null, 'account_id' => 120, 'platform_id' => 1]],
+            'shops'       => [['account_id' => 120, 'platform_id' => 1]],
         ],
     ];
 

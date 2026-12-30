@@ -18,20 +18,20 @@ use MyParcelNL\Pdk\Facade\Actions;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Settings\Model\OrderSettings;
 use MyParcelNL\Pdk\Shipment\Model\Shipment;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetShipmentsResponse;
-use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleGetShipmentsResponse;
+use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
-use MyParcelNL\Pdk\Tests\Uses\UsesApiMock;
+use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Sdk\Support\Collection;
 use Symfony\Component\HttpFoundation\Response;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
-usesShared(new UsesMockPdkInstance(), new UsesAccountMock(), new UsesApiMock());
+usesShared(new UsesMockPdkInstance(), new UsesAccountMock(), new UsesSdkApiMock(false));
 
 it('updates shipments', function () {
-    MockApi::enqueue(
+    MockSdkApiHandler::enqueue(
         new ExampleGetShipmentsResponse()
     );
 
@@ -73,7 +73,7 @@ it('updates barcode in note', function () {
         'id'
     );
 
-    MockApi::enqueue(
+    MockSdkApiHandler::enqueue(
         new ExampleGetShipmentsResponse([
             array_replace(ExampleGetShipmentsResponse::DEFAULT_SHIPMENT_DATA, [
                 'id'      => $ids[0],
@@ -117,7 +117,7 @@ it('updates barcode in note', function () {
 });
 
 it('uses label created order status by default', function () {
-    MockApi::enqueue(
+    MockSdkApiHandler::enqueue(
         new ExampleGetShipmentsResponse([
             array_replace(ExampleGetShipmentsResponse::DEFAULT_SHIPMENT_DATA, [
                 'id'     => 123,
@@ -143,7 +143,7 @@ it('uses label created order status by default', function () {
 });
 
 it('can map order status from the fetched shipment status', function () {
-    MockApi::enqueue(
+    MockSdkApiHandler::enqueue(
         new ExampleGetShipmentsResponse([
             array_replace(ExampleGetShipmentsResponse::DEFAULT_SHIPMENT_DATA, [
                 'id'     => 123,

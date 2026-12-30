@@ -10,14 +10,13 @@ use MyParcelNL\Pdk\Api\Exception\ApiException;
 use MyParcelNL\Pdk\Api\Request\Request;
 use MyParcelNL\Pdk\Base\Support\Collection;
 use MyParcelNL\Pdk\Facade\Pdk;
+use MyParcelNL\Pdk\Fulfilment\Model\Order;
 use MyParcelNL\Pdk\Fulfilment\Repository\OrderRepository;
 use MyParcelNL\Pdk\Logger\Contract\PdkLoggerInterface;
-use MyParcelNL\Pdk\Shipment\Model\Shipment;
-use MyParcelNL\Pdk\Shipment\Repository\ShipmentRepository;
 use MyParcelNL\Pdk\Tests\Api\Response\ExampleErrorNotFoundResponse;
 use MyParcelNL\Pdk\Tests\Api\Response\ExampleErrorResponse;
 use MyParcelNL\Pdk\Tests\Api\Response\ExampleErrorUnprocessableEntityResponse;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetShipmentsResponse;
+use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetOrdersResponse;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
 use MyParcelNL\Pdk\Tests\Mocks\MockApiResponse;
@@ -44,23 +43,25 @@ it('handles various error responses', function (string $response) {
 ]);
 
 it('handles a request with a query string', function () {
-    MockApi::enqueue(new ExampleGetShipmentsResponse());
+    MockApi::enqueue(new ExampleGetOrdersResponse());
 
-    /** @var \MyParcelNL\Pdk\Shipment\Repository\ShipmentRepository $repository */
-    $repository = Pdk::get(ShipmentRepository::class);
+    /** @var \MyParcelNL\Pdk\Fulfilment\Repository\OrderRepository $repository */
+    $repository = Pdk::get(OrderRepository::class);
 
-    $shipments = $repository->getByReferenceIdentifiers(['my_ref_id']);
+    $orders = $repository->query(['uuid' => 'my_uuid']);
 
-    expect($shipments)
+    expect(MockApi::ensureLastRequest()->getUri()->getQuery())
+        ->toBe('uuid=my_uuid')
+        ->and($orders)
         ->toBeInstanceOf(Collection::class)
-        ->and($shipments->first())
-        ->toBeInstanceOf(Shipment::class);
+        ->and($orders->first())
+        ->toBeInstanceOf(Order::class);
 });
 
 it('creates log context with obfuscated authorization header', function () {
     TestBootstrapper::hasApiKey();
 
-    MockApi::enqueue(new ExampleGetShipmentsResponse());
+    MockApi::enqueue(new ExampleGetOrdersResponse());
 
     /** @var \MyParcelNL\Pdk\Tests\Bootstrap\MockLogger $logger */
     $logger = Pdk::get(PdkLoggerInterface::class);

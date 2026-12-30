@@ -37,19 +37,20 @@ use MyParcelNL\Pdk\Shipment\Model\CustomsDeclarationItem;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
 use MyParcelNL\Pdk\Shipment\Model\RetailLocation;
 use MyParcelNL\Pdk\Shipment\Model\RetailLocationFactory;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetShipmentLabelsLinkResponse;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetShipmentLabelsLinkV2Response;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetShipmentsResponse;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleGetShipmentLabelsLinkResponse;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleGetShipmentsResponse;
 use MyParcelNL\Pdk\Tests\Api\Response\ExamplePostOrderNotesResponse;
 use MyParcelNL\Pdk\Tests\Api\Response\ExamplePostOrdersResponse;
-use MyParcelNL\Pdk\Tests\Api\Response\ExamplePostShipmentsResponse;
-use MyParcelNL\Pdk\Tests\Api\Response\ExamplePostShipmentsValidationErrorResponse;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExamplePostShipmentsResponse;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExamplePostShipmentsValidationErrorResponse;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
+use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesApiMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Tests\Uses\UsesNotificationsMock;
+use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesSettingsMock;
 use MyParcelNL\Pdk\App\Order\Collection\PdkOrderLineCollection;
 use MyParcelNL\Pdk\Shipment\Model\ShipmentOptions;
@@ -59,6 +60,7 @@ use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageTypeV2;
 use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesCarrier;
 use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
+use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -68,7 +70,7 @@ use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryType;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
-usesShared(new UsesMockPdkInstance(), new UsesAccountMock(), new UsesApiMock(), new UsesNotificationsMock(), new UsesSettingsMock());
+usesShared(new UsesMockPdkInstance(), new UsesAccountMock(), new UsesApiMock(), new UsesSdkApiMock(false), new UsesNotificationsMock(), new UsesSettingsMock());
 
 dataset('order mode toggle', [
     'default'    => [false],
@@ -83,6 +85,30 @@ dataset('action type toggle', [
 /**
  * Helpers
  */
+/**
+ * Enqueues the responses of an export. Order mode uses the order v1 API, shipment mode uses the SDK.
+ */
+function enqueueExportResponses(bool $orderMode): void
+{
+    if ($orderMode) {
+        MockApi::enqueue(new ExamplePostOrdersResponse(), new ExamplePostOrderNotesResponse());
+
+        return;
+    }
+
+    MockSdkApiHandler::enqueue(new ExamplePostShipmentsResponse());
+}
+
+/**
+ * Returns the body of the last export request.
+ */
+function getLastExportRequestBody(bool $orderMode): array
+{
+    return $orderMode
+        ? json_decode(MockApi::ensureLastRequest()->getBody()->getContents(), true)
+        : MockSdkApiHandler::getLastRequestBody();
+}
+
 /**
  * Returns the shipment options array from the API request body, accounting for order vs shipment mode.
  */
@@ -135,17 +161,13 @@ function exportWithPhysicalProperties(bool $orderMode, array $physicalProperties
         ->store()
         ->make();
 
-    MockApi::enqueue(
-        ...$orderMode
-            ? [new ExamplePostOrdersResponse(), new ExamplePostOrderNotesResponse()]
-            : [new ExamplePostShipmentsResponse()]
-    );
+    enqueueExportResponses($orderMode);
 
     Actions::execute(PdkBackendActions::EXPORT_ORDERS, [
         'orderIds' => Arr::pluck($collection->toArray(), 'externalIdentifier'),
     ]);
 
-    return json_decode(MockApi::ensureLastRequest()->getBody()->getContents(), true);
+    return getLastExportRequestBody($orderMode);
 }
 
 /**
@@ -205,19 +227,13 @@ function exportWithSetting(bool $orderMode, CarrierSettingsFactory $carrierSetti
         ->store()
         ->make();
 
-    MockApi::enqueue(
-        ...$orderMode
-            ? [new ExamplePostOrdersResponse(), new ExamplePostOrderNotesResponse()]
-            : [new ExamplePostShipmentsResponse()]
-    );
+    enqueueExportResponses($orderMode);
 
     Actions::execute(PdkBackendActions::EXPORT_ORDERS, [
         'orderIds' => Arr::pluck($collection->toArray(), 'externalIdentifier'),
     ]);
 
-    $lastRequest = MockApi::ensureLastRequest();
-
-    return json_decode($lastRequest->getBody()->getContents(), true);
+    return getLastExportRequestBody($orderMode);
 }
 
 it('handles auto exported flag', function (?string $actionType) {
@@ -228,9 +244,11 @@ it('handles auto exported flag', function (?string $actionType) {
 
     $orderFactory->store();
 
-    MockApi::enqueue(new ExamplePostShipmentsResponse());
-    MockApi::enqueue(new ExampleGetShipmentLabelsLinkResponse());
-    MockApi::enqueue(new ExamplePostShipmentsResponse());
+    MockSdkApiHandler::enqueue(
+        new ExamplePostShipmentsResponse(),
+        new ExampleGetShipmentLabelsLinkResponse(),
+        new ExamplePostShipmentsResponse()
+    );
 
     $response = Actions::execute(PdkBackendActions::EXPORT_ORDERS, [
         'actionType' => $actionType,
@@ -251,7 +269,7 @@ it('handles auto exported flag', function (?string $actionType) {
 
     $orderFactory->store();
 
-    MockApi::enqueue(new ExamplePostShipmentsResponse());
+    MockSdkApiHandler::enqueue(new ExamplePostShipmentsResponse());
 
     $response = Actions::execute(PdkBackendActions::EXPORT_ORDERS, [
         'actionType' => 'automatic',
@@ -270,7 +288,7 @@ it('handles auto exported flag', function (?string $actionType) {
 
     $orderFactory->store();
 
-    MockApi::enqueue(new ExamplePostShipmentsResponse());
+    MockSdkApiHandler::enqueue(new ExamplePostShipmentsResponse());
 
     $response = Actions::execute(PdkBackendActions::EXPORT_ORDERS, [
         'actionType' => 'manual',
@@ -377,18 +395,13 @@ it('exports order with insurance setting enabled', function (bool $orderMode) {
         ->store()
         ->make();
 
-    MockApi::enqueue(
-        ...$orderMode
-            ? [new ExamplePostOrdersResponse(), new ExamplePostOrderNotesResponse()]
-            : [new ExamplePostShipmentsResponse()]
-    );
+    enqueueExportResponses($orderMode);
 
     Actions::execute(PdkBackendActions::EXPORT_ORDERS, [
         'orderIds' => Arr::pluck($collection->toArray(), 'externalIdentifier'),
     ]);
 
-    $lastRequest = MockApi::ensureLastRequest();
-    $body        = json_decode($lastRequest->getBody()->getContents(), true);
+    $body = getLastExportRequestBody($orderMode);
     $options     = getRequestOptions($body, $orderMode);
 
     expect($options)->toHaveKey('insurance')
@@ -429,18 +442,13 @@ it('does not add export options when carrier lacks the capability', function (bo
         ->store()
         ->make();
 
-    MockApi::enqueue(
-        ...$orderMode
-            ? [new ExamplePostOrdersResponse(), new ExamplePostOrderNotesResponse()]
-            : [new ExamplePostShipmentsResponse()]
-    );
+    enqueueExportResponses($orderMode);
 
     Actions::execute(PdkBackendActions::EXPORT_ORDERS, [
         'orderIds' => Arr::pluck($collection->toArray(), 'externalIdentifier'),
     ]);
 
-    $lastRequest      = MockApi::ensureLastRequest();
-    $body             = json_decode($lastRequest->getBody()->getContents(), true);
+    $body = getLastExportRequestBody($orderMode);
     $options          = getRequestOptions($body, $orderMode);
     $capabilityOptions = ['signature', 'age_check', 'return', 'large_format', 'only_recipient', 'hide_sender'];
 
@@ -529,14 +537,13 @@ it('exports multiple orders in a batch with per-shipment option resolution', fun
     $orders = $orderFactory->make();
     $orderFactory->store();
 
-    MockApi::enqueue(new ExamplePostShipmentsResponse());
+    MockSdkApiHandler::enqueue(new ExamplePostShipmentsResponse());
 
     Actions::execute(PdkBackendActions::EXPORT_ORDERS, [
         'orderIds' => $orders->pluck('externalIdentifier')->toArray(),
     ]);
 
-    $lastRequest = MockApi::ensureLastRequest();
-    $body        = json_decode($lastRequest->getBody()->getContents(), true);
+    $body = getLastExportRequestBody(false);
     $shipments   = $body['data']['shipments'];
 
     expect($shipments)->toHaveLength(3);
@@ -579,11 +586,7 @@ it('exports orders and returns correct action response shape', function (
         ->withCarriers($carriers, $carrierSettingsFactory)
         ->store();
 
-    MockApi::enqueue(
-        ...$orderMode
-            ? [new ExamplePostOrdersResponse(), new ExamplePostOrderNotesResponse()]
-            : [new ExamplePostShipmentsResponse()]
-    );
+    enqueueExportResponses($orderMode);
 
     $response = Actions::execute(PdkBackendActions::EXPORT_ORDERS, [
         'orderIds' => $orders
@@ -644,11 +647,7 @@ it('merges partial payload with existing order', function (
         ->withCarriers($carriers, $carrierSettingsFactory)
         ->store();
 
-    MockApi::enqueue(
-        ...$orderMode
-            ? [new ExamplePostOrdersResponse(), new ExamplePostOrderNotesResponse()]
-            : [new ExamplePostShipmentsResponse()]
-    );
+    enqueueExportResponses($orderMode);
 
     $date = new \DateTime('+1 day');
 
@@ -754,7 +753,7 @@ it('exports multicollo order', function (
         ->withCarriers($carriers)
         ->store();
 
-    MockApi::enqueue(new ExamplePostShipmentsResponse());
+    MockSdkApiHandler::enqueue(new ExamplePostShipmentsResponse());
 
     $response = Actions::execute(PdkBackendActions::EXPORT_ORDERS, [
         'orderIds' => $orders
@@ -762,8 +761,7 @@ it('exports multicollo order', function (
             ->toArray(),
     ]);
 
-    $lastRequest      = MockApi::ensureLastRequest();
-    $requestBody      = json_decode($lastRequest->getBody()->getContents(), true);
+    $requestBody = getLastExportRequestBody(false);
     $requestShipments = $requestBody['data']['shipments'];
     $labelAmount      = $orders->first()->deliveryOptions->labelAmount;
 
@@ -805,8 +803,7 @@ it('exports multicollo order', function (
 it('adds api errors as notifications if shipment export fails', function () {
     TestBootstrapper::hasSubscriptionFeatures([]);
 
-    $errorResponse = new ExamplePostShipmentsValidationErrorResponse();
-    MockApi::enqueue($errorResponse);
+    MockSdkApiHandler::enqueue(new ExamplePostShipmentsValidationErrorResponse());
 
     factory(CarrierSettings::class, RefCapabilitiesSharedCarrierV2::Postnl->value)->store();
     factory(PdkOrder::class)
@@ -822,10 +819,10 @@ it('adds api errors as notifications if shipment export fails', function () {
         $response = Actions::execute(PdkBackendActions::EXPORT_ORDERS, ['orderIds' => 'error']);
         expect($response->getStatusCode())->toBe(400);
     } catch (ApiException $e) {
-        $expectedErrorContent = $errorResponse->getContent();
-        expect($e->getMessage())->toBe(
-            'Request failed. Status code: ' . $expectedErrorContent['status_code'] . '. Message: Shipment validation error (request_id: ' . $expectedErrorContent['request_id'] . ')'
-        );
+        expect($e->getMessage())->toBe(sprintf(
+            'Request failed. Status code: 422. Message: Shipment validation error (request_id: %s)',
+            ExamplePostShipmentsValidationErrorResponse::REQUEST_ID
+        ));
         $notifications = Notifications::all()
             ->toArrayWithoutNull();
 
@@ -845,11 +842,48 @@ it('adds api errors as notifications if shipment export fails', function () {
                 'tags'     => [
                     'action'   => PdkBackendActions::EXPORT_ORDERS,
                     'orderIds' => 'error',
-                    'request_id' => $expectedErrorContent['request_id'],
-                    'errors' => $expectedErrorContent['errors']
+                    'request_id' => ExamplePostShipmentsValidationErrorResponse::REQUEST_ID,
+                    'errors' => $e->getErrors()
                 ],
             ]);
     }
+});
+
+it('shows each message when the api refuses the format of a value', function () {
+    TestBootstrapper::hasSubscriptionFeatures([]);
+
+    $messages = [
+        'data.shipments[0].recipient.state Must be at most 2 characters long',
+        'data.shipments[0].recipient.postal_code Must be at most 10 characters long',
+    ];
+
+    MockSdkApiHandler::enqueue(
+        new JsonMockResponse([
+            'message' => 'JSON schema validation failed',
+            'errors'  => [
+                [
+                    'code'   => 0,
+                    'fields' => ['data.shipments[0].recipient.state', 'data.shipments[0].recipient.postal_code'],
+                    'human'  => $messages,
+                ],
+            ],
+        ], ['http_code' => 422])
+    );
+
+    factory(CarrierSettings::class, RefCapabilitiesSharedCarrierV2::Postnl->value)->store();
+    factory(PdkOrder::class)
+        ->withExternalIdentifier('error')
+        ->withDeliveryOptions(
+            factory(DeliveryOptions::class)->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
+        )
+        ->store();
+
+    expect(fn () => Actions::execute(PdkBackendActions::EXPORT_ORDERS, ['orderIds' => 'error']))
+        ->toThrow(ApiException::class)
+        ->and(Notifications::all()->toArrayWithoutNull())
+        ->toHaveLength(1)
+        ->and(Notifications::all()->first()->content)
+        ->toBe($messages);
 });
 
 it('exports order and directly returns barcode if concept shipments is off', function () {
@@ -864,9 +898,9 @@ it('exports order and directly returns barcode if concept shipments is off', fun
         ->store()
         ->make();
 
-    MockApi::enqueue(
+    MockSdkApiHandler::enqueue(
         new ExamplePostShipmentsResponse(),
-        new ExampleGetShipmentLabelsLinkV2Response(),
+        new ExampleGetShipmentLabelsLinkResponse(),
         new ExampleGetShipmentsResponse()
     );
 
@@ -902,7 +936,7 @@ it('exports as shipments under order v2 (hybrid: V2 fulfilment continues externa
 
     // Hybrid V2 takes the shipments-export path, so we enqueue a shipments response,
     // not a fulfilment-orders one.
-    MockApi::enqueue(new ExamplePostShipmentsResponse());
+    MockSdkApiHandler::enqueue(new ExamplePostShipmentsResponse());
 
     $response = Actions::execute(PdkBackendActions::EXPORT_ORDERS, [
         'orderIds' => Arr::pluck($collection->toArray(), 'externalIdentifier'),
@@ -912,8 +946,7 @@ it('exports as shipments under order v2 (hybrid: V2 fulfilment continues externa
     $responseOrders    = $content['data']['orders'];
     $responseShipments = Arr::pluck($responseOrders, 'shipments');
 
-    $lastRequest = MockApi::ensureLastRequest();
-    $body        = json_decode($lastRequest->getBody()->getContents(), true);
+    $body = getLastExportRequestBody(false);
 
     expect($response->getStatusCode())->toBe(200)
         // Shipments path was taken (data.shipments present, not data.orders[].shipment).
@@ -946,7 +979,7 @@ it(
             ->store()
             ->make();
 
-        MockApi::enqueue(new ExamplePostShipmentsResponse());
+        MockSdkApiHandler::enqueue(new ExamplePostShipmentsResponse());
 
         $response = Actions::execute(PdkBackendActions::EXPORT_ORDERS, [
             'orderIds' => Arr::pluck($collection->toArray(), 'externalIdentifier'),
@@ -1010,7 +1043,7 @@ it(
             ->store()
             ->make();
 
-        MockApi::enqueue(new ExamplePostShipmentsResponse());
+        MockSdkApiHandler::enqueue(new ExamplePostShipmentsResponse());
 
         $response = Actions::execute(PdkBackendActions::EXPORT_ORDERS, [
             'orderIds' => Arr::pluck($collection->toArray(), 'externalIdentifier'),
@@ -1070,18 +1103,13 @@ it(
             ->withHasCarrierSmallPackageContract($accountHasCarrierSmallPackageContract)
             ->store();
 
-        MockApi::enqueue(
-            ...$orderMode
-                ? [new ExamplePostOrdersResponse(), new ExamplePostOrderNotesResponse()]
-                : [new ExamplePostShipmentsResponse()]
-        );
+        enqueueExportResponses($orderMode);
 
         $orderIds = $collection->pluck('externalIdentifier');
 
         Actions::execute(PdkBackendActions::EXPORT_ORDERS, ['orderIds' => $orderIds->toArray()]);
 
-        $lastRequest = MockApi::ensureLastRequest();
-        $requestBody = json_decode($lastRequest->getBody()->getContents(), true);
+        $requestBody = getLastExportRequestBody($orderMode);
         $shipment    = $orderMode
             ? $requestBody['data']['orders'][0]['shipment']
             : $requestBody['data']['shipments'][0];
@@ -1269,11 +1297,7 @@ it('keeps stored dimensions when the form posts an empty physicalProperties obje
 
     $orderFactory->store();
 
-    MockApi::enqueue(
-        ...$orderMode
-            ? [new ExamplePostOrdersResponse(), new ExamplePostOrderNotesResponse()]
-            : [new ExamplePostShipmentsResponse()]
-    );
+    enqueueExportResponses($orderMode);
 
     Actions::execute(
         new Request(
@@ -1293,7 +1317,7 @@ it('keeps stored dimensions when the form posts an empty physicalProperties obje
     );
 
     $physicalProperties = getRequestPhysicalProperties(
-        json_decode(MockApi::ensureLastRequest()->getBody()->getContents(), true),
+        getLastExportRequestBody($orderMode),
         $orderMode
     );
 
@@ -1334,12 +1358,12 @@ it('saves the exported order with its inherited shipment options through updateM
 
     $orderId = $collection->first()->externalIdentifier;
 
-    MockApi::enqueue(new ExamplePostShipmentsResponse());
+    MockSdkApiHandler::enqueue(new ExamplePostShipmentsResponse());
 
     Actions::execute(PdkBackendActions::EXPORT_ORDERS, ['orderIds' => [$orderId]]);
 
     $exportedOptions = getRequestOptions(
-        json_decode(MockApi::ensureLastRequest()->getBody()->getContents(), true),
+        getLastExportRequestBody(false),
         false
     );
 

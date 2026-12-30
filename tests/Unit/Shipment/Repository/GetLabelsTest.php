@@ -7,142 +7,100 @@ namespace MyParcelNL\Pdk\Shipment\Repository;
 
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Shipment\Collection\ShipmentCollection;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetShipmentLabelsLinkResponse;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetShipmentLabelsLinkV2Response;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetShipmentLabelsPdfResponse;
-use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
+use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleGetShipmentLabelsLinkResponse;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleGetShipmentLabelsPdfResponse;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleGetShipmentLabelsPreparedLinkResponse;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
+use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
-usesShared(new UsesMockPdkInstance());
+usesShared(new UsesMockPdkInstance(), new UsesSdkApiMock(false));
 
-$array              = array_fill(0, 30, 'appelboom');
-$bulkShipmentsArray = array_map(function ($item, $index) {
-    return ['id' => (int) $index + 1];
-}, $array, array_keys($array));
+/**
+ * Create a collection of shipments with the ids 1 to $count.
+ */
+function createLabelsCollection(int $count): ShipmentCollection
+{
+    return new ShipmentCollection(array_map(static fn (int $id): array => ['id' => $id], range(1, $count)));
+}
 
-dataset('collections', [
-    'single shipment id'                => [
-        'collection' => [
-            ['id' => 5],
-        ],
-        'format'     => null,
-        'position'   => null,
-        'path'       => 'API/shipment_labels/5',
-        'query'      => '',
-    ],
-    'multiple shipment ids'             => [
-        'collection' => [
-            ['id' => 5],
-            ['id' => 6],
-        ],
-        'format'     => null,
-        'position'   => null,
-        'path'       => 'API/shipment_labels/5;6',
-        'query'      => '',
-    ],
-    'with position'                     => [
-        'collection' => [
-            ['id' => 12425],
-        ],
-        'format'     => null,
-        'position'   => [1],
-        'path'       => 'API/shipment_labels/12425',
-        'query'      => 'positions=1',
-    ],
-    'a4 format'                         => [
-        'collection' => [
-            ['id' => 5],
-        ],
-        'format'     => 'a4',
-        'position'   => null,
-        'path'       => 'API/shipment_labels/5',
-        'query'      => 'format=a4',
-    ],
-    'a6 format'                         => [
-        'collection' => [
-            ['id' => 5],
-        ],
-        'format'     => 'a6',
-        'position'   => null,
-        'path'       => 'API/shipment_labels/5',
-        'query'      => 'format=a6',
-    ],
-    'a6 format with positions'          => [
-        'collection' => [
-            ['id' => 5],
-        ],
-        'format'     => 'a6',
-        'position'   => [2, 3],
-        'path'       => 'API/shipment_labels/5',
-        'query'      => 'format=a6&positions=2%3B3',
-    ],
-    'bulk with a6 format and positions' => [
-        'collection' => $bulkShipmentsArray,
-        'format'     => 'a6',
-        'position'   => [2, 3],
-        'path'       => 'API/v2/shipment_labels/1;2;3;4;5;6;7;8;9;10;11;12;13;14;15;16;17;18;19;20;21;22;23;24;25;26;27;28;29;30',
-        'query'      => 'format=a6&positions=2%3B3',
-    ],
+dataset('label requests', [
+    'single shipment'          => [1, null, null, 'shipment_labels/1'],
+    'multiple shipments'       => [2, null, null, 'shipment_labels/1,2'],
+    'with position'            => [1, null, [1], 'shipment_labels/1?positions=1'],
+    'with empty positions'     => [1, null, [], 'shipment_labels/1'],
+    'a4 format'                => [1, 'a4', null, 'shipment_labels/1?format=a4'],
+    'a6 format with positions' => [1, 'a6', [2, 3], 'shipment_labels/1?format=a6&positions=2,3'],
 ]);
 
-it(
-    'downloads labels as link',
-    function (array $collection, ?string $format, ?array $position, string $path, string $query) {
-        MockApi::enqueue(
-            count($collection) > 25
-                ? new ExampleGetShipmentLabelsLinkV2Response()
-                : new ExampleGetShipmentLabelsLinkResponse()
-        );
+it('gets a link to the labels', function (int $count, ?string $format, ?array $positions, string $path) {
+    MockSdkApiHandler::enqueue(new ExampleGetShipmentLabelsLinkResponse());
 
-        /** @var \MyParcelNL\Pdk\Shipment\Repository\ShipmentRepository $repository */
-        $repository = Pdk::get(ShipmentRepository::class);
+    $link = Pdk::get(ShipmentRepository::class)->fetchLabelLink(createLabelsCollection($count), $format, $positions);
 
-        $response = $repository->fetchLabelLink(new ShipmentCollection($collection), $format, $position);
-        $request  = MockApi::ensureLastRequest();
+    $request = MockSdkApiHandler::getRequests()[0];
 
-        $uri = $request->getUri();
+    expect($link)
+        ->toBe('https://api.myparcel.nl/pdfs/label_hash')
+        ->and($request['url'])
+        ->toBe("https://api.myparcel.nl/$path")
+        ->and($request['headers']['accept'])
+        ->toBe('application/json;charset=utf-8, application/problem+json');
+})->with('label requests');
 
-        expect($uri->getQuery())
-            ->toBe($query)
-            ->and($uri->getPath())
-            ->toBe($path)
-            ->and($response)
-            ->toStartWith('API/pdfs/');
-    }
-)->with('collections');
+it('gets the labels as pdf', function (int $count, ?string $format, ?array $positions, string $path) {
+    MockSdkApiHandler::enqueue(new ExampleGetShipmentLabelsPdfResponse());
 
-it(
-    'downloads labels as pdf',
-    function (array $collection, ?string $format, ?array $position, string $path, string $query) {
-        MockApi::enqueue(new ExampleGetShipmentLabelsPdfResponse());
+    $pdf = Pdk::get(ShipmentRepository::class)->fetchLabelPdf(createLabelsCollection($count), $format, $positions);
 
-        /** @var \MyParcelNL\Pdk\Shipment\Repository\ShipmentRepository $repository */
-        $repository = Pdk::get(ShipmentRepository::class);
+    $request = MockSdkApiHandler::getRequests()[0];
 
-        $response = $repository->fetchLabelPdf(new ShipmentCollection($collection), $format, $position);
-        $request  = MockApi::ensureLastRequest();
+    expect($pdf)
+        ->toBe(ExampleGetShipmentLabelsPdfResponse::CONTENT)
+        ->and($request['url'])
+        ->toBe("https://api.myparcel.nl/$path")
+        ->and($request['headers']['accept'])
+        ->toBe('application/pdf, application/problem+json');
+})->with('label requests');
 
-        $uri = $request->getUri();
+it('gets the pdf of 25 shipments or more directly', function () {
+    MockSdkApiHandler::enqueue(new ExampleGetShipmentLabelsPdfResponse());
 
-        expect($uri->getQuery())
-            ->toBe($query)
-            ->and($uri->getPath())
-            ->toBe($path)
-            ->and($response)
-            ->toStartWith('%PDF-1.6');
-    }
-)->with('collections');
+    $pdf = Pdk::get(ShipmentRepository::class)->fetchLabelPdf(createLabelsCollection(25), 'a6');
 
-it('reads the bulk label link when the api returns it as a single object', function () {
-    MockApi::enqueue(new ExampleGetShipmentLabelsLinkV2Response(['url' => '/pdfs/label_hash']));
+    expect($pdf)
+        ->toBe(ExampleGetShipmentLabelsPdfResponse::CONTENT)
+        ->and(MockSdkApiHandler::getRequests()[0]['headers']['accept'])
+        ->toBe('application/pdf, application/problem+json');
+});
 
-    /** @var \MyParcelNL\Pdk\Shipment\Repository\ShipmentRepository $repository */
+it('asks the api to make the pdf in the background from 25 shipments on', function (int $count, string $accept) {
+    MockSdkApiHandler::enqueue(new ExampleGetShipmentLabelsPreparedLinkResponse());
+
+    $link = Pdk::get(ShipmentRepository::class)->fetchLabelLink(createLabelsCollection($count), 'a6');
+
+    expect($link)
+        ->toBe('https://api.myparcel.nl/pdfs/label_hash')
+        ->and(MockSdkApiHandler::getRequests()[0]['headers']['accept'])
+        ->toStartWith($accept);
+})->with([
+    'below threshold' => [24, 'application/json;'],
+    'at threshold'    => [25, 'application/vnd.shipment_label_link+json,'],
+]);
+
+it('requests the same labels once, and labels in another format again', function () {
+    MockSdkApiHandler::enqueue(
+        new ExampleGetShipmentLabelsPdfResponse(),
+        new ExampleGetShipmentLabelsPdfResponse(),
+        new ExampleGetShipmentLabelsLinkResponse()
+    );
     $repository = Pdk::get(ShipmentRepository::class);
 
-    $collection = new ShipmentCollection(array_map(static function (int $id) {
-        return ['id' => $id];
-    }, range(1, 25)));
+    $repository->fetchLabelPdf(createLabelsCollection(1), 'a4');
+    $repository->fetchLabelPdf(createLabelsCollection(1), 'a4');
+    $repository->fetchLabelPdf(createLabelsCollection(1), 'a6');
+    $repository->fetchLabelLink(createLabelsCollection(1), 'a6');
 
-    expect($repository->fetchLabelLink($collection, null))->toBe('API/pdfs/label_hash');
+    expect(MockSdkApiHandler::getRequests())->toHaveCount(3);
 });

@@ -21,13 +21,14 @@ use MyParcelNL\Pdk\Base\Contract\CronServiceInterface;
 use MyParcelNL\Pdk\Base\Support\Collection;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Settings\Model\OrderSettings;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetShipmentsResponse;
-use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleGetShipmentsResponse;
+use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockPdkOrderRepository;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockEachCron;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockEachLogger;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
+use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
 use MyParcelNL\Pdk\Webhook\Collection\WebhookSubscriptionCollection;
 use MyParcelNL\Pdk\Webhook\Model\WebhookSubscription;
 use Psr\Log\LoggerInterface;
@@ -36,7 +37,7 @@ use function MyParcelNL\Pdk\Tests\usesShared;
 
 uses()->group('webhook');
 
-usesShared(new UsesMockPdkInstance(), new UsesMockEachCron(), new UsesMockEachLogger(), new UsesAccountMock());
+usesShared(new UsesMockPdkInstance(), new UsesMockEachCron(), new UsesMockEachLogger(), new UsesAccountMock(), new UsesSdkApiMock(false));
 
 function dispatchShipmentLabelCreatedWebhook(
     array $hookBody,
@@ -61,7 +62,7 @@ function dispatchShipmentLabelCreatedWebhook(
     ]]));
 
     if ($enqueueShipmentResponse) {
-        MockApi::enqueue(new ExampleGetShipmentsResponse([
+        MockSdkApiHandler::enqueue(new ExampleGetShipmentsResponse([
             array_replace(ExampleGetShipmentsResponse::DEFAULT_SHIPMENT_DATA, [
                 'id'     => getLabelCreatedWebhookShipmentId($hookBody) ?? 231032886,
                 'status' => $apiStatus,

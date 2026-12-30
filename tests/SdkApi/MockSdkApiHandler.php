@@ -39,17 +39,27 @@ final class MockSdkApiHandler
             self::$requests[] = [
                 'method'  => $method,
                 'url'     => $url,
-                'headers' => array_map(
-                    // Symfony keeps each header as a list of lines, such as ['Accept: application/json'].
-                    static fn (array $lines): string => explode(': ', $lines[0], 2)[1] ?? '',
-                    $options['normalized_headers']
-                ),
+                'headers' => self::getHeaders($options),
                 'body'    => (string) ($options['body'] ?? ''),
             ];
 
             return array_shift(self::$responses)
                 ?? throw new OutOfBoundsException("No response in the queue for $method $url");
         });
+    }
+
+    /**
+     * Get the headers from the options of a request, with their names in lower case.
+     *
+     * @return array<string, string>
+     */
+    public static function getHeaders(array $options): array
+    {
+        return array_map(
+            // Symfony keeps each header as a list of lines, such as ['Accept: application/json'].
+            static fn (array $lines): string => explode(': ', $lines[0], 2)[1] ?? '',
+            $options['normalized_headers']
+        );
     }
 
     public static function enqueue(MockResponse ...$responses): void

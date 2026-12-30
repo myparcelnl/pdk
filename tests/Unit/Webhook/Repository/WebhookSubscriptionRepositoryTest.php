@@ -6,45 +6,58 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Webhook\Repository;
 
 use BadMethodCallException;
-use Exception;
+use MyParcelNL\Pdk\Api\Exception\ApiException;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Facade\Logger;
-use MyParcelNL\Pdk\Tests\Api\Response\Example204NoContentResponse;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetWebhookSubscriptionsResponse;
-use MyParcelNL\Pdk\Tests\Api\Response\ExamplePostIdsResponse;
-use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
-use MyParcelNL\Pdk\Tests\Uses\UsesApiMock;
+use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleWebhookSubscriptionsResponse;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockEachLogger;
+use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
 use MyParcelNL\Pdk\Webhook\Collection\WebhookSubscriptionCollection;
 use MyParcelNL\Pdk\Webhook\Model\WebhookSubscription;
-use ReflectionClass;
+use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
 uses()->group('webhook');
 
-usesShared(new UsesMockPdkInstance(), new UsesApiMock(), new UsesMockEachLogger());
+usesShared(new UsesMockPdkInstance(), new UsesSdkApiMock(), new UsesMockEachLogger());
 
 it('creates WebhookSubscription from api response', function () {
-    MockApi::enqueue(new ExampleGetWebhookSubscriptionsResponse());
+    MockSdkApiHandler::enqueue(new ExampleWebhookSubscriptionsResponse());
 
     /** @var \MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository $repository */
     $repository = Pdk::get(WebhookSubscriptionRepository::class);
 
-    expect($repository->get(1))->toBeInstanceOf(WebhookSubscription::class);
+    $subscription = $repository->get(124567);
+
+    expect($subscription)
+        ->toBeInstanceOf(WebhookSubscription::class)
+        ->and($subscription->toArray())
+        ->toEqual([
+            'id'   => 124567,
+            'hook' => WebhookSubscription::SHIPMENT_LABEL_CREATED,
+            'url'  => 'https://example.com/webhook',
+        ]);
 });
 
 it('creates WebhookSubscriptionCollection from api response', function () {
-    MockApi::enqueue(new ExampleGetWebhookSubscriptionsResponse());
+    MockSdkApiHandler::enqueue(new ExampleWebhookSubscriptionsResponse());
 
     /** @var \MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository $repository */
     $repository = Pdk::get(WebhookSubscriptionRepository::class);
 
-    expect($repository->getAll())->toBeInstanceOf(WebhookSubscriptionCollection::class);
+    $subscriptions = $repository->getAll();
+
+    expect($subscriptions)
+        ->toBeInstanceOf(WebhookSubscriptionCollection::class)
+        ->and($subscriptions->pluck('id')->all())
+        ->toBe([124567]);
 });
 
 it('subscribes to a webhook', function () {
-    MockApi::enqueue(new ExamplePostIdsResponse([['id' => 3001518]]));
+    MockSdkApiHandler::enqueue(new JsonMockResponse(['data' => ['ids' => [['id' => 3001518]]]]));
 
     /** @var \MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository $repository */
     $repository = Pdk::get(WebhookSubscriptionRepository::class);
@@ -67,7 +80,7 @@ it('subscribes to a webhook', function () {
 });
 
 it('subscribes to a webhook using a shorthand method', function () {
-    MockApi::enqueue(new ExamplePostIdsResponse([['id' => 5731310]]));
+    MockSdkApiHandler::enqueue(new JsonMockResponse(['data' => ['ids' => [['id' => 5731310]]]]));
 
     /** @var \MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository $repository */
     $repository = Pdk::get(WebhookSubscriptionRepository::class);
@@ -85,10 +98,10 @@ it('subscribes to a webhook using a shorthand method', function () {
 });
 
 it('returns the new subscription from getAll after subscribe in the same request', function () {
-    MockApi::enqueue(
-        new ExampleGetWebhookSubscriptionsResponse(),
-        new ExamplePostIdsResponse([['id' => 3001518]]),
-        new ExampleGetWebhookSubscriptionsResponse([
+    MockSdkApiHandler::enqueue(
+        new ExampleWebhookSubscriptionsResponse(),
+        new JsonMockResponse(['data' => ['ids' => [['id' => 3001518]]]]),
+        new ExampleWebhookSubscriptionsResponse([
             ['id' => 124567, 'hook' => WebhookSubscription::SHIPMENT_LABEL_CREATED, 'url' => 'https://example.com/webhook'],
             ['id' => 3001518, 'hook' => WebhookSubscription::ORDER_STATUS_CHANGE, 'url' => 'https://example.com/other'],
         ])
@@ -110,10 +123,10 @@ it('returns the new subscription from getAll after subscribe in the same request
 });
 
 it('returns the new subscriptions from getAll after subscribeMany in the same request', function () {
-    MockApi::enqueue(
-        new ExampleGetWebhookSubscriptionsResponse(),
-        new ExamplePostIdsResponse([['id' => 3001518]]),
-        new ExampleGetWebhookSubscriptionsResponse([
+    MockSdkApiHandler::enqueue(
+        new ExampleWebhookSubscriptionsResponse(),
+        new JsonMockResponse(['data' => ['ids' => [['id' => 3001518]]]]),
+        new ExampleWebhookSubscriptionsResponse([
             ['id' => 124567, 'hook' => WebhookSubscription::SHIPMENT_LABEL_CREATED, 'url' => 'https://example.com/webhook'],
             ['id' => 3001518, 'hook' => WebhookSubscription::ORDER_STATUS_CHANGE, 'url' => 'https://example.com/other'],
         ])
@@ -137,12 +150,12 @@ it('returns the new subscriptions from getAll after subscribeMany in the same re
 });
 
 it('fetches getAll and get again after unsubscribe in the same request', function () {
-    MockApi::enqueue(
-        new ExampleGetWebhookSubscriptionsResponse(),
-        new ExampleGetWebhookSubscriptionsResponse(),
-        new Example204NoContentResponse(),
-        new ExampleGetWebhookSubscriptionsResponse([]),
-        new ExampleGetWebhookSubscriptionsResponse([
+    MockSdkApiHandler::enqueue(
+        new ExampleWebhookSubscriptionsResponse(),
+        new ExampleWebhookSubscriptionsResponse(),
+        new MockResponse('', ['http_code' => 204]),
+        new ExampleWebhookSubscriptionsResponse([]),
+        new ExampleWebhookSubscriptionsResponse([
             ['id' => 124567, 'hook' => WebhookSubscription::ORDER_STATUS_CHANGE, 'url' => 'https://example.com/changed'],
         ])
     );
@@ -160,10 +173,10 @@ it('fetches getAll and get again after unsubscribe in the same request', functio
 });
 
 it('returns the updated subscription from get after subscribe in the same request', function () {
-    MockApi::enqueue(
-        new ExampleGetWebhookSubscriptionsResponse(),
-        new ExamplePostIdsResponse([['id' => 124567]]),
-        new ExampleGetWebhookSubscriptionsResponse([
+    MockSdkApiHandler::enqueue(
+        new ExampleWebhookSubscriptionsResponse(),
+        new JsonMockResponse(['data' => ['ids' => [['id' => 124567]]]]),
+        new ExampleWebhookSubscriptionsResponse([
             ['id' => 124567, 'hook' => WebhookSubscription::SHIPMENT_LABEL_CREATED, 'url' => 'https://example.com/updated'],
         ])
     );
@@ -192,7 +205,7 @@ it('throws an exception when calling a non-existing method', function () {
 })->throws(BadMethodCallException::class);
 
 it('unsubscribes from a webhook', function () {
-    MockApi::enqueue(new Example204NoContentResponse());
+    MockSdkApiHandler::enqueue(new MockResponse('', ['http_code' => 204]));
 
     /** @var \MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository $repository */
     $repository = Pdk::get(WebhookSubscriptionRepository::class);
@@ -201,47 +214,46 @@ it('unsubscribes from a webhook', function () {
 });
 
 it('returns true and logs warning if unsubscribe fails with deleteResourceOwnedByOthers error', function () {
+    MockSdkApiHandler::enqueue(
+        new JsonMockResponse(
+            ['title' => 'Permission denied', 'detail' => 'Permission Denied. (deleteResourceOwnedByOthers)'],
+            ['http_code' => 403, 'response_headers' => ['Content-Type' => 'application/problem+json']]
+        )
+    );
+
     /** @var \MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository $repository */
     $repository = Pdk::get(WebhookSubscriptionRepository::class);
 
-    $apiMock    = new class {
-        public function doRequest()
-        {
-            throw new Exception('Permission Denied. (deleteResourceOwnedByOthers)');
-        }
-    };
-    $reflection = new ReflectionClass($repository);
-    $property   = $reflection->getProperty('api');
-    $property->setValue($repository, $apiMock);
-
     expect($repository->unsubscribe(123))->toBeTrue();
 
-    $logs = Logger::getLogs();
-    $log = reset($logs);
+    // The request itself is in the logs too.
+    $warnings = array_values(array_filter(Logger::getLogs(), fn (array $log) => 'warning' === $log['level']));
 
-    expect($log)->toBe([
-        'level'   => 'warning',
-        'message' => '[PDK]: Could not delete webhook because it is owned by another shop',
-        'context' => [
-            'webhook_id' => 123,
-            'error'      => 'Permission Denied. (deleteResourceOwnedByOthers)',
+    expect($warnings)->toBe([
+        [
+            'level'   => 'warning',
+            'message' => '[PDK]: Could not delete webhook because it is owned by another shop',
+            'context' => [
+                'webhook_id' => 123,
+                'error'      => 'Request failed. Status code: 403. Message: Permission Denied. (deleteResourceOwnedByOthers)',
+            ],
         ],
     ]);
 });
 
-it('throws other exceptions from unsubscribe', function () {
+it('throws other exceptions from unsubscribe', function (int $status, string $detail) {
+    MockSdkApiHandler::enqueue(
+        new JsonMockResponse(
+            ['title' => 'An error', 'detail' => $detail],
+            ['http_code' => $status, 'response_headers' => ['Content-Type' => 'application/problem+json']]
+        )
+    );
+
     /** @var \MyParcelNL\Pdk\Webhook\Repository\WebhookSubscriptionRepository $repository */
     $repository = Pdk::get(WebhookSubscriptionRepository::class);
 
-    $apiMock    = new class {
-        public function doRequest()
-        {
-            throw new Exception('Something');
-        }
-    };
-    $reflection = new ReflectionClass($repository);
-    $property   = $reflection->getProperty('api');
-    $property->setValue($repository, $apiMock);
-
-    expect(fn() => $repository->unsubscribe(456))->toThrow(Exception::class, 'Something');
-});
+    expect(fn() => $repository->unsubscribe(456))->toThrow(ApiException::class, $detail);
+})->with([
+    'other missing permission' => [403, 'Permission Denied. (webhookDeleteSubscription)'],
+    'server error'             => [500, 'Something'],
+]);

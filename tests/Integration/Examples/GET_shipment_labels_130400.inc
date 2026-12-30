@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use MyParcelNL\Pdk\Api\Contract\ClientResponseInterface;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetShipmentLabelsLinkResponse;
 use MyParcelNL\Pdk\Tests\Integration\Api\Response\BehatClientResponse;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -14,6 +13,6 @@ return [
     },
 
     'response' => static function (): ClientResponseInterface {
-        return BehatClientResponse::create(new ExampleGetShipmentLabelsLinkResponse());
+        return new BehatClientResponse(['data' => ['pdfs' => ['url' => '/pdfs/label_hash']]], 200);
     },
 ];

@@ -19,16 +19,16 @@ class ShipmentCollection extends Collection
     protected $cast = Shipment::class;
 
     /**
-     * Set ID and reference ID of shipment from API response.
+     * Set the id of each shipment.
      *
-     * @param  \MyParcelNL\Pdk\Base\Support\Collection $ids
+     * @param  \MyParcelNL\Pdk\Base\Support\Collection $ids In the order of the shipments, each one as ['id' => 1]
      *
      * @return $this
      */
     public function addIds(Collection $ids): self
     {
-        $this->each(function (Shipment $shipment, int $index) use ($ids) {
-            $shipment->fill($ids->offsetGet($index) ?? []);
+        $this->values()->each(function (Shipment $shipment, int $index) use ($ids) {
+            $shipment->fill($ids->values()->get($index) ?? []);
 
             return $shipment;
         });

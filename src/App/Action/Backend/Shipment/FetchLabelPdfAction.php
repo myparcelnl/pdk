@@ -18,8 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class FetchLabelPdfAction implements ActionInterface
 {
-    /** The api error code for a pdf that is not generated yet. */
-    private const ERROR_CODE_NOT_READY = 5100;
+    /** The type of the api error for a pdf that is not generated yet. */
+    private const PROBLEM_TYPE_NOT_READY = 'urn:problem:entry-not-found';
 
     /**
      * @var \MyParcelNL\Pdk\Shipment\Repository\ShipmentRepository
@@ -45,7 +45,7 @@ class FetchLabelPdfAction implements ActionInterface
         try {
             $pdf = $this->shipmentRepository->fetchPreparedLabelPdf($labelId);
         } catch (ApiException $e) {
-            if (! $this->isNotReady($e)) {
+            if (self::PROBLEM_TYPE_NOT_READY !== $e->getProblemDetails()?->getType()) {
                 throw $e;
             }
 
@@ -53,16 +53,5 @@ class FetchLabelPdfAction implements ActionInterface
         }
 
         return new JsonResponse(['pdfs' => ['data' => base64_encode($pdf)]]);
-    }
-
-    private function isNotReady(ApiException $exception): bool
-    {
-        foreach ($exception->getErrors() as $error) {
-            if (self::ERROR_CODE_NOT_READY === ($error['code'] ?? null)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

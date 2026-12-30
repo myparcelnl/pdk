@@ -6,11 +6,6 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Base\Repository;
 
-use MyParcelNL\Pdk\Account\Model\Account;
-use MyParcelNL\Pdk\Account\Repository\AccountRepository;
-use MyParcelNL\Pdk\Facade\Pdk;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetAccountsResponse;
-use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
 use MyParcelNL\Pdk\Tests\Uses\UsesEachMockPdkInstance;
 use stdClass;
 use function MyParcelNL\Pdk\Tests\usesShared;
@@ -46,22 +41,6 @@ function countingCallback(int &$calls, $value = 'value'): callable
         return $value;
     };
 }
-
-it('gets repositories', function ($response, $repositoryClass, $expected, $method, $args = []) {
-    MockApi::enqueue(new $response());
-
-    /** @var \MyParcelNL\Pdk\Base\Repository\ApiRepository $repository */
-    $repository = Pdk::get($repositoryClass);
-
-    expect($repository->{$method}(...array_values($args)))->toBeInstanceOf($expected);
-})->with([
-    [
-        ExampleGetAccountsResponse::class,
-        AccountRepository::class,
-        Account::class,
-        'getAccount',
-    ],
-]);
 
 it('runs the callback once for the same key', function () {
     $repository = new MemoTestRepository();

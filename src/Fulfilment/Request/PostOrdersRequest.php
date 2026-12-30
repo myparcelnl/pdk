@@ -6,6 +6,8 @@ namespace MyParcelNL\Pdk\Fulfilment\Request;
 
 use MyParcelNL\Pdk\Api\Request\Request;
 use MyParcelNL\Pdk\Base\Contract\Arrayable;
+use MyParcelNL\Pdk\Base\Contract\CountryServiceInterface;
+use MyParcelNL\Pdk\Base\Model\ContactDetails;
 use MyParcelNL\Pdk\Base\Support\Arr;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Facade\Pdk;
@@ -13,15 +15,13 @@ use MyParcelNL\Pdk\Fulfilment\Collection\OrderCollection;
 use MyParcelNL\Pdk\Fulfilment\Model\Order;
 use MyParcelNL\Pdk\Fulfilment\Model\OrderLine;
 use MyParcelNL\Pdk\Fulfilment\Model\Shipment;
-use MyParcelNL\Pdk\Shipment\Concern\EncodesCustomsDeclaration;
-use MyParcelNL\Pdk\Shipment\Concern\EncodesRecipient;
+use MyParcelNL\Pdk\SdkApi\Mapper\CustomsDeclarationMapper;
+use MyParcelNL\Pdk\SdkApi\Mapper\RecipientMapper;
+use MyParcelNL\Sdk\Client\Jane\CoreApiModels;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 
 class PostOrdersRequest extends Request
 {
-    use EncodesCustomsDeclaration;
-    use EncodesRecipient;
-
     /**
      * @var \MyParcelNL\Pdk\Fulfilment\Collection\OrderCollection
      */
@@ -145,5 +145,21 @@ class PostOrdersRequest extends Request
             throw new \InvalidArgumentException(sprintf('Cannot encode shipment: carrier %s is not mapped to an ID.', $carrier->carrier));
         }
         return $id;
+    }
+
+    private function encodeCustomsDeclaration(Shipment $shipment): ?array
+    {
+        $cc = $shipment->recipient->cc ?? null;
+
+        if (! $cc || ! Pdk::get(CountryServiceInterface::class)->isRow($cc)) {
+            return null;
+        }
+
+        return CoreApiModels::toArray(Pdk::get(CustomsDeclarationMapper::class)->toSdk($shipment->customsDeclaration));
+    }
+
+    private function encodeRecipient(?ContactDetails $recipient): ?array
+    {
+        return $recipient ? CoreApiModels::toArray(Pdk::get(RecipientMapper::class)->toSdk($recipient)) : null;
     }
 }

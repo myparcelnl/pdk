@@ -17,16 +17,17 @@ use MyParcelNL\Pdk\Shipment\Collection\ShipmentCollectionFactory;
 use MyParcelNL\Pdk\Shipment\Model\CustomsDeclaration;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
 use MyParcelNL\Pdk\Shipment\Model\Shipment;
-use MyParcelNL\Pdk\Tests\Api\Response\ExamplePostIdsResponse;
-use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExamplePostShipmentsResponse;
+use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
+use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
 
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
 use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 
-usesShared(new UsesMockPdkInstance(), new UsesAccountMock());
+usesShared(new UsesMockPdkInstance(), new UsesAccountMock(), new UsesSdkApiMock(false));
 
 const DEFAULT_INPUT_RECIPIENT = [
     'cc'         => 'NL',
@@ -34,6 +35,16 @@ const DEFAULT_INPUT_RECIPIENT = [
     'person'     => 'Jaap Krekel',
     'postalCode' => '2132JE',
     'street'     => 'Antareslaan 31',
+];
+
+const CUSTOMS_ITEMS = [
+    [
+        'classification' => '1234',
+        'country'        => 'NL',
+        'description'    => 'Item',
+        'itemValue'      => ['amount' => 1000, 'currency' => 'EUR'],
+        'weight'         => 100,
+    ],
 ];
 
 const DEFAULT_INPUT_SENDER = [
@@ -49,38 +60,21 @@ it(
     'creates a valid request from a shipment collection',
     function (ShipmentCollectionFactory $shipmentCollectionFactory) {
         $shipmentCollection = $shipmentCollectionFactory->make();
-        $mockIdsCollection  = new Collection($shipmentCollection->all());
 
-        MockApi::enqueue(
-            new ExamplePostIdsResponse(
-                $mockIdsCollection->map(function ($shipment) {
-                    return [
-                        'id'                   => mt_rand(),
-                        'reference_identifier' => $shipment->referenceIdentifier,
-                    ];
-                })
-                    ->toArray()
-            )
-        );
+        MockSdkApiHandler::enqueue(new ExamplePostShipmentsResponse(range(1, $shipmentCollection->count())));
 
         /** @var \MyParcelNL\Pdk\Shipment\Repository\ShipmentRepository $repository */
         $repository = Pdk::get(ShipmentRepository::class);
 
         $createdConcepts = $repository->createConcepts($shipmentCollection);
-        $request         = MockApi::ensureLastRequest();
-
-        $body = json_decode(
-            $request->getBody()
-                ->getContents(),
-            true
-        );
-
-        $shipments = Arr::get($body, 'data.shipments');
+        $shipments       = Arr::get(MockSdkApiHandler::getLastRequestBody(), 'data.shipments');
 
         expect($shipments)
             ->toBeArray()
             ->and($createdConcepts)
-            ->toBeInstanceOf(ShipmentCollection::class);
+            ->toBeInstanceOf(ShipmentCollection::class)
+            ->and((new Collection($createdConcepts->all()))->pluck('id')->all())
+            ->toBe(range(1, count($shipments)));
 
         expect($shipments)->toMatchSnapshot();
     }
@@ -149,7 +143,7 @@ it(
         function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
-                    ->withCustomsDeclaration(factory(CustomsDeclaration::class))
+                    ->withCustomsDeclaration(factory(CustomsDeclaration::class)->withItems(CUSTOMS_ITEMS))
                     ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     ->withRecipient(['cc' => CountryCodes::CC_CA] + DEFAULT_INPUT_RECIPIENT)
             );
@@ -161,7 +155,11 @@ it(
                 factory(Shipment::class)
                     ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     ->withRecipient(['cc' => CountryCodes::CC_US] + DEFAULT_INPUT_RECIPIENT)
-                    ->withCustomsDeclaration(factory(CustomsDeclaration::class)->withWeight(1000))
+                    ->withCustomsDeclaration(
+                        factory(CustomsDeclaration::class)
+                            ->withItems(CUSTOMS_ITEMS)
+                            ->withWeight(1000)
+                    )
             );
         }, // shipmentCollectionFactory
     ],
@@ -192,8 +190,12 @@ it(
     'multiple shipments'                          => [
         function () {
             return factory(ShipmentCollection::class)->push(
-                factory(Shipment::class)->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value),
-                factory(Shipment::class)->withCarrier(RefCapabilitiesSharedCarrierV2::DhlForYou->value)
+                factory(Shipment::class)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
+                    ->withRecipient(DEFAULT_INPUT_RECIPIENT),
+                factory(Shipment::class)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::DhlForYou->value)
+                    ->withRecipient(DEFAULT_INPUT_RECIPIENT)
             );
         }, // shipmentCollectionFactory
     ],
@@ -219,7 +221,7 @@ it(
 ]);
 
 it('includes contract_id in request when contractId is set on shipment', function () {
-    MockApi::enqueue(new ExamplePostIdsResponse());
+    MockSdkApiHandler::enqueue(new ExamplePostShipmentsResponse([1]));
 
     $shipmentCollection = factory(ShipmentCollection::class)->push(
         factory(Shipment::class)
@@ -231,29 +233,26 @@ it('includes contract_id in request when contractId is set on shipment', functio
     $repository = Pdk::get(ShipmentRepository::class);
     $repository->createConcepts($shipmentCollection->make());
 
-    $body     = json_decode(MockApi::ensureLastRequest()->getBody()->getContents(), true);
+    $body     = MockSdkApiHandler::getLastRequestBody();
     $shipment = Arr::get($body, 'data.shipments.0');
 
     expect($shipment)->toHaveKey('contract_id')
         ->and($shipment['contract_id'])->toBe(99887766);
 });
 
-it('creates shipment', function ($input, $path, $query, $contentType) {
-    MockApi::enqueue(new ExamplePostIdsResponse());
+it('creates shipment', function ($input, $url, $contentType) {
+    MockSdkApiHandler::enqueue(new ExamplePostShipmentsResponse([1]));
 
     $repository = Pdk::get(ShipmentRepository::class);
 
     $response = $repository->createConcepts(new ShipmentCollection($input));
-    $request  = MockApi::ensureLastRequest();
+    $request  = MockSdkApiHandler::getRequests()[0];
 
-    $uri               = $request->getUri();
-    $contentTypeHeader = Arr::first($request->getHeaders()['Content-Type']);
-
-    expect($uri->getQuery())
-        ->toBe($query)
-        ->and($uri->getPath())
-        ->toBe($path)
-        ->and($contentTypeHeader)
+    expect($request['method'])
+        ->toBe('POST')
+        ->and($request['url'])
+        ->toBe($url)
+        ->and($request['headers']['content-type'])
         ->toBe($contentType)
         ->and($response)
         ->toBeInstanceOf(ShipmentCollection::class);
@@ -285,9 +284,8 @@ it('creates shipment', function ($input, $path, $query, $contentType) {
                 'sender'             => DEFAULT_INPUT_SENDER,
             ],
         ],
-        'path'        => 'API/shipments',
-        'query'       => '',
-        'contentType' => 'application/vnd.shipment+json;charset=utf-8;version=1.1',
+        'url'         => 'https://api.myparcel.nl/shipments',
+        'contentType' => 'application/vnd.shipment+json;version=1.1',
     ],
 ]);
 
@@ -299,18 +297,14 @@ it('direct prints', function ($input, $printerGroupId, $accept) {
                 ->withPrinterGroupId($printerGroupId)
         )
         ->store();
-    MockApi::enqueue(new ExamplePostIdsResponse());
+    MockSdkApiHandler::enqueue(new ExamplePostShipmentsResponse([1]));
 
     $repository = Pdk::get(ShipmentRepository::class);
 
     $response = $repository->createConcepts(new ShipmentCollection($input));
-    $request  = MockApi::ensureLastRequest();
+    $request  = MockSdkApiHandler::getRequests()[0];
 
-    $uri          = $request->getUri();
-    $acceptHeaders = $request->getHeaders()['Accept'] ?? [];
-    $acceptHeader = !empty($acceptHeaders) ? Arr::first($acceptHeaders) : null;
-
-    expect($acceptHeader)
+    expect($request['headers']['accept'])
         ->toBe($accept)
         ->and($response)
         ->toBeInstanceOf(ShipmentCollection::class);
@@ -324,7 +318,7 @@ it('direct prints', function ($input, $printerGroupId, $accept) {
             ],
         ],
         'printerGroupId' => null,
-        'accept'         => null,
+        'accept'         => 'application/json;charset=utf-8;version=1.2, application/problem+json',
     ],
     'available printer group' => [
         'input'          => [
@@ -335,6 +329,23 @@ it('direct prints', function ($input, $printerGroupId, $accept) {
             ],
         ],
         'printerGroupId' => 'yakon-kaviaar-bliep',
-        'accept'         => 'application/vnd.shipment_label+json+print;printer-group-id=yakon-kaviaar-bliep',
+        'accept'         => 'application/vnd.shipment_label+json+print;printer-group-id=yakon-kaviaar-bliep;version=1.2, application/problem+json',
     ],
 ]);
+
+it('gives each shipment its own id when the keys of the collection have gaps', function () {
+    MockSdkApiHandler::enqueue(new ExamplePostShipmentsResponse([101, 102]));
+
+    $shipments = factory(ShipmentCollection::class)
+        ->push(
+            factory(Shipment::class)->withRecipient(DEFAULT_INPUT_RECIPIENT),
+            factory(Shipment::class)->withRecipient(DEFAULT_INPUT_RECIPIENT)->withDeleted('2025-01-01 12:00:00'),
+            factory(Shipment::class)->withRecipient(DEFAULT_INPUT_RECIPIENT)
+        )
+        ->make()
+        ->filterNotDeleted();
+
+    $concepts = Pdk::get(ShipmentRepository::class)->createConcepts($shipments);
+
+    expect(array_map(static fn (Shipment $shipment) => $shipment->id, $concepts->all()))->toBe([0 => 101, 2 => 102]);
+});
