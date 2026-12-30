@@ -9,6 +9,5 @@ namespace MyParcelNL\Pdk\Api;
  */
 class PdkAddressActions
 {
-    public const PROXY_ADDRESSES_LIST     = 'proxyAddressList';
-    public const PROXY_ADDRESSES_VALIDATE = 'proxyAddressValidate';
+    public const PROXY_ADDRESSES_LIST = 'proxyAddressList';
 }

@@ -5,64 +5,40 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\App\Action\Addresses;
 
 use MyParcelNL\Pdk\App\Action\Contract\ActionInterface;
-use MyParcelNL\Pdk\Api\Service\AddressesApiService;
-use MyParcelNL\Pdk\Api\Request\Request as ApiRequest;
-use MyParcelNL\Pdk\Api\Response\AddressResponse;
+use MyParcelNL\Pdk\Base\Support\Utils;
+use MyParcelNL\Pdk\SdkApi\Service\AddressApi\AddressService;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class AddressesListAction implements ActionInterface
 {
-    /**
-     * @var \MyParcelNL\Pdk\Api\Service\AddressesApiService
-     */
-    private $apiService;
-
-    /**
-     * @param  \MyParcelNL\Pdk\Api\Service\AddressesApiService $apiService
-     */
-    public function __construct(AddressesApiService $apiService)
+    public function __construct(private readonly AddressService $addressService)
     {
-        $this->apiService = $apiService;
-    }
-
-    public function buildRequest(Request $incomingRequest): ApiRequest
-    {
-        $query = $incomingRequest->query->all();
-
-        // Ensure required parameters are present with correct format
-        $queryParams = [
-            'countryCode' => $query['countryCode'] ?? null,
-            'postalCode'  => $query['postalCode'] ?? null,
-            'houseNumber' => $query['houseNumber'] ?? null,
-            'query'       => $query['query'] ?? null,
-            'limit'       => $query['limit'] ?? 5,
-        ];
-
-        // Filter out null values
-        $queryParams = array_filter($queryParams, function ($value) {
-            return $value !== null;
-        });
-
-        return new ApiRequest([
-            'method' => 'GET',
-            'path' => '/addresses',
-            'parameters' => $queryParams
-        ]);
-
     }
 
     /**
+     * Search addresses, and return them in the format of the address API.
+     *
      * @param  \Symfony\Component\HttpFoundation\Request $request
      *
      * @return \Symfony\Component\HttpFoundation\Response
      */
     public function handle(Request $request): Response
     {
-        /**
-         * @var AddressResponse $response
-         */
-        $response = $this->apiService->doRequest($this->buildRequest($request), AddressResponse::class);
-        return $response->getSymfonyResponse();
+        $query = $request->query;
+
+        $addresses = $this->addressService->getAddresses(
+            Utils::filterNull([
+                'countryCode'       => $query->get('countryCode'),
+                'postalCode'        => $query->get('postalCode'),
+                'houseNumber'       => $query->get('houseNumber'),
+                'houseNumberSuffix' => $query->get('houseNumberSuffix'),
+                'query'             => $query->get('query'),
+                'limit'             => $query->has('limit') ? $query->getInt('limit') : null,
+            ])
+        );
+
+        return new JsonResponse(['results' => $addresses]);
     }
 }

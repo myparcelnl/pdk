@@ -31,18 +31,6 @@
                         "responseProperty": null,
                         "useDataEnvelope": true
                     },
-                    "proxyAddressValidate": {
-                        "body": null,
-                        "headers": [],
-                        "method": "GET",
-                        "parameters": {
-                            "action": "proxyAddressValidate"
-                        },
-                        "path": "",
-                        "property": "validate",
-                        "responseProperty": null,
-                        "useDataEnvelope": true
-                    },
                     "proxyCapabilities": {
                         "body": null,
                         "headers": [],

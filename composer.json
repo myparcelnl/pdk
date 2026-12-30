@@ -8,7 +8,7 @@
     "require": {
         "ext-zip": "*",
         "fruitcake/php-cors": "^1.2",
-        "myparcelnl/sdk": "dev-feat/INT-2492-accounts-shops#7ecdd1bc as 12.0.0-beta.13",
+        "myparcelnl/sdk": "dev-feat/INT-2531-address-api-client#47ddff8e as 12.0.0-beta.13",
         "php": ">=8.3.0",
         "php-di/php-di": "^7.1",
         "psr/log": "^1.0.0 || ^2.0.0 || ^3.0.0",
