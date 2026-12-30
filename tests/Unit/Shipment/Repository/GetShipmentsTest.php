@@ -26,6 +26,10 @@ dataset('shipments', [
         [5, 6],
         'url' => 'https://api.myparcel.nl/shipments/5,6?link_consumer_portal=1',
     ],
+    'ids with gaps in the keys' => [
+        [0 => 5, 2 => 6],
+        'url' => 'https://api.myparcel.nl/shipments/5,6?link_consumer_portal=1',
+    ],
 ]);
 
 it('gets shipments', function (array $collection, string $url) {

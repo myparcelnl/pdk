@@ -127,7 +127,7 @@ class ShipmentService extends AbstractCoreApiService
     public function getShipmentsById(array $ids, array $parameters = []): ShipmentCollection
     {
         return $this->createCollection(
-            $this->request(static fn (Client $client) => $client->getShipmentsById($ids, $parameters))
+            $this->request(static fn (Client $client) => $client->getShipmentsById(array_values($ids), $parameters))
         );
     }
 

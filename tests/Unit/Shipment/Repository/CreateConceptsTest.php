@@ -332,3 +332,20 @@ it('direct prints', function ($input, $printerGroupId, $accept) {
         'accept'         => 'application/vnd.shipment_label+json+print;printer-group-id=yakon-kaviaar-bliep;version=1.2, application/problem+json',
     ],
 ]);
+
+it('gives each shipment its own id when the keys of the collection have gaps', function () {
+    MockSdkApiHandler::enqueue(new ExamplePostShipmentsResponse([101, 102]));
+
+    $shipments = factory(ShipmentCollection::class)
+        ->push(
+            factory(Shipment::class)->withRecipient(DEFAULT_INPUT_RECIPIENT),
+            factory(Shipment::class)->withRecipient(DEFAULT_INPUT_RECIPIENT)->withDeleted('2025-01-01 12:00:00'),
+            factory(Shipment::class)->withRecipient(DEFAULT_INPUT_RECIPIENT)
+        )
+        ->make()
+        ->filterNotDeleted();
+
+    $concepts = Pdk::get(ShipmentRepository::class)->createConcepts($shipments);
+
+    expect(array_map(static fn (Shipment $shipment) => $shipment->id, $concepts->all()))->toBe([0 => 101, 2 => 102]);
+});
