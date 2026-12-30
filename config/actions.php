@@ -56,9 +56,7 @@ use MyParcelNL\Pdk\App\Request\Webhook\DeleteWebhooksEndpointRequest;
 use MyParcelNL\Pdk\App\Request\Webhook\FetchWebhooksEndpointRequest;
 use MyParcelNL\Pdk\Api\PdkAddressActions;
 use MyParcelNL\Pdk\App\Request\Addresses\AddressesListEndpointRequest;
-use MyParcelNL\Pdk\App\Request\Addresses\AddressesValidateEndpointRequest;
 use MyParcelNL\Pdk\App\Action\Addresses\AddressesListAction;
-use MyParcelNL\Pdk\App\Action\Addresses\AddressesValidateAction;
 use MyParcelNL\Pdk\Api\PdkCapabilitiesActions;
 use MyParcelNL\Pdk\App\Action\Capabilities\CapabilitiesAction;
 use MyParcelNL\Pdk\App\Request\Capabilities\CapabilitiesEndpointRequest;
@@ -84,16 +82,11 @@ return [
             'action'  => FetchCheckoutContextAction::class,
         ],
         /**
-         * Addresses microservice proxy endpoints
+         * Search addresses with the address API
          */
         PdkAddressActions::PROXY_ADDRESSES_LIST    => [
             'request' => AddressesListEndpointRequest::class,
             'action'  => AddressesListAction::class,
-        ],
-
-        PdkAddressActions::PROXY_ADDRESSES_VALIDATE => [
-            'request' => AddressesValidateEndpointRequest::class,
-            'action'  => AddressesValidateAction::class,
         ],
     ],
 

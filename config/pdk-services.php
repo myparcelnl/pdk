@@ -7,7 +7,6 @@ use MyParcelNL\Pdk\Account\Contract\AccountSettingsServiceInterface;
 use MyParcelNL\Pdk\Account\Service\AccountSettingsService;
 use MyParcelNL\Pdk\Account\Service\PdkAccountFeaturesService;
 use MyParcelNL\Pdk\Api\Contract\ApiServiceInterface;
-use MyParcelNL\Pdk\Api\Service\AddressesApiService;
 use MyParcelNL\Pdk\Api\Service\MyParcelApiService;
 use MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface;
 use MyParcelNL\Pdk\App\Account\Repository\PdkAccountRepository;
@@ -210,12 +209,6 @@ return [
      * Handles tri-state values
      */
     TriStateServiceInterface::class            => autowire(TriStateService::class),
-
-    /**
-     * Addresses microservice proxy
-     */
-    AddressesApiService::class                 => autowire(),
-
 
     /**
      * Stores the account through the KeyValueStoreInterface that the plugin binds.

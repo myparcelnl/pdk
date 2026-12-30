@@ -152,7 +152,10 @@ The services in `MyParcelNL\Pdk\SdkApi` changed too:
     2. Call `fetchPreparedLabelPdf()` with the last part of that link until it returns the PDF. While the PDF is not ready, it throws an `ApiException` with the problem type `urn:problem:entry-not-found`.
   - `createConcepts()` sets only the `id` of each shipment. The `referenceIdentifier` keeps the value that the shipment already has.
 - The attribute `collectionContact` of a `Shipment` from the API is always `null`. The API returns an object with contact details, and the attribute is a string.
-- The services in `MyParcelNL\Pdk\SdkApi`, now also used for the account, the webhook subscriptions, the shipments and the labels, do not read the config entry `apiUrl` or the environment variable `PDK_API_URL`. To use the acceptance API, run the `PdkBackendActions::SWITCH_TO_ACCEPTANCE_API` action.
+- The services in `MyParcelNL\Pdk\SdkApi`, now also used for the account, the webhook subscriptions, the shipments, the labels and the addresses, do not read the config entry `apiUrl` or the environment variable `PDK_API_URL`. To use the acceptance API, run the `PdkBackendActions::SWITCH_TO_ACCEPTANCE_API` action.
+- The config entry `addressesServiceUrl` and the environment variable `PDK_ADDRESSES_SERVICE_URL` are removed. The `proxyAddressList` action uses the address API of the environment in the account settings.
+- The error response of the `proxyAddressList` action has the fields of the format `application/problem+json` that the PDK knows, such as `title` and `detail`. It no longer has the `pointer` to the invalid parameter.
+- The `proxyAddressValidate` action is removed, because the WooCommerce, PrestaShop and Shopware plugins do not use it. To validate an address, call `getValidate(['countryCode' => 'NL', ...])` on the client that `MyParcelNL\Sdk\Services\AddressApi\AddressApiFactory::make($apiKey, $host)` returns. Without a host, that client uses the production API.
 
 | Removed                                                                     | Use instead                                                                      |
 | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -185,6 +188,11 @@ The services in `MyParcelNL\Pdk\SdkApi` changed too:
 | `MyParcelNL\Pdk\Shipment\Response\GetLabelsResponse`                        | `MyParcelNL\Pdk\Shipment\Repository\ShipmentRepository`                          |
 | `MyParcelNL\Pdk\Shipment\Concern\EncodesCustomsDeclaration`                 | `MyParcelNL\Pdk\SdkApi\Mapper\CustomsDeclarationMapper`                          |
 | `MyParcelNL\Pdk\Shipment\Concern\EncodesRecipient`                          | `MyParcelNL\Pdk\SdkApi\Mapper\RecipientMapper`                                   |
+| `MyParcelNL\Pdk\Api\Service\AddressesApiService`                            | `MyParcelNL\Pdk\SdkApi\Service\AddressApi\AddressService`                        |
+| `MyParcelNL\Pdk\Api\Response\AddressResponse`                               | `MyParcelNL\Pdk\SdkApi\Service\AddressApi\AddressService`                        |
+| `MyParcelNL\Pdk\Api\PdkAddressActions::PROXY_ADDRESSES_VALIDATE`            | `MyParcelNL\Sdk\Services\AddressApi\AddressApiFactory`                           |
+| `MyParcelNL\Pdk\App\Action\Addresses\AddressesValidateAction`               | `MyParcelNL\Sdk\Services\AddressApi\AddressApiFactory`                           |
+| `MyParcelNL\Pdk\App\Request\Addresses\AddressesValidateEndpointRequest`     | `MyParcelNL\Sdk\Services\AddressApi\AddressApiFactory`                           |
 
 ### Unused account classes are removed
 

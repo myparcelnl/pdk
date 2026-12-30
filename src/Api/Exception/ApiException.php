@@ -70,8 +70,7 @@ class ApiException extends Exception
 
             $this->errors      = $body['errors'] ?? [];
             $this->requestId   = $body['request_id'] ?? null;
-            // The address service, which AbstractApiService calls, returns a detail and a title.
-            $this->bodyMessage = $body['message'] ?? $body['Message'] ?? $body['detail'] ?? $body['title'] ?? null;
+            $this->bodyMessage = $body['message'] ?? $body['Message'] ?? null;
         }
 
         parent::__construct(
