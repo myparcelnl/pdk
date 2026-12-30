@@ -5,15 +5,12 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Frontend\View;
 
 use MyParcelNL\Pdk\Account\Contract\AccountFeaturesServiceInterface;
-use MyParcelNL\Pdk\Api\Contract\ApiServiceInterface;
-use MyParcelNL\Pdk\Api\Request\Request;
-use MyParcelNL\Pdk\Api\Response\ApiResponseWithBody;
-use MyParcelNL\Pdk\Facade\Logger;
+use MyParcelNL\Pdk\Api\Exception\ApiException;
 use MyParcelNL\Pdk\Facade\Notifications;
-use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Frontend\Form\Element\Concern\ElementBuilderWithOptionsInterface;
 use MyParcelNL\Pdk\Frontend\Form\Element\SelectInput;
 use MyParcelNL\Pdk\Notification\Model\Notification;
+use MyParcelNL\Pdk\SdkApi\Service\PrintingApi\PrinterGroupService;
 use MyParcelNL\Pdk\Settings\Model\LabelSettings;
 
 final class PrinterGroupIdView extends NewAbstractSettingsView
@@ -23,8 +20,10 @@ final class PrinterGroupIdView extends NewAbstractSettingsView
      */
     private $featuresService;
 
-    public function __construct(AccountFeaturesServiceInterface $featuresService)
-    {
+    public function __construct(
+        AccountFeaturesServiceInterface      $featuresService,
+        private readonly PrinterGroupService $printerGroupService
+    ) {
         parent::__construct();
 
         $this->featuresService = $featuresService;
@@ -41,30 +40,15 @@ final class PrinterGroupIdView extends NewAbstractSettingsView
             return;
         }
 
-        $request = new Request([
-            'method' => 'GET',
-            'path'   => 'printer-groups',
-        ]);
-        $api     = Pdk::get(ApiServiceInterface::class);
-        $api->setBaseUrl(Pdk::get('printingApiUrl'));
-
         try {
-            $response = $api->doRequest($request, ApiResponseWithBody::class);
-            $groups   = json_decode($response->getBody(), false)->results;
-        } catch (\Throwable $e) {
-            Logger::error($e->getMessage());
+            $printerGroups = $this->printerGroupService->getPrinterGroups();
+        } catch (ApiException) {
             Notifications::error('Failed to fetch printer groups', [], Notification::CATEGORY_GENERAL);
 
             return;
         }
 
-        $options  = [];
-        foreach ($groups as $group) {
-            if (!isset($group->id, $group->name)) {
-                continue;
-            }
-            $options[$group->id] = $group->name;
-        }
+        $options = array_column($printerGroups, 'name', 'id');
 
         $this->formBuilder->add(
             (new SelectInput(LabelSettings::PRINTER_GROUP_ID))

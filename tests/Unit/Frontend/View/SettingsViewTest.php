@@ -6,17 +6,23 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Frontend\View;
 
 use MyParcelNL\Pdk\Account\Service\PdkAccountFeaturesService;
+use MyParcelNL\Pdk\Api\Contract\ApiServiceInterface;
+use MyParcelNL\Pdk\Api\Service\MyParcelApiService;
 use MyParcelNL\Pdk\Base\Contract\Arrayable;
+use MyParcelNL\Pdk\Facade\Notifications;
 use MyParcelNL\Pdk\Facade\Pdk;
-use MyParcelNL\Pdk\Tests\Api\Response\ExamplePrinterGroupIdResponse;
-use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
+use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleGetPrinterGroupsResponse;
 use MyParcelNL\Pdk\Tests\Uses\UsesEachMockPdkInstance;
+use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
+use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use function MyParcelNL\Pdk\Tests\mockPdkProperty;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
 uses()->group('frontend', 'settings');
 
-usesShared(new UsesEachMockPdkInstance());
+usesShared(new UsesEachMockPdkInstance(), new UsesSdkApiMock(false));
 
 it('gets settings view', function (string $class) {
     TestBootstrapper::hasAccount();
@@ -28,15 +34,16 @@ it('gets settings view', function (string $class) {
     expect($view->toArray(Arrayable::SKIP_NULL))->toMatchSnapshot();
 })->with('settingsViews');
 
-it('loads and shows printer groups', function (?array $groups, $bah = false) {
+it('loads and shows printer groups', function (array $groups) {
+    TestBootstrapper::hasAccount();
     TestBootstrapper::hasSubscriptionFeatures([PdkAccountFeaturesService::FEATURE_DIRECT_PRINTING]);
 
-    MockApi::enqueue(new ExamplePrinterGroupIdResponse($groups));
+    MockSdkApiHandler::enqueue(new ExampleGetPrinterGroupsResponse($groups));
 
     $view = Pdk::get(PrinterGroupIdView::class);
 
     expect($view->toArray(Arrayable::SKIP_NULL))->toMatchSnapshot();
-    MockApi::ensureLastRequest();
+    expect(MockSdkApiHandler::count())->toBe(0);
 })->with([
     'broken group' => [
         'groups' => [
@@ -57,10 +64,9 @@ it('loads and shows printer groups', function (?array $groups, $bah = false) {
                 'name' => 'Another name',
             ],
         ],
-        'bah'=> true,
     ],
     'no group'  => [
-        'groups' => null,
+        'groups' => [],
     ],
     'one group' => [
         'groups' => [
@@ -71,3 +77,31 @@ it('loads and shows printer groups', function (?array $groups, $bah = false) {
         ],
     ],
 ]);
+
+it('shows an error and no printer groups when the api refuses the request', function () {
+    TestBootstrapper::hasAccount();
+    TestBootstrapper::hasSubscriptionFeatures([PdkAccountFeaturesService::FEATURE_DIRECT_PRINTING]);
+    MockSdkApiHandler::enqueue(new JsonMockResponse(['message' => 'Unauthorized'], ['http_code' => 401]));
+
+    $elements = Pdk::get(PrinterGroupIdView::class)->all();
+
+    expect($elements)
+        ->toBe([])
+        ->and(Notifications::all()->pluck('title')->toArray())
+        ->toBe(['Failed to fetch printer groups']);
+});
+
+it('does not change the url of the api service that other requests use', function () {
+    TestBootstrapper::hasAccount();
+    TestBootstrapper::hasSubscriptionFeatures([PdkAccountFeaturesService::FEATURE_DIRECT_PRINTING]);
+    MockSdkApiHandler::enqueue(new ExampleGetPrinterGroupsResponse());
+
+    // The mock always returns the same url, so use the real service.
+    $apiService = Pdk::get(MyParcelApiService::class);
+    $baseUrl    = $apiService->getBaseUrl();
+    mockPdkProperty(ApiServiceInterface::class, $apiService);
+
+    Pdk::get(PrinterGroupIdView::class)->all();
+
+    expect($apiService->getBaseUrl())->toBe($baseUrl);
+});
