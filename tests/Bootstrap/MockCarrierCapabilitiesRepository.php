@@ -10,8 +10,9 @@ use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Carrier\Repository\CarrierCapabilitiesRepository;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\CapabilitiesService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\ObjectSerializer;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseCapabilityV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Jane\CoreApiModels;
 use Throwable;
 
 /**
@@ -59,7 +60,7 @@ class MockCarrierCapabilitiesRepository extends CarrierCapabilitiesRepository
      * @param  array $args
      * @param  bool  $filterSupported
      *
-     * @return \MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseCapabilityV2[]
+     * @return \MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseCapabilityV2[]
      */
     public function getCapabilities(array $args, bool $filterSupported = false): array
     {
@@ -76,7 +77,7 @@ class MockCarrierCapabilitiesRepository extends CarrierCapabilitiesRepository
         // No carrier filter — return capabilities for all known carriers.
         $results = [];
 
-        foreach (RefCapabilitiesSharedCarrierV2::getAllowableEnumValues() as $name) {
+        foreach (array_column(RefCapabilitiesSharedCarrierV2::cases(), 'value') as $name) {
             $results = array_merge($results, $this->buildPermissiveCapabilities($name));
         }
 
@@ -90,7 +91,7 @@ class MockCarrierCapabilitiesRepository extends CarrierCapabilitiesRepository
      * This allows integration tests to focus on business logic without worrying about
      * capabilities gating.
      *
-     * @return \MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseCapabilityV2[]
+     * @return \MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseCapabilityV2[]
      */
     private function buildPermissiveCapabilities(string $carrierName): array
     {
@@ -143,12 +144,7 @@ class MockCarrierCapabilitiesRepository extends CarrierCapabilitiesRepository
             'collo'              => ['max' => 1],
         ];
 
-        $json = json_decode(json_encode(['results' => [$result]]));
-
-        return ObjectSerializer::deserialize(
-            $json->results,
-            '\MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseCapabilityV2[]'
-        );
+        return [CoreApiModels::toModel($result, RefCapabilitiesResponseCapabilityV2::class)];
     }
 
     /**
@@ -173,20 +169,13 @@ class MockCarrierCapabilitiesRepository extends CarrierCapabilitiesRepository
                 })
                 : null;
 
-            $insurance = $carrier && $carrier->options
-                ? $carrier->options->getInsurance() // @phpstan-ignore-line SDK declares non-nullable but may be missing
-                : null;
+            $insurance = $carrier->options->insurance ?? null;
 
-            $min = $insurance ? $insurance->getMin() : null;
-            $max = $insurance ? $insurance->getMax() : null;
-
-            if ($min && $max) {
-                $default = $insurance->getDefault();
-
+            if (isset($insurance->min, $insurance->max)) {
                 return [
-                    'default' => ['currency' => 'EUR', 'amount' => $default ? $default->getAmount() : 0],
-                    'min'     => ['currency' => 'EUR', 'amount' => $min->getAmount()],
-                    'max'     => ['currency' => 'EUR', 'amount' => $max->getAmount()],
+                    'default' => ['currency' => 'EUR', 'amount' => $insurance->default->amount ?? 0],
+                    'min'     => ['currency' => 'EUR', 'amount' => $insurance->min->amount],
+                    'max'     => ['currency' => 'EUR', 'amount' => $insurance->max->amount],
                 ];
             }
         } catch (Throwable $e) {

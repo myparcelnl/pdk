@@ -25,9 +25,9 @@ use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleCapabilitiesResponse;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\mockPdkProperty;
 use function MyParcelNL\Pdk\Tests\usesShared;
@@ -61,7 +61,7 @@ function pkgCapabilityResult(
 }
 
 it('keeps package type when it is available in capabilities', function () {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     $reset = mockPdkProperty('orderCalculators', [CapabilitiesPackageTypeCalculator::class]);
 
@@ -89,7 +89,7 @@ it('keeps package type when it is available in capabilities', function () {
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
                 ->withCarrier($carrier)
-                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE)
+                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value)
         )
         ->make();
 
@@ -97,13 +97,13 @@ it('keeps package type when it is available in capabilities', function () {
     $service  = Pdk::get(PdkOrderOptionsServiceInterface::class);
     $newOrder = $service->calculate($order);
 
-    expect($newOrder->deliveryOptions->packageType)->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE);
+    expect($newOrder->deliveryOptions->packageType)->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value);
 
     $reset();
 });
 
 it('falls back to next available type when selected type is not in capabilities', function () {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     $reset = mockPdkProperty('orderCalculators', [CapabilitiesPackageTypeCalculator::class]);
 
@@ -137,7 +137,7 @@ it('falls back to next available type when selected type is not in capabilities'
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
                 ->withCarrier($carrier)
-                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX)
+                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value)
         )
         ->make();
 
@@ -145,13 +145,13 @@ it('falls back to next available type when selected type is not in capabilities'
     $service  = Pdk::get(PdkOrderOptionsServiceInterface::class);
     $newOrder = $service->calculate($order);
 
-    expect($newOrder->deliveryOptions->packageType)->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE);
+    expect($newOrder->deliveryOptions->packageType)->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value);
 
     $reset();
 });
 
 it('keeps international mailbox when allowInternationalMailbox is enabled', function () {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     $reset = mockPdkProperty('orderCalculators', [CapabilitiesPackageTypeCalculator::class]);
 
@@ -179,7 +179,7 @@ it('keeps international mailbox when allowInternationalMailbox is enabled', func
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
                 ->withCarrier($carrier)
-                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX)
+                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value)
         )
         ->make();
 
@@ -187,13 +187,13 @@ it('keeps international mailbox when allowInternationalMailbox is enabled', func
     $service  = Pdk::get(PdkOrderOptionsServiceInterface::class);
     $newOrder = $service->calculate($order);
 
-    expect($newOrder->deliveryOptions->packageType)->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX);
+    expect($newOrder->deliveryOptions->packageType)->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value);
 
     $reset();
 });
 
 it('falls back when international mailbox is blocked by merchant setting', function () {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     $reset = mockPdkProperty('orderCalculators', [CapabilitiesPackageTypeCalculator::class]);
 
@@ -228,7 +228,7 @@ it('falls back when international mailbox is blocked by merchant setting', funct
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
                 ->withCarrier($carrier)
-                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX)
+                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value)
         )
         ->make();
 
@@ -237,13 +237,13 @@ it('falls back when international mailbox is blocked by merchant setting', funct
     $newOrder = $service->calculate($order);
 
     // Mailbox blocked for international → skipped in fallback, falls back to package.
-    expect($newOrder->deliveryOptions->packageType)->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE);
+    expect($newOrder->deliveryOptions->packageType)->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value);
 
     $reset();
 });
 
 it('falls back to default when no capabilities match at all', function () {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     $reset = mockPdkProperty('orderCalculators', [CapabilitiesPackageTypeCalculator::class]);
 
@@ -272,7 +272,7 @@ it('falls back to default when no capabilities match at all', function () {
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
                 ->withCarrier($carrier)
-                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX)
+                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value)
         )
         ->make();
 
@@ -290,7 +290,7 @@ it('passes effective weight (raw + empty-weight setting) to the capability check
     // empty-weight setting per package type provides the realistic export weight that the
     // shipment will eventually carry. Capability checks must use that effective value, otherwise
     // valid package types are rejected at calculator time and the user gets a surprising fallback.
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     $reset = mockPdkProperty('orderCalculators', [CapabilitiesPackageTypeCalculator::class]);
 
@@ -324,7 +324,7 @@ it('passes effective weight (raw + empty-weight setting) to the capability check
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
                 ->withCarrier($carrier)
-                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX)
+                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value)
         )
         ->make();
 
@@ -333,7 +333,7 @@ it('passes effective weight (raw + empty-weight setting) to the capability check
     $newOrder = $service->calculate($order);
 
     // Mailbox stays selected — without the empty-weight fallback this would falsely fall through.
-    expect($newOrder->deliveryOptions->packageType)->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX);
+    expect($newOrder->deliveryOptions->packageType)->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value);
 
     $reset();
 });

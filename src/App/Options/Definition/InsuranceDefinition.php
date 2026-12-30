@@ -6,15 +6,13 @@ namespace MyParcelNL\Pdk\App\Options\Definition;
 
 use MyParcelNL\Pdk\Carrier\Util\InsuranceTierMath;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseOptionsInsuranceOptionV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentShipmentOptions;
-use MyParcelNL\Sdk\Support\Str;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseOptionsInsuranceOptionV2;
 
 final class InsuranceDefinition extends AbstractOrderOptionDefinition
 {
     public function getShipmentOptionsKey(): string
     {
-        return Str::camel(RefShipmentShipmentOptions::attributeMap()['insurance']);
+        return $this->getSdkShipmentOption('insurance');
     }
 
     public function getAllowSettingsKey(): ?string
@@ -54,7 +52,7 @@ final class InsuranceDefinition extends AbstractOrderOptionDefinition
      * return ENABLED (1) here. No calculator runs after this one to turn it into an amount, so the
      * shipment would be insured for 1 cent.
      *
-     * @param  null|\MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseOptionsInsuranceOptionV2 $capabilityOption
+     * @param  null|\MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseOptionsInsuranceOptionV2 $capabilityOption
      *         The insurance entry in the capabilities response for the shipment, with its default, min
      *         and max amounts. Null when the response has no insurance entry.
      *
@@ -66,13 +64,9 @@ final class InsuranceDefinition extends AbstractOrderOptionDefinition
             return TriStateService::DISABLED;
         }
 
-        $default = $capabilityOption->getDefault();
-        $min     = $capabilityOption->getMin();
-        $max     = $capabilityOption->getMax();
-
-        $defaultAmount = $default ? $default->getAmount() : 0;
-        $minAmount     = $min ? $min->getAmount() : 0;
-        $maxAmount     = $max ? $max->getAmount() : 0;
+        $defaultAmount = (int) ($capabilityOption->default->amount ?? 0);
+        $minAmount     = (int) ($capabilityOption->min->amount ?? 0);
+        $maxAmount     = (int) ($capabilityOption->max->amount ?? 0);
 
         if ($defaultAmount > 0) {
             return $defaultAmount;

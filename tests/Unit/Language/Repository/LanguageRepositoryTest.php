@@ -6,7 +6,6 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Language\Repository;
 
-use MyParcelNL\Pdk\Api\Contract\ApiServiceInterface;
 use MyParcelNL\Pdk\Cache\Contract\CacheInterface;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
@@ -23,10 +22,7 @@ it('gets the translations of a language from the cache in the next request', fun
             return ['key' => "translation $language"];
         };
     };
-    $create = static fn() => new LanguageRepository(
-        Pdk::get(ApiServiceInterface::class),
-        Pdk::get(CacheInterface::class)
-    );
+    $create = static fn() => new LanguageRepository(Pdk::get(CacheInterface::class));
 
     $create()->getTranslations('nl', $load('nl'));
     $create()->getTranslations('en', $load('en'));
@@ -41,7 +37,7 @@ it('gets the translations of a language from the cache in the next request', fun
 
 it('reads the translations of a language from the cache once per request', function () {
     $cache      = Pdk::get(CacheInterface::class);
-    $repository = new LanguageRepository(Pdk::get(ApiServiceInterface::class), $cache);
+    $repository = new LanguageRepository($cache);
 
     $repository->getTranslations('nl', static fn() => ['key' => 'first']);
     // The cache no longer has them, so a second read from the cache would get these.

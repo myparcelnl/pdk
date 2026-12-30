@@ -11,7 +11,6 @@
       <entry_point TYPE="phpMethod" FQNAME="\MyParcelNL\Pdk\Base\Repository\AbstractRepository save" />
       <entry_point TYPE="phpClass" FQNAME="\MyParcelNL\Pdk\Base\Repository\AbstractRepository" />
       <entry_point TYPE="phpMethod" FQNAME="\MyParcelNL\Pdk\Base\Repository\AbstractRepository __construct" />
-      <entry_point TYPE="phpClass" FQNAME="\MyParcelNL\Pdk\Base\Http\ResponseCodes" />
       <entry_point TYPE="phpMethod" FQNAME="\MyParcelNL\Pdk\Base\Service\WeightService convertToDigitalStamp" />
       <entry_point TYPE="phpMethod" FQNAME="\MyParcelNL\Pdk\Base\Service\WeightService convertToGrams" />
       <entry_point TYPE="phpClass" FQNAME="\MyParcelNL\Pdk\Base\Service\WeightService" />
@@ -74,7 +73,6 @@
     <pattern value="\MyParcelNL\Pdk\*\Repository\*Repository" />
     <pattern value="\MyParcelNL\Pdk\Account\Platform" />
     <pattern value="\MyParcelNL\Pdk\*\Factory\*Factory" member="create" />
-    <pattern value="\MyParcelNL\Pdk\Base\Http\ResponseCodes" />
     <pattern value="\MyParcelNL\Pdk\Logger\AbstractLogger" />
     <pattern value="\MyParcelNL\Pdk\Logger\AbstractLogger" member="alert" />
     <pattern value="\MyParcelNL\Pdk\Logger\AbstractLogger" member="critical" />

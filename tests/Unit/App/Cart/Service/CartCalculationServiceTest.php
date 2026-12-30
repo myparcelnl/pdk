@@ -16,7 +16,7 @@ use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
 
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
@@ -34,7 +34,7 @@ const LINES_FITS_IN_MAILBOX = [
                 'weight'        => 1,
                 'isDeliverable' => true,
                 'settings'      => [
-                    'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                    'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
                     'fitInMailbox' => 5,
                 ],
             ],
@@ -46,7 +46,7 @@ const LINES_FITS_IN_MAILBOX = [
             'isDeliverable' => true,
             'weight'        => 1,
             'settings'      => [
-                'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
                 'fitInMailbox' => 5,
             ],
         ],
@@ -70,7 +70,7 @@ const LINES_DONT_FIT_MAILBOX = [
             'isDeliverable' => true,
             'weight'        => 1,
             'settings'      => [
-                'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
                 'fitInMailbox' => 10,
             ],
         ],
@@ -84,7 +84,7 @@ const LINES_EXCEEDING_MAILBOX_SIZE = [
             'isDeliverable' => true,
             'weight'        => 1,
             'settings'      => [
-                'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
                 'fitInMailbox' => 4,
             ],
         ],
@@ -294,7 +294,7 @@ it('resolves cart package types from merged settings so child products inherit p
                         'isDeliverable' => true,
                         'weight'        => 1,
                         'settings'      => [
-                            'packageType' => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                            'packageType' => ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
                         ],
                     ],
                 ],
@@ -302,7 +302,7 @@ it('resolves cart package types from merged settings so child products inherit p
         ],
     ]);
 
-    expect($service->getCartPackageTypes($cart))->toBe([ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX]);
+    expect($service->getCartPackageTypes($cart))->toBe([ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value]);
 });
 
 
@@ -311,7 +311,7 @@ it('counts only deliverable lines in the cart weight', function (array $lines, i
 
     $service = Pdk::get(CartCalculationServiceInterface::class);
 
-    expect($service->getCartWeightForPackageType(new PdkCart(['lines' => $lines]), ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE))
+    expect($service->getCartWeightForPackageType(new PdkCart(['lines' => $lines]), ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value))
         ->toBe($expected);
 })->with([
     'quantities and packaging once' => [
@@ -339,6 +339,6 @@ it('adds the empty weight of the given package type', function () {
     $cart = new PdkCart(['lines' => [['quantity' => 2, 'product' => ['weight' => 500, 'isDeliverable' => true]]]]);
     $service = Pdk::get(CartCalculationServiceInterface::class);
 
-    expect($service->getCartWeightForPackageType($cart, ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE))->toBe(1250)
-        ->and($service->getCartWeightForPackageType($cart, ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX))->toBe(1050);
+    expect($service->getCartWeightForPackageType($cart, ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value))->toBe(1250)
+        ->and($service->getCartWeightForPackageType($cart, ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value))->toBe(1050);
 });

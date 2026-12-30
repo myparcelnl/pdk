@@ -5,18 +5,23 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Tests\Unit\App\Action\Capabilities;
 
 use Mockery;
+use MyParcelNL\Pdk\Api\Exception\ApiException;
 use MyParcelNL\Pdk\Api\Handler\CorsHandler;
+use MyParcelNL\Pdk\Api\Response\ClientResponse;
 use MyParcelNL\Pdk\App\Action\Capabilities\CapabilitiesAction;
 use MyParcelNL\Pdk\Carrier\Repository\CarrierCapabilitiesRepository;
+use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
+use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleCapabilitiesResponse;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\ApiException as CoreApiException;
+use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use function MyParcelNL\Pdk\Tests\mockPdkProperty;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
-usesShared(new UsesMockPdkInstance());
+usesShared(new UsesMockPdkInstance(), new UsesSdkApiMock());
 
 beforeEach(function () {
     TestBootstrapper::hasApiKey('test-api-key');
@@ -115,14 +120,14 @@ it('forwards filterSupported=true from the query string to the repository', func
     expect($response->getStatusCode())->toBe(200);
 });
 
-it('passes through sdk core api error response', function () {
+it('passes through the error response of the api', function () {
     $request = Request::create('/?foo=bar', 'POST', [], [], [], [], '{"invalid":true}');
 
     /** @var \Mockery\MockInterface&CarrierCapabilitiesRepository $mockRepository */
     $mockRepository = Mockery::mock(CarrierCapabilitiesRepository::class);
     $mockRepository->shouldReceive('getCapabilities')
         ->once()
-        ->andThrow(new CoreApiException('invalid', 422, [], '{"errors":[{"code":"invalid_request"}]}'));
+        ->andThrow(new ApiException(new ClientResponse('{"errors":[{"code":"invalid_request"}]}', 422), 422));
 
     /** @var \Mockery\MockInterface&CorsHandler $mockCorsHandler */
     $mockCorsHandler = Mockery::mock(CorsHandler::class);
@@ -137,4 +142,65 @@ it('passes through sdk core api error response', function () {
 
     expect($response->getStatusCode())->toBe(422)
         ->and($response->getContent())->toBe('{"errors":[{"code":"invalid_request"}]}');
+});
+
+/**
+ * Send a proxyCapabilities request for which the API returns values that the SDK does not know.
+ *
+ * @return array{status: int, results: null|array}
+ */
+function proxyUnknownCapabilities(string $uri): array
+{
+    $option = ['isSelectedByDefault' => false, 'isRequired' => false];
+    $amount = ['amount' => 0, 'currency' => 'NEW_CURRENCY'];
+
+    MockSdkApiHandler::enqueue(new ExampleCapabilitiesResponse([
+        [
+            'carrier'          => 'POSTNL',
+            'packageTypes'     => ['PACKAGE', 'NEW_PACKAGE'],
+            'deliveryTypes'    => ['STANDARD_DELIVERY', 'NEW_DELIVERY'],
+            'transactionTypes' => ['B2C', 'NEW_TRANSACTION'],
+            'options'          => [
+                'insurance' => $option + ['default' => $amount, 'min' => $amount, 'max' => $amount],
+                'newOption' => $option,
+            ],
+        ],
+        [
+            'carrier'       => 'NEW_CARRIER',
+            'packageTypes'  => ['PACKAGE'],
+            'deliveryTypes' => ['STANDARD_DELIVERY'],
+        ],
+    ]));
+
+    $response = Pdk::get(CapabilitiesAction::class)
+        ->handle(Request::create($uri, 'POST', [], [], [], [], '{"recipient":{"countryCode":"NL"}}'));
+
+    return [
+        'status'  => $response->getStatusCode(),
+        'results' => json_decode($response->getContent(), true)['results'] ?? null,
+    ];
+}
+
+it('returns all values without filterSupported, including values that the SDK does not know', function () {
+    ['status' => $status, 'results' => $results] = proxyUnknownCapabilities('/');
+
+    expect($status)->toBe(200)
+        ->and(array_column($results, 'carrier'))->toBe(['POSTNL', 'NEW_CARRIER'])
+        ->and($results[0]['packageTypes'])->toBe(['PACKAGE', 'NEW_PACKAGE'])
+        ->and($results[0]['deliveryTypes'])->toBe(['STANDARD_DELIVERY', 'NEW_DELIVERY'])
+        ->and($results[0]['transactionTypes'])->toBe(['B2C', 'NEW_TRANSACTION'])
+        ->and(array_keys($results[0]['options']))->toEqualCanonicalizing(['insurance', 'newOption'])
+        ->and($results[0]['options']['insurance']['max']['currency'])->toBe('NEW_CURRENCY');
+});
+
+it('returns only known carriers, package types, delivery types and options with filterSupported, but keeps unknown transaction types and currencies', function () {
+    ['status' => $status, 'results' => $results] = proxyUnknownCapabilities('/?filterSupported=true');
+
+    expect($status)->toBe(200)
+        ->and(array_column($results, 'carrier'))->toBe(['POSTNL'])
+        ->and($results[0]['packageTypes'])->toBe(['PACKAGE'])
+        ->and($results[0]['deliveryTypes'])->toBe(['STANDARD_DELIVERY'])
+        ->and($results[0]['transactionTypes'])->toBe(['B2C', 'NEW_TRANSACTION'])
+        ->and(array_keys($results[0]['options']))->toBe(['insurance'])
+        ->and($results[0]['options']['insurance']['max']['currency'])->toBe('NEW_CURRENCY');
 });

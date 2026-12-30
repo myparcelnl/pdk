@@ -15,8 +15,8 @@ use MyParcelNL\Pdk\Proposition\Proposition;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockPdkFactory;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
 use MyParcelNL\Pdk\Tests\Uses\UsesEachMockPdkInstance;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesCarrier;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesCarrier;
 
 use function MyParcelNL\Pdk\Tests\usesShared;
 
@@ -55,10 +55,10 @@ it('finds a carrier by V2 name', function () {
     /** @var CarrierRepositoryInterface $repository */
     $repository = Pdk::get(CarrierRepositoryInterface::class);
 
-    $carrier = $repository->find(RefCapabilitiesSharedCarrierV2::POSTNL);
+    $carrier = $repository->find(RefCapabilitiesSharedCarrierV2::Postnl->value);
 
     expect($carrier)->toBeInstanceOf(Carrier::class)
-        ->and($carrier->carrier)->toBe(RefCapabilitiesSharedCarrierV2::POSTNL);
+        ->and($carrier->carrier)->toBe(RefCapabilitiesSharedCarrierV2::Postnl->value);
 });
 
 it('returns null from find() when carrier is not in account', function () {
@@ -78,10 +78,10 @@ it('returns carrier from findOrFail() when found', function () {
     /** @var CarrierRepositoryInterface $repository */
     $repository = Pdk::get(CarrierRepositoryInterface::class);
 
-    $carrier = $repository->findOrFail(RefCapabilitiesSharedCarrierV2::POSTNL);
+    $carrier = $repository->findOrFail(RefCapabilitiesSharedCarrierV2::Postnl->value);
 
     expect($carrier)->toBeInstanceOf(Carrier::class)
-        ->and($carrier->carrier)->toBe(RefCapabilitiesSharedCarrierV2::POSTNL);
+        ->and($carrier->carrier)->toBe(RefCapabilitiesSharedCarrierV2::Postnl->value);
 });
 
 it('throws ModelNotFoundException from findOrFail() when carrier is not in account', function () {
@@ -102,13 +102,13 @@ it('returns a collection of matched carriers from findAll()', function () {
     $repository = Pdk::get(CarrierRepositoryInterface::class);
 
     $carriers = $repository->findAll([
-        RefCapabilitiesSharedCarrierV2::POSTNL,
-        RefCapabilitiesSharedCarrierV2::DPD,
+        RefCapabilitiesSharedCarrierV2::Postnl->value,
+        RefCapabilitiesSharedCarrierV2::Dpd->value,
     ]);
 
     expect($carriers)->toHaveCount(2)
-        ->and($carriers->firstWhere('carrier', RefCapabilitiesSharedCarrierV2::POSTNL))->not->toBeNull()
-        ->and($carriers->firstWhere('carrier', RefCapabilitiesSharedCarrierV2::DPD))->not->toBeNull();
+        ->and($carriers->firstWhere('carrier', RefCapabilitiesSharedCarrierV2::Postnl->value))->not->toBeNull()
+        ->and($carriers->firstWhere('carrier', RefCapabilitiesSharedCarrierV2::Dpd->value))->not->toBeNull();
 });
 
 it('silently skips unknown names in findAll()', function () {
@@ -118,12 +118,12 @@ it('silently skips unknown names in findAll()', function () {
     $repository = Pdk::get(CarrierRepositoryInterface::class);
 
     $carriers = $repository->findAll([
-        RefCapabilitiesSharedCarrierV2::POSTNL,
+        RefCapabilitiesSharedCarrierV2::Postnl->value,
         'UNKNOWN_CARRIER_XYZ',
     ]);
 
     expect($carriers)->toHaveCount(1)
-        ->and($carriers->first()->carrier)->toBe(RefCapabilitiesSharedCarrierV2::POSTNL);
+        ->and($carriers->first()->carrier)->toBe(RefCapabilitiesSharedCarrierV2::Postnl->value);
 });
 
 it('returns an empty collection from findAll() when all names are unknown', function () {
@@ -157,10 +157,10 @@ it('finds a carrier by its legacy name', function (string $legacyName, string $e
     expect($carrier)->toBeInstanceOf(Carrier::class)
         ->and($carrier->carrier)->toBe($expectedV2Name);
 })->with([
-    'postnl'    => ['postnl', RefCapabilitiesSharedCarrierV2::POSTNL],
-    'dpd'       => ['dpd', RefCapabilitiesSharedCarrierV2::DPD],
-    'bpost'     => ['bpost', RefCapabilitiesSharedCarrierV2::BPOST],
-    'dhlforyou' => ['dhlforyou', RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU],
+    'postnl'    => ['postnl', RefCapabilitiesSharedCarrierV2::Postnl->value],
+    'dpd'       => ['dpd', RefCapabilitiesSharedCarrierV2::Dpd->value],
+    'bpost'     => ['bpost', RefCapabilitiesSharedCarrierV2::Bpost->value],
+    'dhlforyou' => ['dhlforyou', RefCapabilitiesSharedCarrierV2::DhlForYou->value],
 ]);
 
 it('throws InvalidArgumentException from findByLegacyName() for an unknown legacy name', function () {
@@ -185,9 +185,9 @@ it('finds a carrier by its legacy numeric ID', function (int $legacyId, string $
     expect($carrier)->toBeInstanceOf(Carrier::class)
         ->and($carrier->carrier)->toBe($expectedV2Name);
 })->with([
-    'PostNL (id=1)' => [RefTypesCarrier::POSTNL, RefCapabilitiesSharedCarrierV2::POSTNL],
-    'bpost (id=2)'  => [RefTypesCarrier::BPOST, RefCapabilitiesSharedCarrierV2::BPOST],
-    'DPD (id=4)'    => [RefTypesCarrier::DPD, RefCapabilitiesSharedCarrierV2::DPD],
+    'PostNL (id=1)' => [RefTypesCarrier::Postnl->value, RefCapabilitiesSharedCarrierV2::Postnl->value],
+    'bpost (id=2)'  => [RefTypesCarrier::Bpost->value, RefCapabilitiesSharedCarrierV2::Bpost->value],
+    'DPD (id=4)'    => [RefTypesCarrier::Dpd->value, RefCapabilitiesSharedCarrierV2::Dpd->value],
 ]);
 
 it('throws InvalidArgumentException from findByLegacyId() for an unknown legacy ID', function () {
@@ -207,7 +207,7 @@ it('returns true from exists() for a carrier present in the account', function (
     /** @var CarrierRepositoryInterface $repository */
     $repository = Pdk::get(CarrierRepositoryInterface::class);
 
-    expect($repository->exists(RefCapabilitiesSharedCarrierV2::POSTNL))->toBeTrue();
+    expect($repository->exists(RefCapabilitiesSharedCarrierV2::Postnl->value))->toBeTrue();
 });
 
 it('returns false from exists() for a carrier not present in the account', function () {

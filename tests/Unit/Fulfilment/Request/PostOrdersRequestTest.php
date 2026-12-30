@@ -14,9 +14,9 @@ use MyParcelNL\Pdk\Fulfilment\Model\Shipment;
 use MyParcelNL\Pdk\Shipment\Model\CustomsDeclaration;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 use MyParcelNL\Pdk\Shipment\Model\RetailLocation;
-use MyParcelNL\Sdk\Client\Generated\OrderApi\Model\PickupAnyOfLocation;
+use MyParcelNL\Sdk\Client\Generated\Jane\EcommerceApi\Model\OrderShippingPickupAnyOf0LocationType as OrderApiLocationType;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
@@ -27,7 +27,7 @@ it('limits fulfilment customs descriptions without changing stored data or produ
     $recipient   = new ContactDetails(['cc' => CountryCodes::CC_US]);
     $shipment    = new Shipment([
         'carrier'            => factory(Carrier::class)
-            ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+            ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
             ->make(),
         'recipient'          => $recipient,
         'customsDeclaration' => new CustomsDeclaration([
@@ -64,7 +64,7 @@ it('sends the external product reference only for fulfilment customs items that 
         'invoiceAddress'     => $recipient,
         'shipment'           => new Shipment([
             'carrier'            => factory(Carrier::class)
-                ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                 ->make(),
             'recipient'          => $recipient,
             'customsDeclaration' => new CustomsDeclaration([
@@ -102,7 +102,7 @@ it('sends no pickup location type to the fulfilment api', function (?string $typ
         ->make();
     $shipment = new Shipment([
         'carrier'      => factory(Carrier::class)
-            ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+            ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
             ->make(),
         'recipient'    => new ContactDetails(['cc' => CountryCodes::CC_NL]),
         'pickup'       => $location,
@@ -126,7 +126,7 @@ it('sends no pickup location type to the fulfilment api', function (?string $typ
         ->not->toHaveKey('type')
         ->not->toHaveKey('location_type');
 })->with([
-    'parcel locker' => [PickupAnyOfLocation::TYPE_PARCEL_LOCKER],
+    'parcel locker' => [OrderApiLocationType::ParcelLocker->value],
     'no type'       => [null],
 ]);
 
@@ -135,14 +135,14 @@ it('sends no empty pickup location fields to the fulfilment api', function () {
         ->fromScratch()
         ->withLocationCode('215795')
         ->withCc(CountryCodes::CC_NL)
-        ->withType(PickupAnyOfLocation::TYPE_PARCEL_LOCKER)
+        ->withType(OrderApiLocationType::ParcelLocker->value)
         ->make();
     $order    = new Order([
         'externalIdentifier' => '1234',
         'invoiceAddress'     => new ContactDetails(['cc' => CountryCodes::CC_NL]),
         'shipment'           => new Shipment([
             'carrier'      => factory(Carrier::class)
-                ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                 ->make(),
             'recipient'    => new ContactDetails(['cc' => CountryCodes::CC_NL]),
             'pickup'       => $location,

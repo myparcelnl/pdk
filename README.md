@@ -129,7 +129,7 @@ Shipment options are managed through the `OrderOptionDefinitionInterface` system
 To add a new option:
 
 1. **Create a Definition class** in `src/App/Options/Definition/` extending `AbstractOrderOptionDefinition`. Implement:
-   - `getShipmentOptionsKey()` — the PDK-internal key, derived from `Str::camel(RefShipmentShipmentOptions::attributeMap()['sdk_key'])`
+   - `getShipmentOptionsKey()` — return `$this->getSdkShipmentOption('myNewOption')`, with the name of the property in the `RefShipmentShipmentOptions` model of the SDK. It throws an exception when the SDK has no such option
 2. **Register it** in the `orderOptionDefinitions` array in `config/pdk-business-logic.php`.
 3. **Optionally**, add a deprecated constant to `ShipmentOptions` if platform integrations reference the key directly.
 

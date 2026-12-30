@@ -15,8 +15,8 @@ use MyParcelNL\Pdk\Tests\Api\Response\ExamplePostIdsResponse;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
 use MyParcelNL\Pdk\Tests\Uses\UsesEachMockPdkInstance;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesCarrier;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesCarrier;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 
 usesShared(new UsesEachMockPdkInstance(), new UsesAccountMock());
@@ -62,7 +62,7 @@ it('creates return shipment', function (array $input) {
         'input' => [
             [
                 'id'                  => 65435213,
-                'carrier'             => ['id' => RefTypesCarrier::POSTNL],
+                'carrier'             => ['id' => RefTypesCarrier::Postnl->value],
                 'deliveryOptions'     => [
                     'date'            => '2022-07-10 16:00:00',
                     'shipmentOptions' => [
@@ -110,7 +110,7 @@ it('creates a valid request from a shipment collection', function ($input, $path
         'input' => [
             [
                 'id'                  => 65435213,
-                'carrier'             => ['id' => RefTypesCarrier::POSTNL],
+                'carrier'             => ['id' => RefTypesCarrier::Postnl->value],
                 'deliveryOptions'     => [
                     'date'            => '2022-07-10 16:00:00',
                     'shipmentOptions' => [

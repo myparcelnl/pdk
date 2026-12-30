@@ -11,7 +11,7 @@ use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageTypeV2;
 
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
@@ -59,7 +59,7 @@ it('supportsShipmentOption accepts a definition instance as well as a class stri
 it('supportsMailbox returns true when MAILBOX is in packageTypes', function () {
     $carrier = factory(Carrier::class)
         ->withCarrier('POSTNL')
-        ->withPackageTypes([RefShipmentPackageTypeV2::MAILBOX])
+        ->withPackageTypes([RefShipmentPackageTypeV2::Mailbox->value])
         ->make();
 
     /** @var CarrierValidationService $service */
@@ -71,7 +71,7 @@ it('supportsMailbox returns true when MAILBOX is in packageTypes', function () {
 it('supportsMailbox returns false when MAILBOX is not in packageTypes', function () {
     $carrier = factory(Carrier::class)
         ->withCarrier('POSTNL')
-        ->withPackageTypes([RefShipmentPackageTypeV2::PACKAGE])
+        ->withPackageTypes([RefShipmentPackageTypeV2::Package->value])
         ->make();
 
     /** @var CarrierValidationService $service */
@@ -83,7 +83,7 @@ it('supportsMailbox returns false when MAILBOX is not in packageTypes', function
 it('supportsDigitalStamp returns true when DIGITAL_STAMP is in packageTypes', function () {
     $carrier = factory(Carrier::class)
         ->withCarrier('POSTNL')
-        ->withPackageTypes([RefShipmentPackageTypeV2::DIGITAL_STAMP])
+        ->withPackageTypes([RefShipmentPackageTypeV2::DigitalStamp->value])
         ->make();
 
     /** @var CarrierValidationService $service */
@@ -95,7 +95,7 @@ it('supportsDigitalStamp returns true when DIGITAL_STAMP is in packageTypes', fu
 it('supportsDigitalStamp returns false when DIGITAL_STAMP is not in packageTypes', function () {
     $carrier = factory(Carrier::class)
         ->withCarrier('POSTNL')
-        ->withPackageTypes([RefShipmentPackageTypeV2::PACKAGE])
+        ->withPackageTypes([RefShipmentPackageTypeV2::Package->value])
         ->make();
 
     /** @var CarrierValidationService $service */

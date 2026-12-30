@@ -10,7 +10,7 @@ use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Proposition\Service\PropositionService;
 use MyParcelNL\Pdk\Tests\Factory\Contract\FactoryInterface;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
 
 /**
  * @template T of ProductSettings
@@ -57,7 +57,7 @@ final class ProductSettingsFactory extends AbstractSettingsModelFactory
             ->withExportSignature(TriStateService::ENABLED)
             ->withExternalProductReference('catalog_item_abc123def456g')
             ->withFitInMailbox(0)
-            ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE);
+            ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value);
     }
 
     /**
@@ -66,7 +66,7 @@ final class ProductSettingsFactory extends AbstractSettingsModelFactory
     public function withMailboxOptions(): self
     {
         return $this
-            ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX)
+            ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value)
             ->withFitInMailbox(3);
     }
 

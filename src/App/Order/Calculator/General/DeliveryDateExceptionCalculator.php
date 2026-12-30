@@ -6,14 +6,14 @@ namespace MyParcelNL\Pdk\App\Order\Calculator\General;
 
 use MyParcelNL\Pdk\App\Order\Calculator\AbstractPdkOrderOptionCalculator;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 
 final class DeliveryDateExceptionCalculator extends AbstractPdkOrderOptionCalculator
 {
     // @TODO: deliveryDate is not part of capabilities but considered validation metadata — needs a different API endpoint
     private const CARRIERS_WITHOUT_DELIVERY_DATE = [
-        RefCapabilitiesSharedCarrierV2::BPOST,
-        RefCapabilitiesSharedCarrierV2::DPD,
+        RefCapabilitiesSharedCarrierV2::Bpost->value,
+        RefCapabilitiesSharedCarrierV2::Dpd->value,
     ];
 
     public function calculate(): void

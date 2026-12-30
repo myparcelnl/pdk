@@ -17,9 +17,9 @@ use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
 use RuntimeException;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
@@ -97,7 +97,7 @@ it('instantiates delivery options with pickup location', function () {
     $deliveryOptions = new DeliveryOptions(
         [
             'date'           => new DateTime('+1 day'),
-            'deliveryType'   => ApiMapperService::forDeliveryType()->legacyNameFromV2Name(RefTypesDeliveryTypeV2::PICKUP),
+            'deliveryType'   => ApiMapperService::forDeliveryType()->legacyNameFromV2Name(RefTypesDeliveryTypeV2::Pickup->value),
             'pickupLocation' => new RetailLocation(['cc' => CountryCodes::CC_NL]),
         ]
     );
@@ -148,7 +148,7 @@ it('resolves to shop default carrier when stored carrier is unset', function () 
     /** @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface $repo */
     $repo    = Pdk::get(PdkAccountRepositoryInterface::class);
     $account = $repo->getAccount();
-    $account->shops->first()->defaultCarrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $account->shops->first()->defaultCarrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
     $repo->store($account);
 
     $deliveryOptions = new DeliveryOptions();
@@ -156,7 +156,7 @@ it('resolves to shop default carrier when stored carrier is unset', function () 
     expect($deliveryOptions->carrier)
         ->toBeInstanceOf(Carrier::class)
         ->and($deliveryOptions->carrier->carrier)
-        ->toBe(RefCapabilitiesSharedCarrierV2::POSTNL);
+        ->toBe(RefCapabilitiesSharedCarrierV2::Postnl->value);
 });
 
 // Site 5: when carrier attribute is unset and shop has no default, throws RuntimeException.

@@ -15,12 +15,12 @@ use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
 use MyParcelNL\Pdk\Settings\Model\CarrierSettings;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
 usesShared(
@@ -34,19 +34,19 @@ beforeEach(function () {
     foreach ([
         CarrierSettings::ID => [
             'POSTNL' => [
-                SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::MORNING)  => 1.3,
-                SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::STANDARD) => 4.5,
-                SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::EVENING)  => 3,
+                SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::Morning->value)  => 1.3,
+                SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::Standard->value) => 4.5,
+                SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::Evening->value)  => 3,
                 SettingKey::priceDeliveryType(DeliveryOptions::DELIVERY_OPTION_MONDAY)   => 1.5,
-                SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::SAME_DAY)  => 8.2,
-                SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::PICKUP)           => 0.5,
+                SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::SameDay->value)  => 8.2,
+                SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::Pickup->value)           => 0.5,
 
                 (new OnlyRecipientDefinition())->getPriceSettingsKey() => 0.7,
                 (new SignatureDefinition())->getPriceSettingsKey()      => 1.1,
                 (new PriorityDeliveryDefinition())->getPriceSettingsKey() => 2.2,
 
-                SettingKey::pricePackageType(RefShipmentPackageTypeV2::DIGITAL_STAMP) => 3.6,
-                SettingKey::pricePackageType(RefShipmentPackageTypeV2::MAILBOX)      => 4.8,
+                SettingKey::pricePackageType(RefShipmentPackageTypeV2::DigitalStamp->value) => 3.6,
+                SettingKey::pricePackageType(RefShipmentPackageTypeV2::Mailbox->value)      => 4.8,
             ],
         ],
     ] as $id => $values) {
@@ -76,7 +76,7 @@ it('calculates fees based on delivery options', function (array $input, array $e
     ],
 
     'delivery type pickup' => [
-        'input'       => [DeliveryOptions::DELIVERY_TYPE => ApiMapperService::forDeliveryType()->legacyNameFromV2Name(RefTypesDeliveryTypeV2::PICKUP)],
+        'input'       => [DeliveryOptions::DELIVERY_TYPE => ApiMapperService::forDeliveryType()->legacyNameFromV2Name(RefTypesDeliveryTypeV2::Pickup->value)],
         'expectation' => [
             [
                 'id'          => 'delivery_type_pickup',
@@ -87,7 +87,7 @@ it('calculates fees based on delivery options', function (array $input, array $e
     ],
 
     'delivery type evening' => [
-        'input'       => [DeliveryOptions::DELIVERY_TYPE => ShipmentDefsDeliveryOptionsDeliveryNameV2::EVENING],
+        'input'       => [DeliveryOptions::DELIVERY_TYPE => ShipmentDefsDeliveryOptionsDeliveryNameV2::Evening->value],
         'expectation' => [
             [
                 'id'          => 'delivery_type_evening',
@@ -98,7 +98,7 @@ it('calculates fees based on delivery options', function (array $input, array $e
     ],
 
     'delivery type morning' => [
-        'input'       => [DeliveryOptions::DELIVERY_TYPE => ShipmentDefsDeliveryOptionsDeliveryNameV2::MORNING],
+        'input'       => [DeliveryOptions::DELIVERY_TYPE => ShipmentDefsDeliveryOptionsDeliveryNameV2::Morning->value],
         'expectation' => [
             [
                 'id'          => 'delivery_type_morning',
@@ -109,7 +109,7 @@ it('calculates fees based on delivery options', function (array $input, array $e
     ],
 
     'delivery type standard' => [
-        'input'       => [DeliveryOptions::DELIVERY_TYPE => ShipmentDefsDeliveryOptionsDeliveryNameV2::STANDARD],
+        'input'       => [DeliveryOptions::DELIVERY_TYPE => ShipmentDefsDeliveryOptionsDeliveryNameV2::Standard->value],
         'expectation' => [
             [
                 'id'          => 'delivery_type_standard',

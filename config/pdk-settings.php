@@ -24,8 +24,8 @@ use MyParcelNL\Pdk\Settings\SettingsManager;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
 use MyParcelNL\Pdk\Shipment\Model\DropOffDay;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
 
 use function DI\factory;
 use function DI\value;
@@ -44,58 +44,58 @@ return [
                 SettingsManager::KEY_ALL => [
                     // ----- Delivery types -----
                     SettingKey::allow(DeliveryOptions::DELIVERY_OPTION_ALLOW_HOME)                                     => true, // master toggle
-                    SettingKey::allow(RefTypesDeliveryTypeV2::EVENING)                       => true,
+                    SettingKey::allow(RefTypesDeliveryTypeV2::Evening->value)                => true,
                     SettingKey::allow(DeliveryOptions::DELIVERY_OPTION_MONDAY)               => true,
-                    SettingKey::allow(RefTypesDeliveryTypeV2::MORNING)                       => true,
-                    SettingKey::allow(RefTypesDeliveryTypeV2::PICKUP)                        => true,
+                    SettingKey::allow(RefTypesDeliveryTypeV2::Morning->value)                => true,
+                    SettingKey::allow(RefTypesDeliveryTypeV2::Pickup->value)                 => true,
                     (new SameDayDeliveryDefinition())->getAllowSettingsKey()                 => true,
                     (new SaturdayDeliveryDefinition())->getAllowSettingsKey()                => true,
-                    SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::EVENING)            => 0,
-                    SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::EXPRESS)            => 0,
-                    SettingKey::priceDeliveryType(DeliveryOptions::DELIVERY_OPTION_MONDAY)    => 0,
-                    SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::MORNING)            => 0,
-                    SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::PICKUP)             => 0,
-                    SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::SAME_DAY)           => 0,
-                    SettingKey::priceDeliveryType(DeliveryOptions::DELIVERY_OPTION_SATURDAY)  => 0,
-                    SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::STANDARD)           => 0,
+                    SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::Evening->value)       => 0,
+                    SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::Express->value)       => 0,
+                    SettingKey::priceDeliveryType(DeliveryOptions::DELIVERY_OPTION_MONDAY)      => 0,
+                    SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::Morning->value)       => 0,
+                    SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::Pickup->value)        => 0,
+                    SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::SameDay->value)       => 0,
+                    SettingKey::priceDeliveryType(DeliveryOptions::DELIVERY_OPTION_SATURDAY)    => 0,
+                    SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::Standard->value)      => 0,
 
                     // ----- Package types -----
-                    SettingKey::pricePackageType(RefShipmentPackageTypeV2::DIGITAL_STAMP)     => 0,
-                    SettingKey::pricePackageType(RefShipmentPackageTypeV2::MAILBOX)           => 0,
+                    SettingKey::pricePackageType(RefShipmentPackageTypeV2::DigitalStamp->value) => 0,
+                    SettingKey::pricePackageType(RefShipmentPackageTypeV2::Mailbox->value)      => 0,
 
                     // ----- Shipment options -----
-                    (new AgeCheckDefinition())->getCarrierSettingsKey()                       => false,
-                    (new DirectReturnDefinition())->getCarrierSettingsKey()                   => false,
-                    (new FreshFoodDefinition())->getCarrierSettingsKey()                      => false,
-                    (new FrozenDefinition())->getCarrierSettingsKey()                         => false,
-                    (new InsuranceDefinition())->getCarrierSettingsKey()                      => false,
-                    CarrierSettings::EXPORT_INSURANCE_FROM_AMOUNT                             => 0,
-                    CarrierSettings::EXPORT_INSURANCE_PRICE_PERCENTAGE                        => 100,
-                    CarrierSettings::EXPORT_INSURANCE_UP_TO                                   => 0,
-                    CarrierSettings::EXPORT_INSURANCE_UP_TO_EU                                => 0,
-                    CarrierSettings::EXPORT_INSURANCE_UP_TO_ROW                               => 0,
-                    CarrierSettings::EXPORT_INSURANCE_UP_TO_UNIQUE                            => 0,
-                    (new LargeFormatDefinition())->getCarrierSettingsKey()                    => false,
-                    (new OnlyRecipientDefinition())->getAllowSettingsKey()                    => true,
-                    (new OnlyRecipientDefinition())->getCarrierSettingsKey()                  => false,
-                    (new OnlyRecipientDefinition())->getPriceSettingsKey()                    => 0,
-                    (new ReceiptCodeDefinition())->getCarrierSettingsKey()                    => false,
-                    CarrierSettings::EXPORT_RETURN_LARGE_FORMAT                               => false,
-                    CarrierSettings::EXPORT_RETURN_PACKAGE_TYPE                               => DeliveryOptions::DEFAULT_PACKAGE_TYPE_NAME,
-                    (new SignatureDefinition())->getAllowSettingsKey()                        => true,
-                    (new SignatureDefinition())->getCarrierSettingsKey()                      => false,
-                    (new SignatureDefinition())->getPriceSettingsKey()                        => 0,
+                    (new AgeCheckDefinition())->getCarrierSettingsKey()                         => false,
+                    (new DirectReturnDefinition())->getCarrierSettingsKey()                     => false,
+                    (new FreshFoodDefinition())->getCarrierSettingsKey()                        => false,
+                    (new FrozenDefinition())->getCarrierSettingsKey()                           => false,
+                    (new InsuranceDefinition())->getCarrierSettingsKey()                        => false,
+                    CarrierSettings::EXPORT_INSURANCE_FROM_AMOUNT                               => 0,
+                    CarrierSettings::EXPORT_INSURANCE_PRICE_PERCENTAGE                          => 100,
+                    CarrierSettings::EXPORT_INSURANCE_UP_TO                                     => 0,
+                    CarrierSettings::EXPORT_INSURANCE_UP_TO_EU                                  => 0,
+                    CarrierSettings::EXPORT_INSURANCE_UP_TO_ROW                                 => 0,
+                    CarrierSettings::EXPORT_INSURANCE_UP_TO_UNIQUE                              => 0,
+                    (new LargeFormatDefinition())->getCarrierSettingsKey()                      => false,
+                    (new OnlyRecipientDefinition())->getAllowSettingsKey()                      => true,
+                    (new OnlyRecipientDefinition())->getCarrierSettingsKey()                    => false,
+                    (new OnlyRecipientDefinition())->getPriceSettingsKey()                      => 0,
+                    (new ReceiptCodeDefinition())->getCarrierSettingsKey()                      => false,
+                    CarrierSettings::EXPORT_RETURN_LARGE_FORMAT                                 => false,
+                    CarrierSettings::EXPORT_RETURN_PACKAGE_TYPE                                 => DeliveryOptions::DEFAULT_PACKAGE_TYPE_NAME,
+                    (new SignatureDefinition())->getAllowSettingsKey()                          => true,
+                    (new SignatureDefinition())->getCarrierSettingsKey()                        => false,
+                    (new SignatureDefinition())->getPriceSettingsKey()                          => 0,
 
                     // ----- Other carrier-level settings -----
-                    CarrierSettings::CUTOFF_TIME                                              => '17:00',
-                    CarrierSettings::CUTOFF_TIME_SAME_DAY                                     => '09:00',
-                    CarrierSettings::DEFAULT_PACKAGE_TYPE                                     => DeliveryOptions::DEFAULT_PACKAGE_TYPE_NAME,
-                    CarrierSettings::DELIVERY_DAYS_WINDOW                                     => 7,
-                    CarrierSettings::DELIVERY_OPTIONS_ENABLED                                 => true,
-                    CarrierSettings::DELIVERY_OPTIONS_ENABLED_FOR_BACKORDERS                  => false,
-                    CarrierSettings::DIGITAL_STAMP_DEFAULT_WEIGHT                             => 0,
-                    CarrierSettings::DROP_OFF_DELAY                                           => 0,
-                    CarrierSettings::DROP_OFF_POSSIBILITIES                                   => [
+                    CarrierSettings::CUTOFF_TIME                                                => '17:00',
+                    CarrierSettings::CUTOFF_TIME_SAME_DAY                                       => '09:00',
+                    CarrierSettings::DEFAULT_PACKAGE_TYPE                                       => DeliveryOptions::DEFAULT_PACKAGE_TYPE_NAME,
+                    CarrierSettings::DELIVERY_DAYS_WINDOW                                       => 7,
+                    CarrierSettings::DELIVERY_OPTIONS_ENABLED                                   => true,
+                    CarrierSettings::DELIVERY_OPTIONS_ENABLED_FOR_BACKORDERS                    => false,
+                    CarrierSettings::DIGITAL_STAMP_DEFAULT_WEIGHT                               => 0,
+                    CarrierSettings::DROP_OFF_DELAY                                             => 0,
+                    CarrierSettings::DROP_OFF_POSSIBILITIES                                     => [
                         'dropOffDays'           => array_map(static function (int $weekday) {
                             return [
                                 'cutoffTime'        => '17:00:00',

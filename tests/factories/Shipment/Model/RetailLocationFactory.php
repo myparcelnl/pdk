@@ -8,7 +8,7 @@ namespace MyParcelNL\Pdk\Shipment\Model;
 
 use MyParcelNL\Pdk\Tests\Factory\Contract\FactoryInterface;
 use MyParcelNL\Pdk\Tests\Factory\Model\AbstractModelFactory;
-use MyParcelNL\Sdk\Client\Generated\OrderApi\Model\PickupAnyOfLocation;
+use MyParcelNL\Sdk\Client\Generated\Jane\EcommerceApi\Model\OrderShippingPickupAnyOf0LocationType as OrderApiLocationType;
 
 /**
  * @template T of RetailLocation
@@ -45,7 +45,7 @@ final class RetailLocationFactory extends AbstractModelFactory
             ->withLocationCode('215700')
             ->withLocationName('Berghain')
             ->withRetailNetworkId('BGHN-01')
-            ->withType(PickupAnyOfLocation::TYPE_PARCEL_POINT);
+            ->withType(OrderApiLocationType::ParcelPoint->value);
     }
 
     public function inTheNetherlands(): self
@@ -59,7 +59,7 @@ final class RetailLocationFactory extends AbstractModelFactory
             ->withLocationCode('215795')
             ->withLocationName('Phone House Aalsmeer')
             ->withRetailNetworkId('PNPNL-01')
-            ->withType(PickupAnyOfLocation::TYPE_PARCEL_LOCKER);
+            ->withType(OrderApiLocationType::ParcelLocker->value);
     }
 
     protected function createDefault(): FactoryInterface

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Base\Support;
 
+use BackedEnum;
 use MyParcelNL\Pdk\Base\Contract\Arrayable;
 use MyParcelNL\Sdk\Support\Str;
 use Throwable;
@@ -139,6 +140,19 @@ class Utils
         }
 
         return $input;
+    }
+
+    /**
+     * Return the value of a single backed enum, or of each one in an array. Other types of values are returned as-is,
+     * so this method supports values that an API returns but that are not yet in the corresponding enum classes.
+     */
+    public static function enumValue(mixed $value): mixed
+    {
+        if (is_array($value)) {
+            return array_map([self::class, 'enumValue'], $value);
+        }
+
+        return $value instanceof BackedEnum ? $value->value : $value;
     }
 
     /**

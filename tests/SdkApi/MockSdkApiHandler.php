@@ -4,66 +4,88 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\Tests\SdkApi;
 
-use GuzzleHttp\Handler\MockHandler;
-use GuzzleHttp\Psr7\Response;
+use OutOfBoundsException;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Centrally managed GuzzleHttp MockHandler for all SdkApi service mocks.
+ * Answers the requests of all SdkApi services from a queue, and keeps the requests.
  *
- * Tests enqueue GuzzleHttp\Psr7\Response instances (or SdkJsonResponse subclasses)
- * before executing code that triggers SdkApi calls:
+ * MockPdkConfig binds its HTTP client, so no SdkApi service can send a request to the live API. Add the responses
+ * before you run the code that sends the requests:
  *
  *   MockSdkApiHandler::enqueue(new ExampleContractDefinitionsResponse());
  *
- * UsesSdkApiMock resets the handler before and after each test so unconsumed
- * responses never bleed across tests.
+ * To simulate a connection error, add new MockResponse('', ['error' => 'Connection timed out']).
+ *
+ * UsesSdkApiMock resets the queue before and after each test.
  */
 final class MockSdkApiHandler
 {
     /**
-     * @var null|\GuzzleHttp\Handler\MockHandler
+     * @var MockResponse[]
      */
-    private static $handler = null;
+    private static array $responses = [];
 
     /**
-     * Append one or more responses to the queue.
-     *
-     * @param  \GuzzleHttp\Psr7\Response ...$responses
-     *
-     * @return void
+     * @var array{method: string, url: string, headers: array<string, string>, body: string}[]
      */
-    public static function enqueue(Response ...$responses): void
+    private static array $requests = [];
+
+    public static function createHttpClient(): HttpClientInterface
     {
-        self::getHandler()->append(...$responses);
+        return new MockHttpClient(static function (string $method, string $url, array $options): MockResponse {
+            self::$requests[] = [
+                'method'  => $method,
+                'url'     => $url,
+                'headers' => array_map(
+                    // Symfony keeps each header as a list of lines, such as ['Accept: application/json'].
+                    static fn (array $lines): string => explode(': ', $lines[0], 2)[1] ?? '',
+                    $options['normalized_headers']
+                ),
+                'body'    => (string) ($options['body'] ?? ''),
+            ];
+
+            return array_shift(self::$responses)
+                ?? throw new OutOfBoundsException("No response in the queue for $method $url");
+        });
+    }
+
+    public static function enqueue(MockResponse ...$responses): void
+    {
+        array_push(self::$responses, ...$responses);
     }
 
     /**
-     * Clear the handler's response queue in-place.
-     * Called by UsesSdkApiMock before and after each test.
+     * Get the requests that were sent since the last reset. The names of the headers are in lower case.
      *
-     * Must clear the existing instance rather than replacing it, because
-     * MockSdkClientFactory captures the handler reference at construction
-     * time (via HandlerStack). Replacing the static would leave the Client
-     * pointing at a stale, empty handler.
-     *
-     * @return void
+     * @return array{method: string, url: string, headers: array<string, string>, body: string}[]
      */
+    public static function getRequests(): array
+    {
+        return self::$requests;
+    }
+
+    /**
+     * Get the decoded JSON body of the last request.
+     */
+    public static function getLastRequestBody(): ?array
+    {
+        return json_decode(end(self::$requests)['body'] ?? '', true);
+    }
+
+    /**
+     * Count the responses that no request has used.
+     */
+    public static function count(): int
+    {
+        return count(self::$responses);
+    }
+
     public static function reset(): void
     {
-        self::getHandler()->reset();
-    }
-
-    /**
-     * Return the shared MockHandler, lazily initialising it on first access.
-     *
-     * @return \GuzzleHttp\Handler\MockHandler
-     */
-    public static function getHandler(): MockHandler
-    {
-        if (null === self::$handler) {
-            self::$handler = new MockHandler();
-        }
-
-        return self::$handler;
+        self::$responses = [];
+        self::$requests  = [];
     }
 }

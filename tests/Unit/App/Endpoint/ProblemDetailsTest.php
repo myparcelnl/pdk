@@ -181,3 +181,21 @@ it('implements Arrayable interface', function () {
 
     expect($problemDetails)->toBeInstanceOf(\MyParcelNL\Pdk\Base\Contract\Arrayable::class);
 });
+
+it('has a request id and separate errors', function () {
+    $error          = new ProblemDetails('urn:problem:invalid-address', 'Invalid address', 422, null, '/city');
+    $problemDetails = new ProblemDetails('about:blank', 'Error', 422, null, null, '12345', [$error]);
+
+    expect($problemDetails->getRequestId())
+        ->toBe('12345')
+        ->and($problemDetails->getErrors())
+        ->toBe([$error])
+        ->and($problemDetails->toArray())
+        ->toBe([
+            'type'       => 'about:blank',
+            'status'     => 422,
+            'title'      => 'Error',
+            'request_id' => '12345',
+            'errors'     => [$error->toArray()],
+        ]);
+});

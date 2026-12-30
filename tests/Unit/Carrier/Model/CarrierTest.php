@@ -13,8 +13,8 @@ use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Proposition\Proposition;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
 use MyParcelNL\Pdk\Tests\Uses\UsesEachMockPdkInstance;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 
 use function MyParcelNL\Pdk\Tests\factory;
@@ -46,12 +46,12 @@ it('creates carrier with SDK-backed properties', function (int $propositionId) {
 
 it('creates carrier using factory with capabilities', function () {
     $carrier = factory(Carrier::class)
-        ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+        ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
         ->withPackageTypes(['PACKAGE', 'MAILBOX'])
         ->withDeliveryTypes(['STANDARD_DELIVERY', 'MORNING_DELIVERY'])
         ->make();
 
-    expect($carrier->carrier)->toBe(RefCapabilitiesSharedCarrierV2::POSTNL)
+    expect($carrier->carrier)->toBe(RefCapabilitiesSharedCarrierV2::Postnl->value)
         ->and($carrier->packageTypes)->toBe(['PACKAGE', 'MAILBOX'])
         ->and($carrier->deliveryTypes)->toBe(['STANDARD_DELIVERY', 'MORNING_DELIVERY']);
 });
@@ -145,7 +145,7 @@ it('factory can set option as required', function () {
         ->withOptionRequired('requiresSignature')
         ->make();
 
-    expect($carrier->options->getRequiresSignature()->getIsRequired())->toBeTrue();
+    expect($carrier->options->requiresSignature->isRequired)->toBeTrue();
 });
 
 it('factory can set option as selected by default', function () {
@@ -154,7 +154,7 @@ it('factory can set option as selected by default', function () {
         ->withOptionSelectedByDefault('requiresSignature')
         ->make();
 
-    expect($carrier->options->getRequiresSignature()->getIsSelectedByDefault())->toBeTrue();
+    expect($carrier->options->requiresSignature->isSelectedByDefault)->toBeTrue();
 });
 
 it('factory can set option as both required and selected by default', function () {
@@ -164,66 +164,14 @@ it('factory can set option as both required and selected by default', function (
         ->withOptionSelectedByDefault('requiresSignature')
         ->make();
 
-    $option = $carrier->options->getRequiresSignature();
+    $option = $carrier->options->requiresSignature;
 
-    expect($option->getIsRequired())->toBeTrue()
-        ->and($option->getIsSelectedByDefault())->toBeTrue();
-});
-
-it('returns option metadata for a capabilities key', function () {
-    $carrier = factory(Carrier::class)
-        ->withAllCapabilities()
-        ->make();
-
-    $option = $carrier->getOptionMetadata('requiresSignature');
-
-    expect($option)->not->toBeNull()
-        ->and(method_exists($option, 'getIsRequired'))->toBeTrue()
-        ->and(method_exists($option, 'getIsSelectedByDefault'))->toBeTrue();
-});
-
-it('returns null metadata for unknown capabilities key', function () {
-    $carrier = factory(Carrier::class)
-        ->withAllCapabilities()
-        ->make();
-
-    expect($carrier->getOptionMetadata('nonExistentOption'))->toBeNull();
-});
-
-it('returns null metadata when carrier has no options', function () {
-    $carrier = factory(Carrier::class)
-        ->withMinimalCapabilities()
-        ->make();
-
-    expect($carrier->getOptionMetadata('requiresSignature'))->toBeNull();
-});
-
-it('returns correct metadata when option isRequired is true', function () {
-    $carrier = factory(Carrier::class)
-        ->withAllCapabilities()
-        ->withOptionRequired('requiresSignature')
-        ->make();
-
-    $option = $carrier->getOptionMetadata('requiresSignature');
-
-    expect($option->getIsRequired())->toBeTrue()
-        ->and($option->getIsSelectedByDefault())->not->toBeTrue();
-});
-
-it('returns correct metadata when option isSelectedByDefault is true', function () {
-    $carrier = factory(Carrier::class)
-        ->withAllCapabilities()
-        ->withOptionSelectedByDefault('requiresSignature')
-        ->make();
-
-    $option = $carrier->getOptionMetadata('requiresSignature');
-
-    expect($option->getIsRequired())->not->toBeTrue()
-        ->and($option->getIsSelectedByDefault())->toBeTrue();
+    expect($option->isRequired)->toBeTrue()
+        ->and($option->isSelectedByDefault)->toBeTrue();
 });
 
 it('reports support only for carriers known to this PDK version', function () {
-    expect(Carrier::isSupported(RefCapabilitiesSharedCarrierV2::POSTNL))->toBeTrue()
+    expect(Carrier::isSupported(RefCapabilitiesSharedCarrierV2::Postnl->value))->toBeTrue()
         ->and(Carrier::isSupported('UNSUPPORTED_FUTURE_CARRIER'))->toBeFalse()
         ->and(Carrier::isSupported(''))->toBeFalse();
 });

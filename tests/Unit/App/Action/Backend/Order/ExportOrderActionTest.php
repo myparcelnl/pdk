@@ -54,17 +54,17 @@ use MyParcelNL\Pdk\Tests\Uses\UsesSettingsMock;
 use MyParcelNL\Pdk\App\Order\Collection\PdkOrderLineCollection;
 use MyParcelNL\Pdk\Shipment\Model\ShipmentOptions;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageType;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesCarrier;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageType;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesCarrier;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryType;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryType;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
@@ -400,8 +400,8 @@ it('does not add export options when carrier lacks the capability', function (bo
     // Build a carrier with NO options capabilities — only package + delivery types
     $fakeCarrier = factory(Carrier::class)
         ->withCarrier('POSTNL')
-        ->withPackageTypes([RefShipmentPackageTypeV2::PACKAGE])
-        ->withDeliveryTypes([RefTypesDeliveryTypeV2::STANDARD])
+        ->withPackageTypes([RefShipmentPackageTypeV2::Package->value])
+        ->withDeliveryTypes([RefTypesDeliveryTypeV2::Standard->value])
         ->withOptions([]) // no shipment options at all
         ->make();
 
@@ -483,10 +483,10 @@ it('exports order with return large format setting enabled without adding option
 it('exports multiple orders in a batch with per-shipment option resolution', function () {
     // Enable allow toggles so CapabilitiesOptionCalculator does not gate export options.
     factory(Settings::class)
-        ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL, factory(CarrierSettings::class)
+        ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value, factory(CarrierSettings::class)
             ->withAllowSignature(true)
             ->withAllowOnlyRecipient(true))
-        ->withCarrier(RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU, factory(CarrierSettings::class)
+        ->withCarrier(RefCapabilitiesSharedCarrierV2::DhlForYou->value, factory(CarrierSettings::class)
             ->withAllowSignature(true))
         ->store();
 
@@ -495,16 +495,16 @@ it('exports multiple orders in a batch with per-shipment option resolution', fun
             // Order 0: PostNL mailbox — package type should be MAILBOX (2), no delivery-specific options
             factory(PdkOrder::class)
                 ->withDeliveryOptions([
-                    'carrier'     => RefCapabilitiesSharedCarrierV2::POSTNL,
-                    'packageType' => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                    'carrier'     => RefCapabilitiesSharedCarrierV2::Postnl->value,
+                    'packageType' => ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
                 ])
                 ->withLines(factory(PdkOrderLineCollection::class, 1)->eachWith(['quantity' => 5])),
             // Order 1: PostNL evening with explicit signature + only_recipient
             factory(PdkOrder::class)
                 ->withDeliveryOptions(
                     factory(DeliveryOptions::class)
-                        ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
-                        ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::EVENING)
+                        ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
+                        ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::Evening->value)
                         ->withDate('2077-10-23 09:47:51')
                         ->withShipmentOptions(
                             factory(ShipmentOptions::class)
@@ -516,7 +516,7 @@ it('exports multiple orders in a batch with per-shipment option resolution', fun
             factory(PdkOrder::class)
                 ->withDeliveryOptions(
                     factory(DeliveryOptions::class)
-                        ->withCarrier(RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU)
+                        ->withCarrier(RefCapabilitiesSharedCarrierV2::DhlForYou->value)
                         ->withShipmentOptions(
                             factory(ShipmentOptions::class)
                                 ->withAgeCheck(TriStateService::ENABLED)
@@ -542,11 +542,11 @@ it('exports multiple orders in a batch with per-shipment option resolution', fun
     expect($shipments)->toHaveLength(3);
 
     // Order 0: mailbox package type, no signature
-    expect($shipments[0]['options']['package_type'])->toBe(RefShipmentPackageType::MAILBOX)
+    expect($shipments[0]['options']['package_type'])->toBe(RefShipmentPackageType::Mailbox->value)
         ->and($shipments[0]['options'])->not->toHaveKey('signature');
 
     // Order 1: evening delivery type, signature and only_recipient present
-    expect($shipments[1]['options']['delivery_type'])->toBe(RefTypesDeliveryType::EVENING)
+    expect($shipments[1]['options']['delivery_type'])->toBe(RefTypesDeliveryType::Evening->value)
         ->and($shipments[1]['options']['signature'])->toBe(1)
         ->and($shipments[1]['options']['only_recipient'])->toBe(1);
 
@@ -808,13 +808,13 @@ it('adds api errors as notifications if shipment export fails', function () {
     $errorResponse = new ExamplePostShipmentsValidationErrorResponse();
     MockApi::enqueue($errorResponse);
 
-    factory(CarrierSettings::class, RefCapabilitiesSharedCarrierV2::POSTNL)->store();
+    factory(CarrierSettings::class, RefCapabilitiesSharedCarrierV2::Postnl->value)->store();
     factory(PdkOrder::class)
         ->withExternalIdentifier('error')
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
-                ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
-                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::EVENING)
+                ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
+                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::Evening->value)
         )
         ->store();
 
@@ -857,7 +857,7 @@ it('exports order and directly returns barcode if concept shipments is off', fun
 
     factory(Settings::class)
         ->withOrder(factory(OrderSettings::class)->withConceptShipments(false))
-        ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+        ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
         ->store();
 
     $collection = factory(PdkOrderCollection::class, 1)
@@ -893,7 +893,7 @@ it('exports as shipments under order v2 (hybrid: V2 fulfilment continues externa
     TestBootstrapper::hasSubscriptionFeatures([PdkAccountFeaturesService::FEATURE_ORDER_MANAGEMENT]);
 
     factory(Settings::class)
-        ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+        ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
         ->store();
 
     $collection = factory(PdkOrderCollection::class, 1)
@@ -930,7 +930,7 @@ it(
         TestBootstrapper::hasSubscriptionFeatures([]);
 
         factory(CarrierSettings::class)
-            ->withId((string) RefTypesCarrier::POSTNL)
+            ->withId((string) RefTypesCarrier::Postnl->value)
             ->withExportSignature(false)
             ->store();
 
@@ -992,14 +992,14 @@ it(
         TestBootstrapper::hasSubscriptionFeatures([]);
 
         factory(CarrierSettings::class)
-            ->withId((string) RefTypesCarrier::POSTNL)
+            ->withId((string) RefTypesCarrier::Postnl->value)
             ->store();
 
         $order = factory(PdkOrder::class)
             ->withOrderDate('2020-01-01T00:00:00+00:00')
             ->withDeliveryOptions(
                 factory(DeliveryOptions::class)
-                    ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::EVENING)
+                    ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::Evening->value)
             )
             ->withShippingAddress($shippingAddress)
             ->store()
@@ -1172,9 +1172,9 @@ it(
                                 ->withCarrier(
                                     factory(Carrier::class)
                                         ->fromPostNL()
-                                        ->withPackageTypes([RefShipmentPackageTypeV2::MAILBOX])
+                                        ->withPackageTypes([RefShipmentPackageTypeV2::Mailbox->value])
                                 )
-                                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX)
+                                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value)
                         )
                 );
             }, // factory
@@ -1182,7 +1182,7 @@ it(
             true, // carrierHasInternationalMailboxAllowed
             // Carrier supports mailbox internationally and account has the contract — package type should be mailbox
             function (array $shipment) {
-                expect($shipment['options']['package_type'])->toBe(RefShipmentPackageType::MAILBOX);
+                expect($shipment['options']['package_type'])->toBe(RefShipmentPackageType::Mailbox->value);
             }, // assertions
         ],
     ])

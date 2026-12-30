@@ -45,9 +45,9 @@ final class CapabilitiesDefaultHelper implements OptionDefinitionHelperInterface
 
         $carrier = $this->order->deliveryOptions->carrier;
 
-        $option = $carrier->getOptionMetadata($capabilitiesKey);
+        $option = $carrier->options->{$capabilitiesKey} ?? null;
 
-        if ($option && ($option->getIsRequired() || $option->getIsSelectedByDefault())) {
+        if (($option->isRequired ?? false) || ($option->isSelectedByDefault ?? false)) {
             return TriStateService::ENABLED;
         }
 

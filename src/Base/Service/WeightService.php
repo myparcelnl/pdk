@@ -13,16 +13,16 @@ use MyParcelNL\Pdk\Facade\Settings;
 use MyParcelNL\Pdk\Settings\Model\OrderSettings;
 use MyParcelNL\Pdk\Shipment\Model\PackageType;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageTypeV2;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 
 class WeightService implements WeightServiceInterface
 {
     private const PACKAGE_TYPE_EMPTY_WEIGHT_MAP = [
-        RefShipmentPackageTypeV2::PACKAGE       => OrderSettings::EMPTY_PARCEL_WEIGHT,
-        RefShipmentPackageTypeV2::SMALL_PACKAGE => OrderSettings::EMPTY_PACKAGE_SMALL_WEIGHT,
-        RefShipmentPackageTypeV2::MAILBOX       => OrderSettings::EMPTY_MAILBOX_WEIGHT,
-        RefShipmentPackageTypeV2::DIGITAL_STAMP => OrderSettings::EMPTY_DIGITAL_STAMP_WEIGHT,
+        RefShipmentPackageTypeV2::Package->value      => OrderSettings::EMPTY_PARCEL_WEIGHT,
+        RefShipmentPackageTypeV2::SmallPackage->value => OrderSettings::EMPTY_PACKAGE_SMALL_WEIGHT,
+        RefShipmentPackageTypeV2::Mailbox->value      => OrderSettings::EMPTY_MAILBOX_WEIGHT,
+        RefShipmentPackageTypeV2::DigitalStamp->value => OrderSettings::EMPTY_DIGITAL_STAMP_WEIGHT,
     ];
 
     /**

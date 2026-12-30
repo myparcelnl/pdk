@@ -18,9 +18,9 @@ use MyParcelNL\Pdk\Shipment\Model\CustomsDeclaration;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageTypeV2;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\mockPdkProperty;
 use function MyParcelNL\Pdk\Tests\usesShared;
@@ -70,43 +70,43 @@ it('calculates weight', function (
 
         return [
             'package' => [
-                'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+                'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value,
                 'manualWeight' => null,
                 'totalWeight'  => $orderLinesWeight + 200,
             ],
 
             'package with manual weight' => [
-                'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+                'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value,
                 'manualWeight' => 300,
                 'totalWeight'  => 300,
             ],
 
             'package small' => [
-                'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::SMALL_PACKAGE,
+                'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::SmallPackage->value,
                 'manualWeight' => null,
                 'totalWeight'  => $orderLinesWeight + 75,
             ],
 
             'mailbox' => [
-                'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
                 'manualWeight' => null,
                 'totalWeight'  => $orderLinesWeight + 100,
             ],
 
             'digital stamp' => [
-                'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::DIGITAL_STAMP,
+                'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::DigitalStamp->value,
                 'manualWeight' => null,
                 'totalWeight'  => $orderLinesWeight + 50,
             ],
 
             'digital stamp with manual weight' => [
-                'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::DIGITAL_STAMP,
+                'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::DigitalStamp->value,
                 'manualWeight' => 225,
                 'totalWeight'  => 225,
             ],
 
             'letter' => [
-                'packageType'  => ApiMapperService::forPackageType()->legacyNameFromV2Name(RefShipmentPackageTypeV2::UNFRANKED),
+                'packageType'  => ApiMapperService::forPackageType()->legacyNameFromV2Name(RefShipmentPackageTypeV2::Unfranked->value),
                 'manualWeight' => null,
                 'totalWeight'  => $orderLinesWeight,
             ],

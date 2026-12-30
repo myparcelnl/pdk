@@ -19,7 +19,7 @@ use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Carrier\Model\CarrierFactory;
 use MyParcelNL\Pdk\Tests\Factory\Model\AbstractModelFactory;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
 use function MyParcelNL\Pdk\Tests\factory;
 
 /**
@@ -70,7 +70,7 @@ final class ShipmentFactory extends AbstractModelFactory
         return $this->withDeliveryOptions(
             factory(DeliveryOptions::class)
                 ->withPickupLocation(factory(RetailLocation::class)->inEU())
-                ->withDeliveryType(ApiMapperService::forDeliveryType()->legacyNameFromV2Name(RefTypesDeliveryTypeV2::PICKUP))
+                ->withDeliveryType(ApiMapperService::forDeliveryType()->legacyNameFromV2Name(RefTypesDeliveryTypeV2::Pickup->value))
         );
     }
 
@@ -82,7 +82,7 @@ final class ShipmentFactory extends AbstractModelFactory
         return $this->withDeliveryOptions(
             factory(DeliveryOptions::class)
                 ->withPickupLocation(factory(RetailLocation::class)->inTheNetherlands())
-                ->withDeliveryType(ApiMapperService::forDeliveryType()->legacyNameFromV2Name(RefTypesDeliveryTypeV2::PICKUP))
+                ->withDeliveryType(ApiMapperService::forDeliveryType()->legacyNameFromV2Name(RefTypesDeliveryTypeV2::Pickup->value))
         );
     }
 

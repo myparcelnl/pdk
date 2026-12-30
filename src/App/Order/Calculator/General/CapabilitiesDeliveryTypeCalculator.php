@@ -7,10 +7,11 @@ namespace MyParcelNL\Pdk\App\Order\Calculator\General;
 use MyParcelNL\Pdk\App\Order\Calculator\AbstractPdkOrderOptionCalculator;
 use MyParcelNL\Pdk\App\Order\Model\PdkOrder;
 use MyParcelNL\Pdk\Base\Support\Arr;
+use MyParcelNL\Pdk\Base\Support\Utils;
 use MyParcelNL\Pdk\Carrier\Service\CapabilitiesValidationService;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
 use MyParcelNL\Sdk\Services\Capabilities\SupportedCapabilitiesFilter;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 
@@ -49,19 +50,16 @@ final class CapabilitiesDeliveryTypeCalculator extends AbstractPdkOrderOptionCal
 
         // Cache key: cc+carrier+package_type — same shape as the package-type calc's calls.
         $capabilities = $this->capabilitiesService->getRepository()->getCapabilities([
-            'carrier'      => $carrier->carrier,
-            'recipient'    => $this->capabilitiesRecipient(),
-            'package_type' => $v2PackageType,
+            'carrier'     => $carrier->carrier,
+            'recipient'   => $this->capabilitiesRecipient(),
+            'packageType' => $v2PackageType,
         ]);
-        $capability = $capabilities[0] ?? null;
 
-        // SDK declares getDeliveryTypes() as non-nullable enum array, but at runtime returns
-        // string constants and may be null when the API omits the field — coalesce defensively.
-        $supportedV2Types = $capability ? ($capability->getDeliveryTypes() ?? []) : []; // @phpstan-ignore-line
+        $supportedV2Types = Utils::enumValue($capabilities[0]->deliveryTypes ?? []);
 
         $currentV2DeliveryType = ApiMapperService::forDeliveryType()->v2NameFromLegacyName((string) $deliveryOptions->deliveryType);
 
-        if ($currentV2DeliveryType && in_array($currentV2DeliveryType, $supportedV2Types, true)) { // @phpstan-ignore-line SDK enum type vs runtime string
+        if ($currentV2DeliveryType && in_array($currentV2DeliveryType, $supportedV2Types, true)) {
             return;
         }
 
@@ -78,8 +76,8 @@ final class CapabilitiesDeliveryTypeCalculator extends AbstractPdkOrderOptionCal
     {
         $mapper = ApiMapperService::forDeliveryType();
 
-        if (in_array(RefTypesDeliveryTypeV2::STANDARD, $supportedV2Types, true)) {
-            return $mapper->legacyNameFromV2Name(RefTypesDeliveryTypeV2::STANDARD)
+        if (in_array(RefTypesDeliveryTypeV2::Standard->value, $supportedV2Types, true)) {
+            return $mapper->legacyNameFromV2Name(RefTypesDeliveryTypeV2::Standard->value)
                 ?? DeliveryOptions::DEFAULT_DELIVERY_TYPE_NAME;
         }
 

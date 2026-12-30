@@ -15,7 +15,7 @@ use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleCapabilitiesResponse;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
@@ -45,7 +45,7 @@ function seedEnabledCarriers(array $carrierNames): void
 }
 
 it('takes the highest defined max weight when one carrier has no max defined', function () {
-    seedEnabledCarriers([RefCapabilitiesSharedCarrierV2::POSTNL, RefCapabilitiesSharedCarrierV2::BPOST]);
+    seedEnabledCarriers([RefCapabilitiesSharedCarrierV2::Postnl->value, RefCapabilitiesSharedCarrierV2::Bpost->value]);
 
     MockSdkApiHandler::enqueue(new ExampleCapabilitiesResponse([
         [
@@ -84,7 +84,7 @@ it('takes the highest defined max weight when one carrier has no max defined', f
 });
 
 it('returns null when no carrier in the response defines a max weight', function () {
-    seedEnabledCarriers([RefCapabilitiesSharedCarrierV2::POSTNL]);
+    seedEnabledCarriers([RefCapabilitiesSharedCarrierV2::Postnl->value]);
 
     MockSdkApiHandler::enqueue(new ExampleCapabilitiesResponse([
         [
@@ -109,7 +109,7 @@ it('returns null when no carrier in the response defines a max weight', function
 it('excludes weights from carriers without delivery options enabled', function () {
     // Only POSTNL is enabled in shop settings; BPOST has a heavier defined max
     // but should not contribute to the per-type aggregation.
-    seedEnabledCarriers([RefCapabilitiesSharedCarrierV2::POSTNL]);
+    seedEnabledCarriers([RefCapabilitiesSharedCarrierV2::Postnl->value]);
 
     MockSdkApiHandler::enqueue(new ExampleCapabilitiesResponse([
         [
@@ -155,7 +155,7 @@ it('excludes weights from carriers without delivery options enabled', function (
 it('includes weights from all carriers when filter is opted out', function () {
     // POSTNL is the only enabled carrier in settings, but the opt-out flag
     // bypasses the filter so BPOST's heavier max still contributes.
-    seedEnabledCarriers([RefCapabilitiesSharedCarrierV2::POSTNL]);
+    seedEnabledCarriers([RefCapabilitiesSharedCarrierV2::Postnl->value]);
 
     MockSdkApiHandler::enqueue(new ExampleCapabilitiesResponse([
         [
@@ -236,7 +236,7 @@ it('supportsReturns is false when /capabilities (direction: INBOUND) returns an 
  *
  * @param  array $capabilityArray Raw shape matching ExampleCapabilitiesResponse entries
  *
- * @return \MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseCapabilityV2
+ * @return \MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseCapabilityV2
  */
 function fetchCapability(array $capabilityArray)
 {
@@ -245,8 +245,8 @@ function fetchCapability(array $capabilityArray)
     /** @var CapabilitiesValidationService $service */
     $service      = Pdk::get(CapabilitiesValidationService::class);
     $capabilities = $service->getRepository()->getCapabilities([
-        'recipient'    => ['country_code' => 'NL'],
-        'package_type' => 'PACKAGE',
+        'recipient'    => ['countryCode' => 'NL'],
+        'packageType'  => 'PACKAGE',
         // Unique nonce so each test gets its own cache key
         '__test_nonce' => uniqid('cap', true),
     ]);

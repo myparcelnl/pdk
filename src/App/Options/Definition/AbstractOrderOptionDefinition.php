@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\App\Options\Definition;
 
+use InvalidArgumentException;
 use MyParcelNL\Pdk\App\Options\Contract\OrderOptionDefinitionInterface;
 use MyParcelNL\Pdk\Base\Support\SettingKey;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentShipmentOptions;
 use MyParcelNL\Sdk\Services\Mapping\ShipmentOptionMapper;
 use MyParcelNL\Sdk\Support\Str;
 
@@ -26,10 +28,9 @@ abstract class AbstractOrderOptionDefinition implements OrderOptionDefinitionInt
      * These keys correspond to the legacy API naming used by the shipment-, order v1,
      * delivery-options and other legacy API endpoints.
      *
-     * By default, derived from the SDK's RefShipmentShipmentOptions::attributeMap() via
-     * Str::camel(). Override with a string if the PDK key differs from the SDK key's
-     * camelCase equivalent, or return null if this definition does not represent a shipment
-     * option (e.g. product-only settings like CountryOfOrigin).
+     * Return the name of the property in the RefShipmentShipmentOptions model of the SDK. Return null
+     * if this definition does not represent a shipment option (e.g. product-only settings like
+     * CountryOfOrigin).
      *
      * When null, all derived settings keys also return null automatically, and the option
      * will not appear on the ShipmentOptions model.
@@ -60,9 +61,10 @@ abstract class AbstractOrderOptionDefinition implements OrderOptionDefinitionInt
         if (! array_key_exists($key, self::$capabilitiesKeys)) {
             $property = (new ShipmentOptionMapper())->v2PropertyFromName(Str::snake($key));
 
-            self::$capabilitiesKeys[$key] = null === $property
-                ? null
-                : RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2::attributeMap()[$property] ?? null;
+            self::$capabilitiesKeys[$key] = null !== $property
+                && property_exists(RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2::class, $property)
+                    ? $property
+                    : null;
         }
 
         return self::$capabilitiesKeys[$key];
@@ -176,7 +178,7 @@ abstract class AbstractOrderOptionDefinition implements OrderOptionDefinitionInt
      *
      * Override for options whose value is not a tri-state, such as an amount.
      *
-     * @param  null|\MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseOptionsOptionV2|\MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseOptionsInsuranceOptionV2 $capabilityOption
+     * @param  null|\MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseOptionsOptionV2|\MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseOptionsInsuranceOptionV2 $capabilityOption
      *         This option's entry in the capabilities response for the shipment, or null when the
      *         response has no entry for it. The default implementation does not use it.
      *
@@ -185,5 +187,24 @@ abstract class AbstractOrderOptionDefinition implements OrderOptionDefinitionInt
     public function getDefaultEnabledValue($capabilityOption): int
     {
         return TriStateService::ENABLED;
+    }
+
+    /**
+     * Return the name of a shipment option of the SDK. Use this in getShipmentOptionsKey(), so a misspelled option, or
+     * one that the SDK renames or removes, does not go unnoticed.
+     *
+     * @param  string $property Property of RefShipmentShipmentOptions, such as 'ageCheck'
+     *
+     * @throws \InvalidArgumentException When the SDK has no such shipment option
+     */
+    protected function getSdkShipmentOption(string $property): string
+    {
+        if (! array_key_exists($property, (new RefShipmentShipmentOptions())->definedProperties())) {
+            throw new InvalidArgumentException(
+                sprintf('%s has no shipment option "%s"', RefShipmentShipmentOptions::class, $property)
+            );
+        }
+
+        return $property;
     }
 }

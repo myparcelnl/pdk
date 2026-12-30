@@ -31,11 +31,11 @@ use MyParcelNL\Pdk\Tests\Uses\UsesMockEachLogger;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 use Psr\Log\LogLevel;
 
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\mockPdkProperty;
 use function MyParcelNL\Pdk\Tests\usesShared;
@@ -87,8 +87,8 @@ function calculateOrder(string $carrier, array $shipmentOptions = []): PdkOrder
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
                 ->withCarrier($carrier)
-                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE)
-                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::STANDARD)
+                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value)
+                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::Standard->value)
                 ->withShipmentOptions(
                     factory(ShipmentOptions::class)->with($shipmentOptions)
                 )
@@ -102,7 +102,7 @@ function calculateOrder(string $carrier, array $shipmentOptions = []): PdkOrder
 }
 
 it('sends isBusiness on the capabilities request based on the shipping address company', function (?string $company, bool $expected) {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     $reset = mockPdkProperty('orderCalculators', [CapabilitiesOptionCalculator::class]);
 
@@ -119,14 +119,14 @@ it('sends isBusiness on the capabilities request based on the shipping address c
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
                 ->withCarrier($carrier)
-                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE)
-                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::STANDARD)
+                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value)
+                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::Standard->value)
         )
         ->make();
 
     Pdk::get(PdkOrderOptionsServiceInterface::class)->calculate($order);
 
-    $body = json_decode((string) MockSdkApiHandler::getHandler()->getLastRequest()->getBody(), true);
+    $body = MockSdkApiHandler::getLastRequestBody();
 
     expect($body['recipient'])->toHaveKey('isBusiness', $expected);
 
@@ -137,7 +137,7 @@ it('sends isBusiness on the capabilities request based on the shipping address c
 ]);
 
 it('forces isRequired option to ENABLED', function () {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     $reset = mockPdkProperty('orderCalculators', [CapabilitiesOptionCalculator::class]);
 
@@ -168,7 +168,7 @@ it('forces isRequired option to ENABLED', function () {
 });
 
 it('applies requires: when option A is enabled and requires B, B is forced ENABLED', function () {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     $reset = mockPdkProperty('orderCalculators', [CapabilitiesOptionCalculator::class]);
 
@@ -212,7 +212,7 @@ it('applies requires: when option A is enabled and requires B, B is forced ENABL
 });
 
 it('applies excludes: when option A is enabled and excludes B, B is forced DISABLED', function () {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     $reset = mockPdkProperty('orderCalculators', [CapabilitiesOptionCalculator::class]);
 
@@ -256,7 +256,7 @@ it('applies excludes: when option A is enabled and excludes B, B is forced DISAB
 });
 
 it('forces DISABLED for options not present in capabilities response', function () {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     $reset = mockPdkProperty('orderCalculators', [CapabilitiesOptionCalculator::class]);
 
@@ -281,7 +281,7 @@ it('forces DISABLED for options not present in capabilities response', function 
 });
 
 it('cascades requires: A requires B, B requires C, all get enabled', function () {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     $reset = mockPdkProperty('orderCalculators', [CapabilitiesOptionCalculator::class]);
 
@@ -335,7 +335,7 @@ it('cascades requires: A requires B, B requires C, all get enabled', function ()
 });
 
 it('sets contract ID from capabilities on delivery options', function () {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     $reset = mockPdkProperty('orderCalculators', [CapabilitiesOptionCalculator::class]);
 
@@ -361,7 +361,7 @@ it('sets contract ID from capabilities on delivery options', function () {
 it('forces option ENABLED when capabilities says isRequired, even if merchant allowX is false', function () {
     // Merchant `allow*` flags only affect checkout display (DeliveryOptionsService);
     // at order-processing time capabilities have final say so the order remains exportable.
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     $reset = mockPdkProperty('orderCalculators', [CapabilitiesOptionCalculator::class]);
 
@@ -392,7 +392,7 @@ it('forces option ENABLED when capabilities says isRequired, even if merchant al
 });
 
 it('allows option when carrier settings allow it and capabilities include it', function () {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     $reset = mockPdkProperty('orderCalculators', [CapabilitiesOptionCalculator::class]);
 
@@ -424,7 +424,7 @@ it('allows option when carrier settings allow it and capabilities include it', f
 });
 
 it('disables every shipment option when the carrier capability is missing for the combination', function () {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     $reset = mockPdkProperty('orderCalculators', [CapabilitiesOptionCalculator::class]);
 
@@ -457,8 +457,8 @@ it('disables every shipment option when the carrier capability is missing for th
     $reset();
 });
 
-it('logs a warning when a definition references a capabilities key that has no SDK getter', function () {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+it('logs a warning when a definition references a capabilities key that the SDK does not have', function () {
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     $resetCalculators = mockPdkProperty('orderCalculators', [CapabilitiesOptionCalculator::class]);
     $resetDefinitions = mockPdkProperty('orderOptionDefinitions', [new InvalidCapabilityKeyDefinition()]);
@@ -471,8 +471,8 @@ it('logs a warning when a definition references a capabilities key that has no S
         ->withCarrier($carrier, [(new SignatureDefinition())->getAllowSettingsKey() => true])
         ->store();
 
-    // Capabilities response with at least one option present, so $capability->getOptions()
-    // returns a non-null object and getCapabilityOption() is reached.
+    // Capabilities response with at least one option present, so $capability->options
+    // is an object and getCapabilityOption() is reached.
     MockSdkApiHandler::enqueue(new ExampleCapabilitiesResponse([
         capabilityResult($carrier, 100, [
             'requiresSignature' => [
@@ -495,8 +495,7 @@ it('logs a warning when a definition references a capabilities key that has no S
     }));
 
     expect($matching)->toHaveCount(1)
-        ->and($matching[0]['context']['capabilitiesKey'])->toBe('nonExistentCapabilityKey')
-        ->and($matching[0]['context']['expectedGetter'])->toBe('getNonExistentCapabilityKey');
+        ->and($matching[0]['context']['capabilitiesKey'])->toBe('nonExistentCapabilityKey');
 
     $resetDefinitions();
     $resetCalculators();
@@ -508,7 +507,7 @@ it('applies what insurance requires only when the calculated insured amount is a
     int $expectedInsurance,
     int $expectedRequiredOption
 ) {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     factory(Carrier::class)
         ->withAllCapabilities($carrier)
@@ -560,8 +559,8 @@ it('applies what insurance requires only when the calculated insured amount is a
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
                 ->withCarrier($carrier)
-                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE)
-                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::STANDARD)
+                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value)
+                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::Standard->value)
                 ->withShipmentOptions(factory(ShipmentOptions::class)->with(['insurance' => $orderInsurance]))
         )
         ->withLines([
@@ -591,7 +590,7 @@ it('gives insurance the carrier amount when the capabilities switch it on', func
     array $orderOptions,
     int $expectedInsurance
 ) {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     factory(Carrier::class)
         ->withAllCapabilities($carrier)
@@ -638,8 +637,8 @@ it('gives insurance the carrier amount when the capabilities switch it on', func
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
                 ->withCarrier($carrier)
-                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE)
-                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::STANDARD)
+                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value)
+                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::Standard->value)
                 ->withShipmentOptions(factory(ShipmentOptions::class)->with($orderOptions))
         )
         ->withLines([

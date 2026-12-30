@@ -12,7 +12,6 @@ use MyParcelNL\Pdk\Facade\Actions;
 use MyParcelNL\Pdk\Facade\Logger;
 use MyParcelNL\Pdk\Facade\Notifications;
 use MyParcelNL\Pdk\Notification\Model\Notification;
-use MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\CapabilitiesService;
 use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
 use MyParcelNL\Pdk\Settings\Model\AccountSettings;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -32,23 +31,15 @@ class SwitchToProductionApiAction implements ActionInterface
     private $settingsRepository;
 
     /**
-     * @var \MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\CapabilitiesService
-     */
-    private $capabilitiesService;
-
-    /**
      * @param  \MyParcelNL\Pdk\Api\Contract\ApiServiceInterface                    $apiService
      * @param  \MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface    $settingsRepository
-     * @param  \MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\CapabilitiesService $capabilitiesService
      */
     public function __construct(
         ApiServiceInterface            $apiService,
-        PdkSettingsRepositoryInterface $settingsRepository,
-        CapabilitiesService            $capabilitiesService
+        PdkSettingsRepositoryInterface $settingsRepository
     ) {
         $this->apiService          = $apiService;
         $this->settingsRepository  = $settingsRepository;
-        $this->capabilitiesService = $capabilitiesService;
     }
 
     /**
@@ -64,11 +55,6 @@ class SwitchToProductionApiAction implements ActionInterface
 
             // Store the environment preference in database (no cache files)
             $this->updateAccountSettings(['environment' => Config::ENVIRONMENT_PRODUCTION]);
-
-            // Push the freshly-saved environment onto SDK clients whose Configuration host
-            // was frozen at DI-resolution time, so subsequent calls within this request hit
-            // the production host instead of acceptance.
-            $this->capabilitiesService->refreshApiConfig();
 
             Logger::info('API URL successfully switched back to production environment');
 

@@ -14,7 +14,7 @@ use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Carrier\Model\CarrierFactory;
 use MyParcelNL\Pdk\Tests\Factory\Contract\FactoryInterface;
 use MyParcelNL\Pdk\Tests\Factory\Model\AbstractModelFactory;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 
 use function MyParcelNL\Pdk\Tests\factory;
 
@@ -78,7 +78,7 @@ final class ShopFactory extends AbstractModelFactory
      */
     public function withAllCarriers(): self
     {
-        $carrierNames = RefCapabilitiesSharedCarrierV2::getAllowableEnumValues();
+        $carrierNames = array_column(RefCapabilitiesSharedCarrierV2::cases(), 'value');
         $carrierFactories = factory(CarrierCollection::class);
 
         foreach ($carrierNames as $name) {
@@ -97,7 +97,7 @@ final class ShopFactory extends AbstractModelFactory
     {
         return $this->withName('Test Shop')
             ->withAllCarriers()
-            ->withDefaultCarrier(RefCapabilitiesSharedCarrierV2::POSTNL);
+            ->withDefaultCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value);
     }
 
     /**

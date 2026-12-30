@@ -23,9 +23,9 @@ use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
 
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
 use MyParcelNL\Sdk\Services\Capabilities\SupportedCapabilitiesFilter;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 use function MyParcelNL\Pdk\Tests\factory;
@@ -65,7 +65,7 @@ beforeEach(function () {
         ],
     ];
 
-    foreach (RefShipmentPackageTypeV2::getAllowableEnumValues() as $packageType) {
+    foreach (array_column(RefShipmentPackageTypeV2::cases(), 'value') as $packageType) {
         if (! SupportedCapabilitiesFilter::isPackageTypeSupported($packageType)) {
             continue;
         }
@@ -81,7 +81,7 @@ it(
         ?CarrierFactory $carrierFactory = null,
         ?callable       $carrierSettingsFactoryCb = null
     ) {
-        $resolvedCarrierFactory = $carrierFactory ?? factory(Carrier::class)->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL);
+        $resolvedCarrierFactory = $carrierFactory ?? factory(Carrier::class)->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value);
         $fakeCarrier            = $resolvedCarrierFactory->make();
 
         $carrierSettingsFactory = factory(CarrierSettings::class, $fakeCarrier->carrier)
@@ -153,7 +153,7 @@ it(
                         'weight'        => 500,
                         'isDeliverable' => true,
                         'settings'      => [
-                            ProductSettings::PACKAGE_TYPE => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                            ProductSettings::PACKAGE_TYPE => ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
                         ],
                     ],
                 ],
@@ -173,7 +173,7 @@ it(
                         'weight'        => 500,
                         'isDeliverable' => true,
                         'settings'      => [
-                            ProductSettings::PACKAGE_TYPE => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                            ProductSettings::PACKAGE_TYPE => ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
                         ],
                     ],
                 ],
@@ -194,7 +194,7 @@ it(
                         'isDeliverable' => true,
                         'settings'      => [
                             ProductSettings::FIT_IN_MAILBOX => 5,
-                            ProductSettings::PACKAGE_TYPE   => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                            ProductSettings::PACKAGE_TYPE   => ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
                         ],
                     ],
                 ],
@@ -214,7 +214,7 @@ it(
                         'weight'        => 500,
                         'isDeliverable' => true,
                         'settings'      => [
-                            ProductSettings::PACKAGE_TYPE => ShipmentResponsesDeliveryOptionsPackageTypeV2::DIGITAL_STAMP,
+                            ProductSettings::PACKAGE_TYPE => ShipmentResponsesDeliveryOptionsPackageTypeV2::DigitalStamp->value,
                         ],
                     ],
                 ],
@@ -234,7 +234,7 @@ it(
                         'weight'        => 500,
                         'isDeliverable' => true,
                         'settings'      => [
-                            ProductSettings::PACKAGE_TYPE => ApiMapperService::forPackageType()->legacyNameFromV2Name(RefShipmentPackageTypeV2::UNFRANKED),
+                            ProductSettings::PACKAGE_TYPE => ApiMapperService::forPackageType()->legacyNameFromV2Name(RefShipmentPackageTypeV2::Unfranked->value),
                         ],
                     ],
                 ],
@@ -254,7 +254,7 @@ it(
                         'weight'        => 500,
                         'isDeliverable' => true,
                         'settings'      => [
-                            ProductSettings::PACKAGE_TYPE => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                            ProductSettings::PACKAGE_TYPE => ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
                         ],
                     ],
                 ],
@@ -297,14 +297,14 @@ it('falls back to package when international mailbox is disabled by merchant set
                     'isDeliverable' => true,
                     'settings'      => [
                         ProductSettings::FIT_IN_MAILBOX => 5,
-                        ProductSettings::PACKAGE_TYPE   => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                        ProductSettings::PACKAGE_TYPE   => ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
                     ],
                 ],
             ],
         ],
     ]));
 
-    expect($result['packageType'])->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE);
+    expect($result['packageType'])->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value);
 });
 
 it('uses international mailbox price when shipping address is non-local', function () {
@@ -335,7 +335,7 @@ it('uses international mailbox price when shipping address is non-local', functi
                     'isDeliverable' => true,
                     'settings'      => [
                         ProductSettings::FIT_IN_MAILBOX => 5,
-                        ProductSettings::PACKAGE_TYPE   => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                        ProductSettings::PACKAGE_TYPE   => ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
                     ],
                 ],
             ],

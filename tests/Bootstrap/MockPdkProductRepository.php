@@ -9,7 +9,7 @@ use MyParcelNL\Pdk\App\Order\Model\PdkProduct;
 use MyParcelNL\Pdk\App\Order\Repository\AbstractPdkPdkProductRepository;
 use MyParcelNL\Pdk\Settings\Model\ProductSettings;
 use RuntimeException;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
 
 class MockPdkProductRepository extends AbstractPdkPdkProductRepository
 {
@@ -32,7 +32,7 @@ class MockPdkProductRepository extends AbstractPdkPdkProductRepository
             'weight'             => 5000,
             'settings'           => [
                 ProductSettings::CUSTOMS_CODE => '4321',
-                ProductSettings::PACKAGE_TYPE => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                ProductSettings::PACKAGE_TYPE => ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
             ],
         ],
         [
@@ -42,7 +42,7 @@ class MockPdkProductRepository extends AbstractPdkPdkProductRepository
             'weight'             => 6000,
             'settings'           => [
                 ProductSettings::CUSTOMS_CODE => '666',
-                ProductSettings::PACKAGE_TYPE => ShipmentResponsesDeliveryOptionsPackageTypeV2::DIGITAL_STAMP,
+                ProductSettings::PACKAGE_TYPE => ShipmentResponsesDeliveryOptionsPackageTypeV2::DigitalStamp->value,
             ],
         ],
     ];

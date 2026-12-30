@@ -23,7 +23,7 @@ use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 
 usesShared(new UsesMockPdkInstance(), new UsesAccountMock());
@@ -89,7 +89,7 @@ it(
         function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
-                    ->withCarrier(RefTypesCarrierV2::POSTNL)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     ->withRecipient(DEFAULT_INPUT_RECIPIENT)
             );
         }, // shipmentCollectionFactory
@@ -98,7 +98,7 @@ it(
         function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
-                    ->withCarrier(RefTypesCarrierV2::POSTNL)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     ->withRecipient(
                         array_merge(DEFAULT_INPUT_RECIPIENT, [
                             'address1' => 'Tuinstraat',
@@ -113,7 +113,7 @@ it(
         function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
-                    ->withCarrier(RefTypesCarrierV2::POSTNL)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     ->withRecipient(
                         array_merge(DEFAULT_INPUT_RECIPIENT, [
                             'address1' => 'Tuinstraat',
@@ -127,7 +127,7 @@ it(
         function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
-                    ->withCarrier(RefTypesCarrierV2::POSTNL)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     ->withDeliveryOptions(
                         factory(DeliveryOptions::class)->withDate('2000-07-10 16:00:00')
                     )
@@ -140,7 +140,7 @@ it(
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
                     ->withDeliveryOptionsWithPickupLocationInTheNetherlands()
-                    ->withCarrier(RefTypesCarrierV2::POSTNL)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     ->withRecipient(DEFAULT_INPUT_RECIPIENT)
             );
         }, // shipmentCollectionFactory
@@ -150,7 +150,7 @@ it(
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
                     ->withCustomsDeclaration(factory(CustomsDeclaration::class))
-                    ->withCarrier(RefTypesCarrierV2::POSTNL)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     ->withRecipient(['cc' => CountryCodes::CC_CA] + DEFAULT_INPUT_RECIPIENT)
             );
         }, // shipmentCollectionFactory
@@ -159,7 +159,7 @@ it(
         function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
-                    ->withCarrier(RefTypesCarrierV2::POSTNL)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     ->withRecipient(['cc' => CountryCodes::CC_US] + DEFAULT_INPUT_RECIPIENT)
                     ->withCustomsDeclaration(factory(CustomsDeclaration::class)->withWeight(1000))
             );
@@ -169,7 +169,7 @@ it(
         function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
-                    ->withCarrier(RefTypesCarrierV2::POSTNL)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     ->withRecipient(['cc' => CountryCodes::CC_DE] + DEFAULT_INPUT_RECIPIENT)
                     ->withDeliveryOptionsWithPickupLocationInEU()
             );
@@ -179,7 +179,7 @@ it(
         function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
-                    ->withCarrier(RefTypesCarrierV2::POSTNL)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     ->withDeliveryOptions(
                         factory(DeliveryOptions::class)
                             ->withLabelAmount(2)
@@ -192,8 +192,8 @@ it(
     'multiple shipments'                          => [
         function () {
             return factory(ShipmentCollection::class)->push(
-                factory(Shipment::class)->withCarrier(RefTypesCarrierV2::POSTNL),
-                factory(Shipment::class)->withCarrier(RefTypesCarrierV2::DHL_FOR_YOU)
+                factory(Shipment::class)->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value),
+                factory(Shipment::class)->withCarrier(RefCapabilitiesSharedCarrierV2::DhlForYou->value)
             );
         }, // shipmentCollectionFactory
     ],
@@ -201,7 +201,7 @@ it(
         function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
-                    ->withCarrier(RefTypesCarrierV2::GLS)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Gls->value)
                     ->withRecipient(DEFAULT_INPUT_RECIPIENT)
             );
         }, // shipmentCollectionFactory
@@ -210,7 +210,7 @@ it(
         function () {
             return factory(ShipmentCollection::class)->push(
                 factory(Shipment::class)
-                    ->withCarrier(RefTypesCarrierV2::GLS)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Gls->value)
                     ->withDeliveryOptionsWithPickupLocationInTheNetherlands()
                     ->withRecipient(DEFAULT_INPUT_RECIPIENT)
             );
@@ -223,7 +223,7 @@ it('includes contract_id in request when contractId is set on shipment', functio
 
     $shipmentCollection = factory(ShipmentCollection::class)->push(
         factory(Shipment::class)
-            ->withCarrier(RefTypesCarrierV2::POSTNL)
+            ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
             ->withContractId('99887766')
             ->withRecipient(DEFAULT_INPUT_RECIPIENT)
     );
@@ -261,7 +261,7 @@ it('creates shipment', function ($input, $path, $query, $contentType) {
     'single shipment' => [
         'input'       => [
             [
-                'carrier'            => ['id' => RefTypesCarrierV2::POSTNL],
+                'carrier'            => ['id' => RefCapabilitiesSharedCarrierV2::Postnl->value],
                 'deliveryOptions'    => [
                     'date'            => '2022-07-10 16:00:00',
                     'shipmentOptions' => [
@@ -318,7 +318,7 @@ it('direct prints', function ($input, $printerGroupId, $accept) {
     'missing printer group'   => [
         'input'          => [
             [
-                'carrier'   => ['id' => RefTypesCarrierV2::POSTNL],
+                'carrier'   => ['id' => RefCapabilitiesSharedCarrierV2::Postnl->value],
                 'recipient' => DEFAULT_INPUT_RECIPIENT,
                 'sender'    => DEFAULT_INPUT_SENDER,
             ],
@@ -329,7 +329,7 @@ it('direct prints', function ($input, $printerGroupId, $accept) {
     'available printer group' => [
         'input'          => [
             [
-                'carrier'   => ['id' => RefTypesCarrierV2::POSTNL],
+                'carrier'   => ['id' => RefCapabilitiesSharedCarrierV2::Postnl->value],
                 'recipient' => DEFAULT_INPUT_RECIPIENT,
                 'sender'    => DEFAULT_INPUT_SENDER,
             ],

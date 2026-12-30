@@ -26,7 +26,7 @@ use MyParcelNL\Pdk\Tests\Factory\Contract\FactoryInterface;
 use MyParcelNL\Pdk\Tests\Factory\Model\AbstractModelFactory;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
 use function MyParcelNL\Pdk\Tests\factory;
 
 /**
@@ -120,7 +120,7 @@ final class PdkOrderFactory extends AbstractModelFactory
     {
         return $this->withDeliveryOptions(
             factory(DeliveryOptions::class)
-                ->withDeliveryType(ApiMapperService::forDeliveryType()->legacyNameFromV2Name(RefTypesDeliveryTypeV2::PICKUP))
+                ->withDeliveryType(ApiMapperService::forDeliveryType()->legacyNameFromV2Name(RefTypesDeliveryTypeV2::Pickup->value))
                 ->withPickupLocation($pickupLocation ?? factory(RetailLocation::class))
         );
     }

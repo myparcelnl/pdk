@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\App\Options;
 
+use MyParcelNL\Pdk\App\Options\Contract\OrderOptionDefinitionInterface;
 use MyParcelNL\Pdk\App\Order\Collection\PdkOrderLineCollection;
 use MyParcelNL\Pdk\App\Order\Contract\PdkOrderOptionsServiceInterface;
 use MyParcelNL\Pdk\App\Order\Model\PdkOrder;
@@ -20,6 +21,7 @@ use MyParcelNL\Pdk\Shipment\Model\ShipmentOptions;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentShipmentOptions;
 
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
@@ -33,6 +35,17 @@ use function MyParcelNL\Pdk\Tests\usesShared;
  */
 
 usesShared(new UsesMockPdkInstance(), new UsesAccountMock());
+
+it('uses shipment option keys that exist in the SDK', function () {
+    $sdkOptions = (new RefShipmentShipmentOptions())->definedProperties();
+    $keys       = array_filter(array_map(
+        static fn (OrderOptionDefinitionInterface $definition): ?string => $definition->getShipmentOptionsKey(),
+        Pdk::get('orderOptionDefinitions')
+    ));
+
+    expect($keys)->not->toBeEmpty()
+        ->and(array_diff($keys, array_keys($sdkOptions)))->toBe([]);
+});
 
 it('registers all definition-derived attributes on CarrierSettings', function () {
     $definitions     = Pdk::get('orderOptionDefinitions');

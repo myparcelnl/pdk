@@ -21,12 +21,12 @@ use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleCapabilitiesResponse;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
 
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\mockPdkProperty;
 use function MyParcelNL\Pdk\Tests\usesShared;
@@ -56,7 +56,7 @@ function deliveryTypeCapabilityResult(string $carrier, array $deliveryTypes): ar
 }
 
 it('keeps delivery type when it is supported by the carrier capability', function () {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     $reset = mockPdkProperty('orderCalculators', [CapabilitiesDeliveryTypeCalculator::class]);
 
@@ -74,7 +74,7 @@ it('keeps delivery type when it is supported by the carrier capability', functio
         ->store();
 
     MockSdkApiHandler::enqueue(new ExampleCapabilitiesResponse([
-        deliveryTypeCapabilityResult($carrier, [RefTypesDeliveryTypeV2::STANDARD, RefTypesDeliveryTypeV2::MORNING]),
+        deliveryTypeCapabilityResult($carrier, [RefTypesDeliveryTypeV2::Standard->value, RefTypesDeliveryTypeV2::Morning->value]),
     ]));
 
     $order = factory(PdkOrder::class)
@@ -82,8 +82,8 @@ it('keeps delivery type when it is supported by the carrier capability', functio
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
                 ->withCarrier($carrier)
-                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE)
-                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::MORNING)
+                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value)
+                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::Morning->value)
         )
         ->make();
 
@@ -91,13 +91,13 @@ it('keeps delivery type when it is supported by the carrier capability', functio
     $service  = Pdk::get(PdkOrderOptionsServiceInterface::class);
     $newOrder = $service->calculate($order);
 
-    expect($newOrder->deliveryOptions->deliveryType)->toBe(ShipmentDefsDeliveryOptionsDeliveryNameV2::MORNING);
+    expect($newOrder->deliveryOptions->deliveryType)->toBe(ShipmentDefsDeliveryOptionsDeliveryNameV2::Morning->value);
 
     $reset();
 });
 
 it('resets to standard when current delivery type is not supported', function () {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     $reset = mockPdkProperty('orderCalculators', [CapabilitiesDeliveryTypeCalculator::class]);
 
@@ -116,7 +116,7 @@ it('resets to standard when current delivery type is not supported', function ()
 
     // Carrier supports only STANDARD; order asks for EVENING → reset to STANDARD.
     MockSdkApiHandler::enqueue(new ExampleCapabilitiesResponse([
-        deliveryTypeCapabilityResult($carrier, [RefTypesDeliveryTypeV2::STANDARD]),
+        deliveryTypeCapabilityResult($carrier, [RefTypesDeliveryTypeV2::Standard->value]),
     ]));
 
     $order = factory(PdkOrder::class)
@@ -124,8 +124,8 @@ it('resets to standard when current delivery type is not supported', function ()
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
                 ->withCarrier($carrier)
-                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE)
-                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::EVENING)
+                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value)
+                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::Evening->value)
         )
         ->make();
 
@@ -133,13 +133,13 @@ it('resets to standard when current delivery type is not supported', function ()
     $service  = Pdk::get(PdkOrderOptionsServiceInterface::class);
     $newOrder = $service->calculate($order);
 
-    expect($newOrder->deliveryOptions->deliveryType)->toBe(ShipmentDefsDeliveryOptionsDeliveryNameV2::STANDARD);
+    expect($newOrder->deliveryOptions->deliveryType)->toBe(ShipmentDefsDeliveryOptionsDeliveryNameV2::Standard->value);
 
     $reset();
 });
 
-it('falls back to first available type when standard is not supported', function () {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+it('falls back to the first known type when standard is not supported, or to standard when no type is known', function (array $deliveryTypes, RefTypesDeliveryTypeV2 $expected) {
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     $reset = mockPdkProperty('orderCalculators', [CapabilitiesDeliveryTypeCalculator::class]);
 
@@ -156,9 +156,9 @@ it('falls back to first available type when standard is not supported', function
         ->withCarrier($carrier)
         ->store();
 
-    // Carrier supports only PICKUP; order asks for EVENING → no STANDARD, pick first listed (PICKUP).
+    // The order asks for EVENING, which the carrier does not support.
     MockSdkApiHandler::enqueue(new ExampleCapabilitiesResponse([
-        deliveryTypeCapabilityResult($carrier, [RefTypesDeliveryTypeV2::PICKUP]),
+        deliveryTypeCapabilityResult($carrier, $deliveryTypes),
     ]));
 
     $order = factory(PdkOrder::class)
@@ -166,8 +166,8 @@ it('falls back to first available type when standard is not supported', function
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
                 ->withCarrier($carrier)
-                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE)
-                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::EVENING)
+                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value)
+                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::Evening->value)
         )
         ->make();
 
@@ -175,13 +175,17 @@ it('falls back to first available type when standard is not supported', function
     $service  = Pdk::get(PdkOrderOptionsServiceInterface::class);
     $newOrder = $service->calculate($order);
 
-    expect($newOrder->deliveryOptions->deliveryType)->toBe(ApiMapperService::forDeliveryType()->legacyNameFromV2Name(RefTypesDeliveryTypeV2::PICKUP));
+    expect($newOrder->deliveryOptions->deliveryType)->toBe(ApiMapperService::forDeliveryType()->legacyNameFromV2Name($expected->value));
 
     $reset();
-});
+})->with([
+    'one known type'                     => [[RefTypesDeliveryTypeV2::Pickup->value], RefTypesDeliveryTypeV2::Pickup],
+    'an unknown type, then a known type' => [['NEW_DELIVERY', RefTypesDeliveryTypeV2::Pickup->value], RefTypesDeliveryTypeV2::Pickup],
+    'only an unknown type'               => [['NEW_DELIVERY'], RefTypesDeliveryTypeV2::Standard],
+]);
 
 it('resets to standard when carrier capability is missing entirely', function () {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
 
     $reset = mockPdkProperty('orderCalculators', [CapabilitiesDeliveryTypeCalculator::class]);
 
@@ -206,8 +210,8 @@ it('resets to standard when carrier capability is missing entirely', function ()
         ->withDeliveryOptions(
             factory(DeliveryOptions::class)
                 ->withCarrier($carrier)
-                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE)
-                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::EVENING)
+                ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value)
+                ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::Evening->value)
         )
         ->make();
 
@@ -215,7 +219,7 @@ it('resets to standard when carrier capability is missing entirely', function ()
     $service  = Pdk::get(PdkOrderOptionsServiceInterface::class);
     $newOrder = $service->calculate($order);
 
-    expect($newOrder->deliveryOptions->deliveryType)->toBe(ShipmentDefsDeliveryOptionsDeliveryNameV2::STANDARD);
+    expect($newOrder->deliveryOptions->deliveryType)->toBe(ShipmentDefsDeliveryOptionsDeliveryNameV2::Standard->value);
 
     $reset();
 });

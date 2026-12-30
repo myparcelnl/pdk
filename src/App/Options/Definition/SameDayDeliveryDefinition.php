@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\App\Options\Definition;
 
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentShipmentOptions;
-use MyParcelNL\Sdk\Support\Str;
-
 final class SameDayDeliveryDefinition extends AbstractOrderOptionDefinition
 {
     public function getShipmentOptionsKey(): string
     {
-        return Str::camel(RefShipmentShipmentOptions::attributeMap()['same_day_delivery']);
+        return $this->getSdkShipmentOption('sameDayDelivery');
     }
 
     public function getCarrierSettingsKey(): ?string

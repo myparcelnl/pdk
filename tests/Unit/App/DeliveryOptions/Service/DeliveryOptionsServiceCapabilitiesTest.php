@@ -26,9 +26,9 @@ use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleCapabilitiesResponse;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\flushRepositoryMemo;
@@ -128,8 +128,8 @@ function enqueueCapabilitiesPerType(array $responsesPerType): void
 
 it('excludes carrier when package type is not in capabilities', function () {
     storeCarrierSettings([
-        RefCapabilitiesSharedCarrierV2::POSTNL      => true,
-        RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU  => true,
+        RefCapabilitiesSharedCarrierV2::Postnl->value      => true,
+        RefCapabilitiesSharedCarrierV2::DhlForYou->value  => true,
     ]);
 
     // Both carriers support PACKAGE in contract definitions.
@@ -137,10 +137,10 @@ it('excludes carrier when package type is not in capabilities', function () {
         ->withCarriers(
             factory(CarrierCollection::class)
                 ->push(factory(Carrier::class)
-                    ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     ->withCapabilityPackageTypes(['PACKAGE']))
                 ->push(factory(Carrier::class)
-                    ->withCarrier(RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::DhlForYou->value)
                     ->withCapabilityPackageTypes(['PACKAGE']))
         )
         ->store();
@@ -157,22 +157,22 @@ it('excludes carrier when package type is not in capabilities', function () {
 
     $result = $service->createAllCarrierSettings(makeCart('NL'));
 
-    $postnlId = FrontendData::getLegacyCarrierIdentifier(RefCapabilitiesSharedCarrierV2::POSTNL);
-    $dhlId    = FrontendData::getLegacyCarrierIdentifier(RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU);
+    $postnlId = FrontendData::getLegacyCarrierIdentifier(RefCapabilitiesSharedCarrierV2::Postnl->value);
+    $dhlId    = FrontendData::getLegacyCarrierIdentifier(RefCapabilitiesSharedCarrierV2::DhlForYou->value);
 
-    expect($result['packageType'])->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE)
+    expect($result['packageType'])->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value)
         ->and($result['carrierSettings'])->toHaveKey($postnlId)
         ->and($result['carrierSettings'])->not->toHaveKey($dhlId);
 });
 
 it('sends isBusiness on the checkout carrier-filter request based on the recipient company', function (?string $company, bool $expected) {
-    storeCarrierSettings([RefCapabilitiesSharedCarrierV2::POSTNL => true]);
+    storeCarrierSettings([RefCapabilitiesSharedCarrierV2::Postnl->value => true]);
 
     factory(Shop::class)
         ->withCarriers(
             factory(CarrierCollection::class)
                 ->push(factory(Carrier::class)
-                    ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     ->withCapabilityPackageTypes(['PACKAGE']))
         )
         ->store();
@@ -198,7 +198,7 @@ it('sends isBusiness on the checkout carrier-filter request based on the recipie
 
     Pdk::get(DeliveryOptionsServiceInterface::class)->createAllCarrierSettings($cart);
 
-    $body = json_decode((string) MockSdkApiHandler::getHandler()->getLastRequest()->getBody(), true);
+    $body = MockSdkApiHandler::getLastRequestBody();
 
     expect($body['recipient'])->toHaveKey('isBusiness', $expected);
 })->with([
@@ -207,13 +207,13 @@ it('sends isBusiness on the checkout carrier-filter request based on the recipie
 ]);
 
 it('excludes carriers when weight exceeds maximum', function () {
-    storeCarrierSettings([RefCapabilitiesSharedCarrierV2::POSTNL => true]);
+    storeCarrierSettings([RefCapabilitiesSharedCarrierV2::Postnl->value => true]);
 
     factory(Shop::class)
         ->withCarriers(
             factory(CarrierCollection::class)
                 ->push(factory(Carrier::class)
-                    ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     ->withCapabilityPackageTypes(['PACKAGE']))
         )
         ->store();
@@ -234,13 +234,13 @@ it('excludes carriers when weight exceeds maximum', function () {
 });
 
 it('excludes carriers when weight is below minimum', function () {
-    storeCarrierSettings([RefCapabilitiesSharedCarrierV2::POSTNL => true]);
+    storeCarrierSettings([RefCapabilitiesSharedCarrierV2::Postnl->value => true]);
 
     factory(Shop::class)
         ->withCarriers(
             factory(CarrierCollection::class)
                 ->push(factory(Carrier::class)
-                    ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     ->withCapabilityPackageTypes(['PACKAGE']))
         )
         ->store();
@@ -262,18 +262,18 @@ it('excludes carriers when weight is below minimum', function () {
 
 it('excludes carriers with delivery options disabled', function () {
     storeCarrierSettings([
-        RefCapabilitiesSharedCarrierV2::POSTNL      => true,
-        RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU  => false,
+        RefCapabilitiesSharedCarrierV2::Postnl->value      => true,
+        RefCapabilitiesSharedCarrierV2::DhlForYou->value  => false,
     ]);
 
     factory(Shop::class)
         ->withCarriers(
             factory(CarrierCollection::class)
                 ->push(factory(Carrier::class)
-                    ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     ->withCapabilityPackageTypes(['PACKAGE']))
                 ->push(factory(Carrier::class)
-                    ->withCarrier(RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::DhlForYou->value)
                     ->withCapabilityPackageTypes(['PACKAGE']))
         )
         ->store();
@@ -292,15 +292,15 @@ it('excludes carriers with delivery options disabled', function () {
 
     $result = $service->createAllCarrierSettings(makeCart('NL'));
 
-    $enabledId  = FrontendData::getLegacyCarrierIdentifier(RefCapabilitiesSharedCarrierV2::POSTNL);
-    $disabledId = FrontendData::getLegacyCarrierIdentifier(RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU);
+    $enabledId  = FrontendData::getLegacyCarrierIdentifier(RefCapabilitiesSharedCarrierV2::Postnl->value);
+    $disabledId = FrontendData::getLegacyCarrierIdentifier(RefCapabilitiesSharedCarrierV2::DhlForYou->value);
 
     expect($result['carrierSettings'])->toHaveKey($enabledId)
         ->and($result['carrierSettings'])->not->toHaveKey($disabledId);
 });
 
 it('keeps valid carriers when another carrier setting is malformed', function () {
-    $carrierName = RefCapabilitiesSharedCarrierV2::getAllowableEnumValues()[0];
+    $carrierName = array_column(RefCapabilitiesSharedCarrierV2::cases(), 'value')[0];
 
     storeCarrierSettings([$carrierName => true]);
 
@@ -336,13 +336,13 @@ it('keeps valid carriers when another carrier setting is malformed', function ()
 });
 
 it('passes contract ID from capabilities to carrier settings output', function () {
-    storeCarrierSettings([RefCapabilitiesSharedCarrierV2::POSTNL => true]);
+    storeCarrierSettings([RefCapabilitiesSharedCarrierV2::Postnl->value => true]);
 
     factory(Shop::class)
         ->withCarriers(
             factory(CarrierCollection::class)
                 ->push(factory(Carrier::class)
-                    ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     ->withCapabilityPackageTypes(['PACKAGE']))
         )
         ->store();
@@ -358,20 +358,20 @@ it('passes contract ID from capabilities to carrier settings output', function (
 
     $result = $service->createAllCarrierSettings(makeCart('NL'));
 
-    $carrierId = FrontendData::getLegacyCarrierIdentifier(RefCapabilitiesSharedCarrierV2::POSTNL);
+    $carrierId = FrontendData::getLegacyCarrierIdentifier(RefCapabilitiesSharedCarrierV2::Postnl->value);
 
     expect($result['carrierSettings'][$carrierId]['contractId'])->toBe(777);
 });
 
 it('skips mailbox package type when mailbox percentage exceeds 100%', function () {
-    storeCarrierSettings([RefCapabilitiesSharedCarrierV2::POSTNL => true]);
+    storeCarrierSettings([RefCapabilitiesSharedCarrierV2::Postnl->value => true]);
 
     // Carrier supports both PACKAGE and MAILBOX in contract definitions.
     factory(Shop::class)
         ->withCarriers(
             factory(CarrierCollection::class)
                 ->push(factory(Carrier::class)
-                    ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     ->withCapabilityPackageTypes(['PACKAGE', 'MAILBOX']))
         )
         ->store();
@@ -401,7 +401,7 @@ it('skips mailbox package type when mailbox percentage exceeds 100%', function (
                     'weight'        => 100,
                     'isDeliverable' => true,
                     'settings'      => [
-                        'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                        'packageType'  => ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
                         'fitInMailbox' => 4,
                     ],
                 ],
@@ -410,18 +410,18 @@ it('skips mailbox package type when mailbox percentage exceeds 100%', function (
     ]));
 
     // Mailbox percentage > 100% → skipped → upgrade to package.
-    expect($result['packageType'])->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE);
+    expect($result['packageType'])->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value);
 });
 
 it('upgrades to next fitting package type when desired type exceeds weight', function () {
-    storeCarrierSettings([RefCapabilitiesSharedCarrierV2::POSTNL => true]);
+    storeCarrierSettings([RefCapabilitiesSharedCarrierV2::Postnl->value => true]);
 
     // Carrier supports MAILBOX and PACKAGE in contract definitions.
     factory(Shop::class)
         ->withCarriers(
             factory(CarrierCollection::class)
                 ->push(factory(Carrier::class)
-                    ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     ->withCapabilityPackageTypes(['PACKAGE', 'MAILBOX']))
         )
         ->store();
@@ -449,7 +449,7 @@ it('upgrades to next fitting package type when desired type exceeds weight', fun
                     'weight'        => 500,
                     'isDeliverable' => true,
                     'settings'      => [
-                        'packageType' => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                        'packageType' => ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
                     ],
                 ],
             ],
@@ -457,17 +457,17 @@ it('upgrades to next fitting package type when desired type exceeds weight', fun
     ]));
 
     // Mailbox too heavy → upgraded to package.
-    expect($result['packageType'])->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE);
+    expect($result['packageType'])->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value);
 });
 
 it('normalizes max weight to grams when capabilities response uses kg', function () {
-    storeCarrierSettings([RefCapabilitiesSharedCarrierV2::POSTNL => true]);
+    storeCarrierSettings([RefCapabilitiesSharedCarrierV2::Postnl->value => true]);
 
     factory(Shop::class)
         ->withCarriers(
             factory(CarrierCollection::class)
                 ->push(factory(Carrier::class)
-                    ->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL)
+                    ->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value)
                     ->withCapabilityPackageTypes(['PACKAGE', 'MAILBOX']))
         )
         ->store();
@@ -495,19 +495,19 @@ it('normalizes max weight to grams when capabilities response uses kg', function
                     'weight'        => 1500,
                     'isDeliverable' => true,
                     'settings'      => [
-                        'packageType' => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+                        'packageType' => ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
                     ],
                 ],
             ],
         ],
     ]));
 
-    expect($result['packageType'])->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX);
+    expect($result['packageType'])->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value);
 });
 
 
 it('adds known weight to config without changing carrier settings or adding a server capabilities call', function (bool $allowPickup) {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
     factory(Settings::class)
         ->withCarrier($carrier, factory(CarrierSettings::class, $carrier)
             ->withDeliveryOptionsEnabled(true)->withDeliveryOptions()
@@ -524,21 +524,20 @@ it('adds known weight to config without changing carrier settings or adding a se
     MockSdkApiHandler::enqueue(new ExampleCapabilitiesResponse($response), new ExampleCapabilitiesResponse($response));
 
     $config = DeliveryOptionsConfig::fromCart(makeCart('NL', 10000, 3));
-    $handler = MockSdkApiHandler::getHandler();
-    $body = json_decode((string) $handler->getLastRequest()->getBody(), true);
+    $body = MockSdkApiHandler::getLastRequestBody();
     $carrierId = FrontendData::getLegacyCarrierIdentifier($carrier);
 
     expect($config->physicalProperties)->toBe(['weight' => 30250])
-        ->and($config->packageType)->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE)
+        ->and($config->packageType)->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value)
         ->and($config->carrierSettings[$carrierId]['contractId'])->toBe(777)
         ->and($config->carrierSettings[$carrierId]['allowPickupLocations'])->toBe($allowPickup)
         ->and($config->carrierSettings[$carrierId]['allowStandardDelivery'])->toBeTrue()
-        ->and($handler->count())->toBe(1)
+        ->and(MockSdkApiHandler::count())->toBe(1)
         ->and($body)->not->toHaveKey('physicalProperties');
 })->with([true, false]);
 
 it('uses packaging for the selected upgraded package in checkout config', function () {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
     storeCarrierSettings([$carrier => true]);
     factory(OrderSettings::class)->withEmptyParcelWeight(250)->withEmptyMailboxWeight(50)->store();
     factory(Shop::class)->withCarriers(factory(CarrierCollection::class)->push(
@@ -554,12 +553,12 @@ it('uses packaging for the selected upgraded package in checkout config', functi
         'lines' => [['quantity' => 5, 'product' => [
             'weight' => 500,
             'isDeliverable' => true,
-            'settings' => ['packageType' => ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX],
+            'settings' => ['packageType' => ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value],
         ]]],
     ]);
     $config = DeliveryOptionsConfig::fromCart($cart);
 
-    expect($config->packageType)->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE)
+    expect($config->packageType)->toBe(ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value)
         ->and($config->physicalProperties)->toBe(['weight' => 2750]);
 });
 
@@ -569,7 +568,7 @@ it('lets a product without package type follow the package type of the shipping 
     string $expectedPackageType,
     int $expectedWeight
 ) {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
     storeCarrierSettings([$carrier => true]);
     factory(CheckoutSettings::class)
         ->withAllowedShippingMethods(new Collection([$methodPackageType => ['free_shipping:1']]))
@@ -598,27 +597,27 @@ it('lets a product without package type follow the package type of the shipping 
         ->and($config->physicalProperties)->toBe(['weight' => $expectedWeight]);
 })->with([
     'no package type, method for package' => [
-        ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+        ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value,
         null,
-        ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+        ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value,
         1300,
     ],
     'no package type, method for mailbox' => [
-        ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+        ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
         null,
-        ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+        ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
         1050,
     ],
     'package product, method for mailbox' => [
-        ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
-        ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
-        ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
+        ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
+        ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value,
+        ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value,
         1300,
     ],
     'mailbox product, method for mailbox' => [
-        ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
-        ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
-        ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+        ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
+        ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
+        ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
         1050,
     ],
 ]);
@@ -627,12 +626,12 @@ it('starts at the lightest package type of the shipping method for a product wit
     int $productWeight,
     string $expectedPackageType
 ) {
-    $carrier = RefCapabilitiesSharedCarrierV2::POSTNL;
+    $carrier = RefCapabilitiesSharedCarrierV2::Postnl->value;
     storeCarrierSettings([$carrier => true]);
     factory(CheckoutSettings::class)
         ->withAllowedShippingMethods(new Collection([
-            ShipmentResponsesDeliveryOptionsPackageTypeV2::SMALL_PACKAGE => ['free_shipping:1'],
-            ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX => ['free_shipping:1'],
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::SmallPackage->value => ['free_shipping:1'],
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value => ['free_shipping:1'],
         ]))
         ->store();
     factory(Shop::class)->withCarriers(factory(CarrierCollection::class)->push(
@@ -652,6 +651,6 @@ it('starts at the lightest package type of the shipping method for a product wit
 
     expect($config->packageType)->toBe($expectedPackageType);
 })->with([
-    'fits in a mailbox' => [1000, ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX],
-    'too heavy for a mailbox' => [2500, ShipmentResponsesDeliveryOptionsPackageTypeV2::SMALL_PACKAGE],
+    'fits in a mailbox' => [1000, ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value],
+    'too heavy for a mailbox' => [2500, ShipmentResponsesDeliveryOptionsPackageTypeV2::SmallPackage->value],
 ]);

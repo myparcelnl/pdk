@@ -10,32 +10,25 @@ namespace MyParcelNL\Pdk\Tests\SdkApi\Response;
  * Body shape: CapabilitiesResponsesContractDefinitionsV2 → {"items": [...]}
  * Each item is a RefCapabilitiesContractDefinitionsResponseContractDefinitionsV2.
  *
- * Field names use the JSON attribute names from the openapi spec
- * (RefCapabilitiesContractDefinitionsResponseContractDefinitionsV2::$attributeMap):
- *   carrier           → 'carrier'
- *   package_types     → 'packageTypes'
- *   delivery_types    → 'deliveryTypes'
- *   options           → 'options'
- *   transaction_types → 'transactionTypes'
- *   collo             → 'collo'
+ * Field names are the names from the openapi spec, which are the properties of that model.
  *
- * Carrier names are values from CapabilitiesPostContractDefinitionsRequestV2::getCarrierAllowableValues().
- * Package type strings are values from RefShipmentPackageTypeV2::getAllowableEnumValues().
- * Delivery type strings are values from RefTypesDeliveryTypeV2::getAllowableEnumValues().
+ * Carrier names are values from CapabilitiesPostContractDefinitionsRequestV2Carrier.
+ * Package type strings are values from RefShipmentPackageTypeV2.
+ * Delivery type strings are values from RefTypesDeliveryTypeV2.
  *
  * Pass a custom $items array to the constructor to override defaults for a specific test:
  *   new ExampleContractDefinitionsResponse([['carrier' => 'POSTNL', ...]]);
  *
- * @see \MyParcelNL\Sdk\Client\Generated\CoreApi\Model\CapabilitiesResponsesContractDefinitionsV2
- * @see \MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseContractDefinitionsV2
- * @see \MyParcelNL\Sdk\Client\Generated\CoreApi\Model\CapabilitiesPostContractDefinitionsRequestV2
+ * @see \MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\CapabilitiesResponsesContractDefinitionsV2
+ * @see \MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesContractDefinitionsResponseContractDefinitionsV2
+ * @see \MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\CapabilitiesPostContractDefinitionsRequestV2
  */
 class ExampleContractDefinitionsResponse extends SdkJsonResponse
 {
     /**
      * @return array
      */
-    protected function getContent(): array
+    protected function getPayload(): array
     {
         return [
             'items' => $this->responseContent ?? $this->getDefaultItems(),
@@ -44,7 +37,7 @@ class ExampleContractDefinitionsResponse extends SdkJsonResponse
 
     /**
      * Minimal realistic contract definitions for the carriers available via
-     * CapabilitiesPostContractDefinitionsRequestV2::getCarrierAllowableValues().
+     * CapabilitiesPostContractDefinitionsRequestV2Carrier.
      *
      * Note: These are just theoretical examples for testing purposes, not necessarily the actual real-world values.
      *
@@ -90,49 +83,49 @@ class ExampleContractDefinitionsResponse extends SdkJsonResponse
                 'carrier'          => 'DHL_FOR_YOU',
                 'packageTypes'     => ['PACKAGE'],
                 'deliveryTypes'    => ['STANDARD_DELIVERY', 'PICKUP_DELIVERY'],
-                'options'          => null,
-                'transactionTypes' => null,
-                'collo'            => null,
+                'options'          => [],
+                'transactionTypes' => ['B2C'],
+                'collo'            => ['max' => 1],
             ],
             [
                 'carrier'          => 'DHL_PARCEL_CONNECT',
                 'packageTypes'     => ['PACKAGE'],
                 'deliveryTypes'    => ['STANDARD_DELIVERY'],
-                'options'          => null,
-                'transactionTypes' => null,
-                'collo'            => null,
+                'options'          => [],
+                'transactionTypes' => ['B2C'],
+                'collo'            => ['max' => 1],
             ],
             [
                 'carrier'          => 'DHL_EUROPLUS',
                 'packageTypes'     => ['PACKAGE'],
                 'deliveryTypes'    => ['STANDARD_DELIVERY'],
-                'options'          => null,
-                'transactionTypes' => null,
-                'collo'            => null,
+                'options'          => [],
+                'transactionTypes' => ['B2C'],
+                'collo'            => ['max' => 1],
             ],
             [
                 'carrier'          => 'DPD',
                 'packageTypes'     => ['PACKAGE'],
                 'deliveryTypes'    => ['STANDARD_DELIVERY'],
-                'options'          => null,
-                'transactionTypes' => null,
-                'collo'            => null,
+                'options'          => [],
+                'transactionTypes' => ['B2C'],
+                'collo'            => ['max' => 1],
             ],
             [
                 'carrier'          => 'BRT',
                 'packageTypes'     => ['PACKAGE'],
                 'deliveryTypes'    => ['STANDARD_DELIVERY'],
-                'options'          => null,
-                'transactionTypes' => null,
-                'collo'            => null,
+                'options'          => [],
+                'transactionTypes' => ['B2C'],
+                'collo'            => ['max' => 1],
             ],
             [
                 'carrier'          => 'INPOST',
                 'packageTypes'     => ['PACKAGE'],
                 'deliveryTypes'    => ['STANDARD_DELIVERY', 'PICKUP_DELIVERY'],
-                'options'          => null,
-                'transactionTypes' => null,
-                'collo'            => null,
+                'options'          => [],
+                'transactionTypes' => ['B2C'],
+                'collo'            => ['max' => 1],
             ],
         ];
     }

@@ -8,12 +8,13 @@ use MyParcelNL\Pdk\Carrier\Repository\CarrierCapabilitiesRepository;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockCarrierCapabilitiesRepository;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockImplicationsService;
+use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
 use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
 
 use function MyParcelNL\Pdk\Tests\flushRepositoryMemo;
 
 /**
- * Pest hook that resets the SdkApi MockHandler around each test and enables
+ * Pest hook that resets MockSdkApiHandler around each test, sets an API key and enables
  * passthrough on MockCarrierCapabilitiesRepository so enqueued responses are used.
  *
  * Add to usesShared() in any test file that exercises code going through
@@ -27,6 +28,8 @@ class UsesSdkApiMock implements BaseMock
     {
         MockSdkApiHandler::reset();
         MockImplicationsService::reset();
+        // An SdkApi service sends no request without an API key.
+        TestBootstrapper::hasApiKey();
         flushRepositoryMemo();
 
         $repo = Pdk::get(CarrierCapabilitiesRepository::class);

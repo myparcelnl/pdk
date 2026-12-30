@@ -9,7 +9,7 @@ use MyParcelNL\Pdk\App\Options\Definition\InsuranceDefinition;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Carrier\Util\InsuranceTierMath;
 use MyParcelNL\Pdk\Facade\Logger;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageTypeV2;
 
 /**
  * Answers questions about a whole {@see Carrier} from data already loaded on the model.
@@ -56,7 +56,7 @@ class CarrierValidationService
      */
     public function supportsMailbox(Carrier $carrier): bool
     {
-        return $this->supportsPackageType($carrier, RefShipmentPackageTypeV2::MAILBOX);
+        return $this->supportsPackageType($carrier, RefShipmentPackageTypeV2::Mailbox->value);
     }
 
     /**
@@ -68,9 +68,7 @@ class CarrierValidationService
      */
     public function supportsMultiCollo(Carrier $carrier): bool
     {
-        $collo = $carrier->collo;
-
-        return $collo !== null && (int) $collo->getMax() > 1;
+        return ($carrier->collo->max ?? 0) > 1;
     }
 
     /**
@@ -78,7 +76,7 @@ class CarrierValidationService
      */
     public function supportsDigitalStamp(Carrier $carrier): bool
     {
-        return $this->supportsPackageType($carrier, RefShipmentPackageTypeV2::DIGITAL_STAMP);
+        return $this->supportsPackageType($carrier, RefShipmentPackageTypeV2::DigitalStamp->value);
     }
 
     /**
@@ -95,10 +93,10 @@ class CarrierValidationService
             return [];
         }
 
-        $insurance = $carrier->options->getInsurance();
-        $max       = $insurance ? $insurance->getMax() : null;
+        $insurance = $carrier->options->insurance ?? null;
+        $max       = $insurance->max->amount ?? null;
 
-        if (! $max) {
+        if (null === $max) {
             Logger::warning(
                 'Carrier advertises insurance without a maximum, so no insurance amounts can be offered',
                 ['carrier' => $carrier->carrier]
@@ -107,9 +105,7 @@ class CarrierValidationService
             return [];
         }
 
-        $min = $insurance->getMin();
-
-        return InsuranceTierMath::buildTiers($min ? $min->getAmount() : 0, $max->getAmount());
+        return InsuranceTierMath::buildTiers((int) ($insurance->min->amount ?? 0), (int) $max);
     }
 
     /**

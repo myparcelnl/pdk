@@ -17,12 +17,12 @@ use MyParcelNL\Pdk\Carrier\Contract\CarrierRepositoryInterface;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Facade\AccountSettings;
 use MyParcelNL\Pdk\Facade\Pdk;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageType;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryType;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageType;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryType;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 
 /**
@@ -72,12 +72,12 @@ class DeliveryOptions extends Model
      * The model stores delivery and package types as legacy names (e.g. 'pickup', 'package_small').
      * ApiMapperService maps these names to the generated API definitions.
      */
-    public const DEFAULT_DELIVERY_TYPE_ID  = RefTypesDeliveryType::STANDARD;
-    public const DEFAULT_DELIVERY_TYPE_NAME = ShipmentDefsDeliveryOptionsDeliveryNameV2::STANDARD;
+    public const DEFAULT_DELIVERY_TYPE_ID  = RefTypesDeliveryType::Standard->value;
+    public const DEFAULT_DELIVERY_TYPE_NAME = ShipmentDefsDeliveryOptionsDeliveryNameV2::Standard->value;
 
-    public const  DEFAULT_PACKAGE_TYPE_ID         = RefShipmentPackageType::PACKAGE;
-    public const  DEFAULT_PACKAGE_TYPE_NAME       = ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE;
-    public const  DEFAULT_PACKAGE_TYPE_V2         = RefShipmentPackageTypeV2::PACKAGE;
+    public const  DEFAULT_PACKAGE_TYPE_ID         = RefShipmentPackageType::Package->value;
+    public const  DEFAULT_PACKAGE_TYPE_NAME       = ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value;
+    public const  DEFAULT_PACKAGE_TYPE_V2         = RefShipmentPackageTypeV2::Package->value;
 
     protected $attributes = [
         self::CARRIER          => null,
@@ -263,7 +263,7 @@ class DeliveryOptions extends Model
     public function isPickup(): bool
     {
         return $this->pickupLocation
-            && RefTypesDeliveryTypeV2::PICKUP === ApiMapperService::forDeliveryType()
+            && RefTypesDeliveryTypeV2::Pickup->value === ApiMapperService::forDeliveryType()
                 ->v2NameFromLegacyName((string) $this->deliveryType);
     }
 

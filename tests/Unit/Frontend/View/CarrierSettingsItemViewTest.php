@@ -26,8 +26,8 @@ use MyParcelNL\Pdk\Carrier\Model\CarrierFactory;
 use MyParcelNL\Pdk\Settings\Model\CarrierSettings;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
 
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
@@ -58,58 +58,58 @@ it('shows settings based on capabilities', function (CarrierFactory $carrierFact
     'delivery type: standard' => [
         function () {
             return factory(Carrier::class)
-                ->withDeliveryTypes([RefTypesDeliveryTypeV2::STANDARD]);
+                ->withDeliveryTypes([RefTypesDeliveryTypeV2::Standard->value]);
         },
         [
-            SettingKey::allow(RefTypesDeliveryTypeV2::STANDARD),
-            SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::STANDARD),
+            SettingKey::allow(RefTypesDeliveryTypeV2::Standard->value),
+            SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::Standard->value),
         ],
     ],
 
     'delivery type: morning' => [
         function () {
             return factory(Carrier::class)
-                ->withDeliveryTypes([RefTypesDeliveryTypeV2::MORNING]);
+                ->withDeliveryTypes([RefTypesDeliveryTypeV2::Morning->value]);
         },
         [
-            SettingKey::allow(RefTypesDeliveryTypeV2::MORNING),
-            SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::MORNING),
+            SettingKey::allow(RefTypesDeliveryTypeV2::Morning->value),
+            SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::Morning->value),
         ],
     ],
 
     'delivery type: evening' => [
         function () {
             return factory(Carrier::class)
-                ->withDeliveryTypes([RefTypesDeliveryTypeV2::EVENING]);
+                ->withDeliveryTypes([RefTypesDeliveryTypeV2::Evening->value]);
         },
         [
-            SettingKey::allow(RefTypesDeliveryTypeV2::EVENING),
-            SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::EVENING),
+            SettingKey::allow(RefTypesDeliveryTypeV2::Evening->value),
+            SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::Evening->value),
         ],
     ],
 
     'package type: mailbox' => [
         function () {
             return factory(Carrier::class)
-                ->withPackageTypes([RefShipmentPackageTypeV2::MAILBOX]);
+                ->withPackageTypes([RefShipmentPackageTypeV2::Mailbox->value]);
         },
-        [SettingKey::pricePackageType(RefShipmentPackageTypeV2::MAILBOX)],
+        [SettingKey::pricePackageType(RefShipmentPackageTypeV2::Mailbox->value)],
     ],
 
     'package type: digital stamp' => [
         function () {
             return factory(Carrier::class)
-                ->withPackageTypes([RefShipmentPackageTypeV2::DIGITAL_STAMP]);
+                ->withPackageTypes([RefShipmentPackageTypeV2::DigitalStamp->value]);
         },
-        [SettingKey::pricePackageType(RefShipmentPackageTypeV2::DIGITAL_STAMP)],
+        [SettingKey::pricePackageType(RefShipmentPackageTypeV2::DigitalStamp->value)],
     ],
 
     'package type: package_small' => [
         function () {
             return factory(Carrier::class)
-                ->withPackageTypes([RefShipmentPackageTypeV2::SMALL_PACKAGE]);
+                ->withPackageTypes([RefShipmentPackageTypeV2::SmallPackage->value]);
         },
-        [SettingKey::pricePackageType(RefShipmentPackageTypeV2::SMALL_PACKAGE)],
+        [SettingKey::pricePackageType(RefShipmentPackageTypeV2::SmallPackage->value)],
     ],
 
 
@@ -190,7 +190,7 @@ it('shows settings based on capabilities', function (CarrierFactory $carrierFact
         },
         [
             (new SameDayDeliveryDefinition())->getAllowSettingsKey(),
-            SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::SAME_DAY),
+            SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::SameDay->value),
             CarrierSettings::CUTOFF_TIME_SAME_DAY,
         ],
     ],
@@ -198,11 +198,11 @@ it('shows settings based on capabilities', function (CarrierFactory $carrierFact
     'delivery type: same day' => [
         function () {
             return factory(Carrier::class)
-                ->withDeliveryTypes([RefTypesDeliveryTypeV2::SAME_DAY]);
+                ->withDeliveryTypes([RefTypesDeliveryTypeV2::SameDay->value]);
         },
         [
             (new SameDayDeliveryDefinition())->getAllowSettingsKey(),
-            SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::SAME_DAY),
+            SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::SameDay->value),
             CarrierSettings::CUTOFF_TIME_SAME_DAY,
         ],
     ],
@@ -244,7 +244,7 @@ it('renders same day delivery settings exactly once', function (CarrierFactory $
 
     $sameDayKeys = [
         (new SameDayDeliveryDefinition())->getAllowSettingsKey(),
-        SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::SAME_DAY),
+        SettingKey::priceDeliveryType(RefTypesDeliveryTypeV2::SameDay->value),
         CarrierSettings::CUTOFF_TIME_SAME_DAY,
     ];
 
@@ -262,14 +262,14 @@ it('renders same day delivery settings exactly once', function (CarrierFactory $
     'as delivery type' => [
         function () {
             return factory(Carrier::class)
-                ->withDeliveryTypes([RefTypesDeliveryTypeV2::SAME_DAY]);
+                ->withDeliveryTypes([RefTypesDeliveryTypeV2::SameDay->value]);
         },
     ],
 
     'as both delivery type and shipment option' => [
         function () {
             return factory(Carrier::class)
-                ->withDeliveryTypes([RefTypesDeliveryTypeV2::SAME_DAY])
+                ->withDeliveryTypes([RefTypesDeliveryTypeV2::SameDay->value])
                 ->withOptions(['sameDayDelivery' => ['enabled' => true]]);
         },
     ],
@@ -303,7 +303,7 @@ it(
     'package type: international-mailbox, contract on, custom carrier' => [
         function () {
             return factory(Carrier::class)
-                ->withPackageTypes([RefShipmentPackageTypeV2::MAILBOX]);
+                ->withPackageTypes([RefShipmentPackageTypeV2::Mailbox->value]);
         },
         'accountHasCarrierSmallPackageContract' => true,
         'carrier'                               => 'POSTNL',
@@ -313,7 +313,7 @@ it(
     'package type: international-mailbox, contract off, custom carrier' => [
         function () {
             return factory(Carrier::class)
-                ->withPackageTypes([RefShipmentPackageTypeV2::MAILBOX]);
+                ->withPackageTypes([RefShipmentPackageTypeV2::Mailbox->value]);
         },
         'accountHasCarrierSmallPackageContract' => false,
         'carrier'                               => 'POSTNL',
@@ -322,7 +322,7 @@ it(
     'package type: international-mailbox, contract on, normal carrier'  => [
         function () {
             return factory(Carrier::class)
-                ->withPackageTypes([RefShipmentPackageTypeV2::MAILBOX]);
+                ->withPackageTypes([RefShipmentPackageTypeV2::Mailbox->value]);
         },
         'accountHasCarrierSmallPackageContract' => true,
         'carrier'                               => 'POSTNL',
@@ -333,7 +333,7 @@ it(
     'package type: international-mailbox, contract off, normal carrier' => [
         function () {
             return factory(Carrier::class)
-                ->withPackageTypes([RefShipmentPackageTypeV2::MAILBOX]);
+                ->withPackageTypes([RefShipmentPackageTypeV2::Mailbox->value]);
         },
         'accountHasCarrierSmallPackageContract' => false,
         'carrier'                               => 'POSTNL',

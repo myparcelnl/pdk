@@ -11,9 +11,9 @@ use MyParcelNL\Pdk\Carrier\Repository\CarrierCapabilitiesRepository;
 use MyParcelNL\Pdk\Facade\Settings;
 use MyParcelNL\Pdk\Settings\Model\CarrierSettings;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\CapabilitiesPostCapabilitiesRequestV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesResponseCapabilityV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesValueWithUnit;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\CapabilitiesPostCapabilitiesRequestV2Direction;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesResponseCapabilityV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesValueWithUnit;
 
 /**
  * Business logic for validating carrier capabilities.
@@ -64,7 +64,7 @@ class CapabilitiesValidationService
     {
         $indexed = [];
         foreach ($capabilities as $capability) {
-            $indexed[$capability->getCarrier()] = $capability; // @phpstan-ignore-line SDK declares enum type but returns string
+            $indexed[Utils::enumValue($capability->carrier)] = $capability;
         }
 
         return $indexed;
@@ -101,16 +101,16 @@ class CapabilitiesValidationService
         $enabledCarriers = $filterByEnabledCarriers ? $this->getEnabledCarrierNames() : null;
         $weights         = [];
 
-        $recipient = ['country_code' => $cc];
+        $recipient = ['countryCode' => $cc];
         if ($isBusiness !== null) {
-            $recipient['is_business'] = $isBusiness;
+            $recipient['isBusiness'] = $isBusiness;
         }
 
         foreach ($allowedTypes as $packageTypeName => $v2PackageType) {
             $capabilities = $this->indexByCarrier(
                 $this->capabilitiesRepository->getCapabilities([
-                    'recipient'    => $recipient,
-                    'package_type' => $v2PackageType,
+                    'recipient'   => $recipient,
+                    'packageType' => $v2PackageType,
                 ])
             );
 
@@ -161,22 +161,10 @@ class CapabilitiesValidationService
      */
     public function supportsWeight($capability, int $weight): bool
     {
-        // Defensive null checks: the SDK PHPDoc declares these as non-nullable, but the API
-        // may omit fields at runtime. PHPStan warnings are suppressed for this reason.
-        $physicalProperties = $capability->getPhysicalProperties();
+        $weightConstraint = $capability->physicalProperties->weight ?? null;
 
-        if (! $physicalProperties) { // @phpstan-ignore-line
-            return true;
-        }
-
-        $weightConstraint = $physicalProperties->getWeight();
-
-        if (! $weightConstraint) {
-            return true;
-        }
-
-        $min = $this->extractWeightInGrams($weightConstraint->getMin());
-        $max = $this->extractWeightInGrams($weightConstraint->getMax());
+        $min = $this->extractWeightInGrams($weightConstraint->min ?? null);
+        $max = $this->extractWeightInGrams($weightConstraint->max ?? null);
 
         return ($max === null || $weight <= $max)
             && ($min === null || $weight >= $min);
@@ -198,8 +186,8 @@ class CapabilitiesValidationService
     {
         $capabilities = $this->capabilitiesRepository->getCapabilities([
             'carrier'   => $carrier->carrier,
-            'direction' => CapabilitiesPostCapabilitiesRequestV2::DIRECTION_INBOUND,
-            'recipient' => ['country_code' => $countryCode],
+            'direction' => CapabilitiesPostCapabilitiesRequestV2Direction::Inbound->value,
+            'recipient' => ['countryCode' => $countryCode],
         ]);
 
         return ! empty($capabilities);
@@ -252,13 +240,13 @@ class CapabilitiesValidationService
         $maxWeight = null;
 
         foreach ($capabilities as $capability) {
-            $props = $capability->getPhysicalProperties();
+            $max = $capability->physicalProperties->weight->max ?? null;
 
-            if (! $props || ! $props->getWeight() || ! $props->getWeight()->getMax()) {
+            if (! $max) {
                 continue;
             }
 
-            $carrierMax = $this->extractWeightInGrams($props->getWeight()->getMax());
+            $carrierMax = $this->extractWeightInGrams($max);
             $maxWeight  = null === $maxWeight ? $carrierMax : max($maxWeight, $carrierMax);
         }
 
@@ -279,8 +267,8 @@ class CapabilitiesValidationService
             return null;
         }
 
-        $value = (float) $valueWithUnit->getValue();
-        $unit  = (string) $valueWithUnit->getUnit();
+        $value = (float) ($valueWithUnit->value ?? 0);
+        $unit  = (string) Utils::enumValue($valueWithUnit->unit ?? '');
 
         return $this->weightService->convertToGrams($value, $unit);
     }

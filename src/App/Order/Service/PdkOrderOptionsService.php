@@ -82,9 +82,9 @@ class PdkOrderOptionsService implements PdkOrderOptionsServiceInterface
 
             // @phpstan-ignore booleanAnd.rightAlwaysTrue
             if ($capabilitiesKey && $carrier) {
-                $option = $carrier->getOptionMetadata($capabilitiesKey);
+                $option = $carrier->options->{$capabilitiesKey} ?? null;
 
-                if ($option && $option->getIsRequired()) {
+                if ($option->isRequired ?? false) {
                     $value = TriStateService::ENABLED;
                 }
             }

@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Tests\Unit\Api\Service;
 
 use MyParcelNL\Pdk\Api\Contract\ClientAdapterInterface;
+use MyParcelNL\Pdk\Api\Exception\ApiException;
+use MyParcelNL\Pdk\Api\Request\Request;
+use MyParcelNL\Pdk\Api\Response\ClientResponse;
 use MyParcelNL\Pdk\Api\Service\AddressesApiService;
 use MyParcelNL\Pdk\Settings\Model\AccountSettings;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
@@ -144,4 +147,13 @@ it('handles empty pdk version configuration', function () {
         ->toContain('CustomApp/1.0.0')
         ->and($headers['User-Agent'])
         ->toContain('php/' . PHP_VERSION);
-}); 
+});
+
+it('uses the detail of an error response as the message of the exception', function () {
+    $this->clientAdapter
+        ->method('doRequest')
+        ->willReturn(new ClientResponse('{"title":"Bad Request","detail":"The country code is not valid"}', 400));
+
+    expect(fn () => $this->service->doRequest(new Request()))
+        ->toThrow(ApiException::class, 'The country code is not valid');
+});

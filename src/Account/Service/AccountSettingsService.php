@@ -64,10 +64,8 @@ class AccountSettingsService implements AccountSettingsServiceInterface
             return new CarrierCollection();
         }
 
-        // The SDK already rejects unknown V2 carriers at hydration time, leaving the
-        // failed entries as raw arrays in the collection. Drop those alongside any
-        // Carriers whose name is missing (e.g. partial/legacy data) or that our local
-        // map doesn't recognise.
+        // Drop each carrier without a name (e.g. partial/legacy data) and each carrier that the
+        // SDK does not support. The model keeps the name of an unknown carrier as a string.
         return $shop->carriers->filter(static function ($carrier): bool {
             return $carrier instanceof Carrier
                 && is_string($carrier->carrier)

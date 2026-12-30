@@ -49,16 +49,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/src/Frontend/Form/Builder/Operation/FormSetValueOperation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Strict comparison using \\!\\=\\= between MyParcelNL\\\\Sdk\\\\Client\\\\Generated\\\\CoreApi\\\\Model\\\\RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2\\|MyParcelNL\\\\Sdk\\\\Client\\\\Generated\\\\CoreApi\\\\Model\\\\RefCapabilitiesResponseOptionsOptionsV2 and null will always evaluate to true\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/src/SdkApi/Service/CoreApi/Shipment/CapabilitiesService.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Strict comparison using \\!\\=\\= between null and MyParcelNL\\\\Sdk\\\\Client\\\\Generated\\\\CoreApi\\\\Model\\\\RefCapabilitiesContractDefinitionsResponseOptionsOptionsV2\\|MyParcelNL\\\\Sdk\\\\Client\\\\Generated\\\\CoreApi\\\\Model\\\\RefCapabilitiesResponseOptionsOptionsV2 will always evaluate to true\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/src/SdkApi/Service/CoreApi/Shipment/CapabilitiesService.php',
-];
-$ignoreErrors[] = [
     'message' => '#^PHPDoc tag @return with type void is incompatible with native type MyParcelNL\\\\Pdk\\\\Settings\\\\Model\\\\Settings\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/src/Settings/Repository/PdkSettingsRepository.php',

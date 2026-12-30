@@ -5,7 +5,7 @@ declare(strict_types=1);
 /*
  * Enumerate the translation keys the PDK runtime expects, based on:
  *   - PDK Definition classes in src/App/Options/Definition (allow/price/carrier/product/shipment-options/capabilities keys)
- *   - SDK constant classes (delivery types, package types, carriers)
+ *   - SDK enums (delivery types, package types, carriers)
  *   - createGenericLabel('foo') calls in CarrierSettingsItemView (static dividers)
  *
  * Output: a single JSON document on stdout. The bash wrapper diffs it against
@@ -88,19 +88,11 @@ if (is_file($viewFile)) {
     }
 }
 
-$constantsAsKeys = static function (string $fqcn, string $prefix): array {
-    if (! class_exists($fqcn)) {
-        return [];
-    }
-    $r    = new ReflectionClass($fqcn);
-    $keys = [];
-    foreach ($r->getConstants() as $value) {
-        if (! is_string($value) || $value === '') {
-            continue;
-        }
-        $keys[] = $prefix . '_' . strtolower($value);
-    }
-    return array_values(array_unique($keys));
+$casesAsKeys = static function (string $enum, string $prefix): array {
+    return array_map(
+        static fn (BackedEnum $case): string => $prefix . '_' . strtolower($case->value),
+        $enum::cases()
+    );
 };
 
 echo json_encode([
@@ -108,7 +100,7 @@ echo json_encode([
     'settings_carrier'         => array_values(array_unique($settingsCarrier)),
     'settings_product'         => array_values(array_unique($settingsProduct)),
     'settings_carrier_dividers'=> $staticDividers,
-    'delivery_type'            => $constantsAsKeys('MyParcelNL\\Sdk\\Client\\Generated\\CoreApi\\Model\\ShipmentDefsDeliveryOptionsDeliveryNameV2', 'delivery_type'),
-    'package_type'             => $constantsAsKeys('MyParcelNL\\Sdk\\Client\\Generated\\CoreApi\\Model\\RefShipmentPackageTypeV2', 'package_type'),
-    'carrier'                  => $constantsAsKeys('MyParcelNL\\Sdk\\Client\\Generated\\CoreApi\\Model\\RefCapabilitiesSharedCarrierV2', 'carrier'),
+    'delivery_type'            => $casesAsKeys('MyParcelNL\\Sdk\\Client\\Generated\\Jane\\CoreApi\\Model\\ShipmentDefsDeliveryOptionsDeliveryNameV2', 'delivery_type'),
+    'package_type'             => $casesAsKeys('MyParcelNL\\Sdk\\Client\\Generated\\Jane\\CoreApi\\Model\\RefShipmentPackageTypeV2', 'package_type'),
+    'carrier'                  => $casesAsKeys('MyParcelNL\\Sdk\\Client\\Generated\\Jane\\CoreApi\\Model\\RefCapabilitiesSharedCarrierV2', 'carrier'),
 ], JSON_THROW_ON_ERROR);

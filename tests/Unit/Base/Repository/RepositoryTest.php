@@ -7,12 +7,9 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Base\Repository;
 
 use MyParcelNL\Pdk\Account\Model\Account;
-use MyParcelNL\Pdk\Account\Model\Shop;
 use MyParcelNL\Pdk\Account\Repository\AccountRepository;
-use MyParcelNL\Pdk\Account\Repository\ShopRepository;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetAccountsResponse;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetShopsResponse;
 use MyParcelNL\Pdk\Tests\Bootstrap\MockApi;
 use MyParcelNL\Pdk\Tests\Uses\UsesEachMockPdkInstance;
 use stdClass;
@@ -63,12 +60,6 @@ it('gets repositories', function ($response, $repositoryClass, $expected, $metho
         AccountRepository::class,
         Account::class,
         'getAccount',
-    ],
-    [
-        ExampleGetShopsResponse::class,
-        ShopRepository::class,
-        Shop::class,
-        'getShop',
     ],
 ]);
 

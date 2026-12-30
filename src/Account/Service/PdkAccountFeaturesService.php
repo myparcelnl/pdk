@@ -6,7 +6,7 @@ namespace MyParcelNL\Pdk\Account\Service;
 
 use MyParcelNL\Pdk\Account\Contract\AccountFeaturesServiceInterface;
 use MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface;
-use MyParcelNL\Sdk\Client\Generated\IamApi\Model\Feature;
+use MyParcelNL\Sdk\Client\Generated\Jane\IamApi\Model\Feature;
 
 /**
  * PDK feature service — maps IAM whoami features to business capabilities.
@@ -26,12 +26,12 @@ class PdkAccountFeaturesService implements AccountFeaturesServiceInterface
     /**
      * IAM feature key: order notes (create/edit/delete order notes).
      */
-    public const FEATURE_ORDER_NOTES = Feature::ORDER_NOTES;
+    public const FEATURE_ORDER_NOTES = Feature::OrderNotes->value;
 
     /**
      * IAM feature key: direct printing (print labels without download step).
      */
-    public const FEATURE_DIRECT_PRINTING = Feature::DIRECT_PRINTING;
+    public const FEATURE_DIRECT_PRINTING = Feature::DirectPrinting->value;
 
     /**
      * IAM feature key: My Returns portal access.
@@ -43,12 +43,12 @@ class PdkAccountFeaturesService implements AccountFeaturesServiceInterface
      * IAM feature key: Order management v2 (Vasco/Order v2 platform).
      * When present, Order v2 behaviour applies. Wins over LEGACY_ORDER_MANAGEMENT.
      */
-    public const FEATURE_ORDER_MANAGEMENT = Feature::ORDER_MANAGEMENT;
+    public const FEATURE_ORDER_MANAGEMENT = Feature::OrderManagement->value;
 
     /**
      * IAM feature key: Order management v1 (legacy order mode).
      */
-    public const FEATURE_LEGACY_ORDER_MANAGEMENT = Feature::LEGACY_ORDER_MANAGEMENT;
+    public const FEATURE_LEGACY_ORDER_MANAGEMENT = Feature::LegacyOrderManagement->value;
 
     /**
      * @var \MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface

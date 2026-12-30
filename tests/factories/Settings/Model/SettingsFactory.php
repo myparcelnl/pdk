@@ -14,7 +14,7 @@ use MyParcelNL\Pdk\Settings\Collection\SettingsModelCollection;
 use MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface;
 use MyParcelNL\Pdk\Tests\Factory\Contract\FactoryInterface;
 use MyParcelNL\Pdk\Tests\Factory\Model\AbstractModelFactory;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 
 use function MyParcelNL\Pdk\Tests\factory;
 
@@ -71,7 +71,7 @@ final class SettingsFactory extends AbstractModelFactory
     public function withCarrierBpost($data): self
     {
 
-        return $this->withCarrier(RefCapabilitiesSharedCarrierV2::BPOST, $data);
+        return $this->withCarrier(RefCapabilitiesSharedCarrierV2::Bpost->value, $data);
     }
 
     /**
@@ -81,7 +81,7 @@ final class SettingsFactory extends AbstractModelFactory
      */
     public function withCarrierDhlEuroplus($data): self
     {
-        return $this->withCarrier(RefCapabilitiesSharedCarrierV2::DHL_EUROPLUS, $data);
+        return $this->withCarrier(RefCapabilitiesSharedCarrierV2::DhlEuroplus->value, $data);
     }
 
     /**
@@ -91,7 +91,7 @@ final class SettingsFactory extends AbstractModelFactory
      */
     public function withCarrierDhlForYou($data): self
     {
-        return $this->withCarrier(RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU, $data);
+        return $this->withCarrier(RefCapabilitiesSharedCarrierV2::DhlForYou->value, $data);
     }
 
     /**
@@ -101,7 +101,7 @@ final class SettingsFactory extends AbstractModelFactory
      */
     public function withCarrierDhlParcelConnect($data): self
     {
-        return $this->withCarrier(RefCapabilitiesSharedCarrierV2::DHL_PARCEL_CONNECT, $data);
+        return $this->withCarrier(RefCapabilitiesSharedCarrierV2::DhlParcelConnect->value, $data);
     }
 
     /**
@@ -111,7 +111,7 @@ final class SettingsFactory extends AbstractModelFactory
      */
     public function withCarrierDpd($data): self
     {
-        return $this->withCarrier(RefCapabilitiesSharedCarrierV2::DPD, $data);
+        return $this->withCarrier(RefCapabilitiesSharedCarrierV2::Dpd->value, $data);
     }
 
     /**
@@ -121,7 +121,7 @@ final class SettingsFactory extends AbstractModelFactory
      */
     public function withCarrierPostNl($data): self
     {
-        return $this->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL, $data);
+        return $this->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value, $data);
     }
 
     /**
@@ -151,7 +151,7 @@ final class SettingsFactory extends AbstractModelFactory
         // such as PdkShippingMethod::getAllCarrierPackageTypes() still resolve package types.
         Pdk::get(\MyParcelNL\Pdk\Carrier\Contract\CarrierRepositoryInterface::class)->all();
 
-        return $this->withCarrier(RefCapabilitiesSharedCarrierV2::POSTNL);
+        return $this->withCarrier(RefCapabilitiesSharedCarrierV2::Postnl->value);
     }
 
     /**
@@ -163,6 +163,9 @@ final class SettingsFactory extends AbstractModelFactory
     {
         /** @var \MyParcelNL\Pdk\Settings\Contract\PdkSettingsRepositoryInterface $repository */
         $repository = Pdk::get(PdkSettingsRepositoryInterface::class);
+
+        // Keep the API key that a test has set, unless these settings have their own.
+        $model->account->apiKey ??= $repository->all()->account->apiKey;
 
         $repository->storeAllSettings($model);
     }

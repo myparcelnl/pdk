@@ -15,8 +15,8 @@ use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesCarrier;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesCarrier;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 
 usesShared(new UsesMockPdkInstance());
 
@@ -38,16 +38,16 @@ beforeEach(function () {
                     'carriers'   => [
                         // Messed up sorting on purpose
                         [
-                            'carrier' => RefCapabilitiesSharedCarrierV2::DHL_EUROPLUS,
+                            'carrier' => RefCapabilitiesSharedCarrierV2::DhlEuroplus->value,
                         ],
                         [
-                            'carrier' => RefCapabilitiesSharedCarrierV2::DHL_PARCEL_CONNECT,
+                            'carrier' => RefCapabilitiesSharedCarrierV2::DhlParcelConnect->value,
                         ],
                         [
-                            'carrier' => RefCapabilitiesSharedCarrierV2::POSTNL,
+                            'carrier' => RefCapabilitiesSharedCarrierV2::Postnl->value,
                         ],
                         [
-                            'carrier' => RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU,
+                            'carrier' => RefCapabilitiesSharedCarrierV2::DhlForYou->value,
                         ],
                     ],
                 ],
@@ -67,10 +67,10 @@ it('gets carriers in the same order as stored', function () {
             ->all()
     )
         ->toEqual([
-            RefCapabilitiesSharedCarrierV2::DHL_EUROPLUS,
-            RefCapabilitiesSharedCarrierV2::DHL_PARCEL_CONNECT,
-            RefCapabilitiesSharedCarrierV2::POSTNL,
-            RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU,
+            RefCapabilitiesSharedCarrierV2::DhlEuroplus->value,
+            RefCapabilitiesSharedCarrierV2::DhlParcelConnect->value,
+            RefCapabilitiesSharedCarrierV2::Postnl->value,
+            RefCapabilitiesSharedCarrierV2::DhlForYou->value,
         ]);
 });
 
@@ -90,9 +90,9 @@ it('filters out carriers this PDK version does not support', function () {
                     'platformId' => 1,
                     'name'       => 'MixedShop',
                     'carriers'   => [
-                        ['carrier' => RefCapabilitiesSharedCarrierV2::POSTNL],
+                        ['carrier' => RefCapabilitiesSharedCarrierV2::Postnl->value],
                         ['carrier' => 'UNSUPPORTED_FUTURE_CARRIER'],
-                        ['carrier' => RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU],
+                        ['carrier' => RefCapabilitiesSharedCarrierV2::DhlForYou->value],
                     ],
                 ],
             ],
@@ -104,8 +104,8 @@ it('filters out carriers this PDK version does not support', function () {
 
     expect($service->getCarriers()->pluck('carrier')->all())
         ->toEqual([
-            RefCapabilitiesSharedCarrierV2::POSTNL,
-            RefCapabilitiesSharedCarrierV2::DHL_FOR_YOU,
+            RefCapabilitiesSharedCarrierV2::Postnl->value,
+            RefCapabilitiesSharedCarrierV2::DhlForYou->value,
         ]);
 });
 
@@ -125,7 +125,7 @@ it('filters out carriers that hydrated without a name', function () {
                     'platformId' => 1,
                     'name'       => 'PartialShop',
                     'carriers'   => [
-                        ['carrier' => RefCapabilitiesSharedCarrierV2::POSTNL],
+                        ['carrier' => RefCapabilitiesSharedCarrierV2::Postnl->value],
                         // Partial/legacy data with no carrier name: $carrier->carrier resolves to null.
                         ['packageTypes' => ['PACKAGE']],
                     ],
@@ -138,7 +138,7 @@ it('filters out carriers that hydrated without a name', function () {
     $service = Pdk::get(AccountSettingsServiceInterface::class);
 
     expect($service->getCarriers()->pluck('carrier')->all())
-        ->toEqual([RefCapabilitiesSharedCarrierV2::POSTNL]);
+        ->toEqual([RefCapabilitiesSharedCarrierV2::Postnl->value]);
 });
 
 it('checks subscription features in non-existent account', function () {

@@ -8,11 +8,11 @@ namespace MyParcelNL\Pdk\Fulfilment\Model;
 
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageType;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageType;
 use MyParcelNL\Pdk\Tests\Uses\UsesAccountMock;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryType;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentDefsDeliveryOptionsDeliveryNameV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryType;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
@@ -21,16 +21,16 @@ usesShared(new UsesMockPdkInstance(), new UsesAccountMock());
 it('can create instance from pdk delivery options', function () {
     $deliveryOptions = factory(DeliveryOptions::class)
         ->withCarrier('POSTNL')
-        ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::MORNING)
-        ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX)
+        ->withDeliveryType(ShipmentDefsDeliveryOptionsDeliveryNameV2::Morning->value)
+        ->withPackageType(ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value)
         ->withAllShipmentOptions()
         ->make();
 
     $created = ShipmentOptions::fromPdkDeliveryOptions($deliveryOptions);
 
     expect($created->toArray())->toEqual([
-        'deliveryType'     => RefTypesDeliveryType::MORNING,
-        'packageType'      => RefShipmentPackageType::MAILBOX,
+        'deliveryType'     => RefTypesDeliveryType::Morning->value,
+        'packageType'      => RefShipmentPackageType::Mailbox->value,
         'deliveryDate'     => null,
         'insurance'        => 100,
         'labelDescription' => 'test',

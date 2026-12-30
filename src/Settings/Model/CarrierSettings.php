@@ -12,8 +12,8 @@ use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Facade\Settings;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefTypesDeliveryTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesDeliveryTypeV2;
 use MyParcelNL\Sdk\Services\Capabilities\SupportedCapabilitiesFilter;
 
 /**
@@ -256,7 +256,7 @@ class CarrierSettings extends AbstractSettingsModel
     private function resolveDeliveryTypeAllowSchema(): array
     {
         $types = array_values(array_filter(
-            RefTypesDeliveryTypeV2::getAllowableEnumValues(),
+            array_column(RefTypesDeliveryTypeV2::cases(), 'value'),
             static function (string $v2): bool {
                 return SupportedCapabilitiesFilter::isDeliveryTypeSupported($v2);
             }
@@ -286,7 +286,7 @@ class CarrierSettings extends AbstractSettingsModel
     private function resolveDeliveryTypePriceSchema(): array
     {
         $types = array_values(array_filter(
-            RefTypesDeliveryTypeV2::getAllowableEnumValues(),
+            array_column(RefTypesDeliveryTypeV2::cases(), 'value'),
             static function (string $v2): bool {
                 return SupportedCapabilitiesFilter::isDeliveryTypeSupported($v2);
             }
@@ -320,7 +320,7 @@ class CarrierSettings extends AbstractSettingsModel
         // Default package type's price is the carrier's basePrice, not a
         // surcharge. Excluded to avoid stacking semantics.
         $types = array_filter(
-            RefShipmentPackageTypeV2::getAllowableEnumValues(),
+            array_column(RefShipmentPackageTypeV2::cases(), 'value'),
             static function (string $v2): bool {
                 return SupportedCapabilitiesFilter::isPackageTypeSupported($v2)
                     && $v2 !== DeliveryOptions::DEFAULT_PACKAGE_TYPE_V2;

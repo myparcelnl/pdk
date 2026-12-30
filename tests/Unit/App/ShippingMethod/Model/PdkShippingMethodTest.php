@@ -14,8 +14,8 @@ use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
 use MyParcelNL\Sdk\Services\Mapping\ApiMapperService;
 
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
-use MyParcelNL\Sdk\Client\Generated\CoreApi\Model\RefShipmentPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentResponsesDeliveryOptionsPackageTypeV2;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefShipmentPackageTypeV2;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
@@ -24,14 +24,14 @@ usesShared(new UsesMockPdkInstance(), new UsesAccountMock());
 it('resolves a fixed package type when the shipping method id is mapped to one', function () {
     factory(CheckoutSettings::class)
         ->withAllowedShippingMethods(new Collection([
-            ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX => ['flat_rate:32'],
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value => ['flat_rate:32'],
         ]))
         ->store();
 
     $method = new PdkShippingMethod(['id' => 'flat_rate:32']);
 
     expect($method->allowedPackageTypes->pluck('name')->toArray())
-        ->toBe([ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX]);
+        ->toBe([ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value]);
 });
 
 it('falls back to all carrier package types when the shipping method id is mapped to INHERIT', function () {
@@ -49,7 +49,7 @@ it('falls back to all carrier package types when the shipping method id is mappe
 it('returns no allowed package types when the shipping method id is not assigned to any key', function () {
     factory(CheckoutSettings::class)
         ->withAllowedShippingMethods(new Collection([
-            ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX => ['some_other_method'],
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value => ['some_other_method'],
         ]))
         ->store();
 
@@ -61,9 +61,9 @@ it('returns no allowed package types when the shipping method id is not assigned
 it('returns each matching package type when a shipping method is assigned to multiple keys', function () {
     factory(CheckoutSettings::class)
         ->withAllowedShippingMethods(new Collection([
-            ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE => ['flat_rate:32'],
-            ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX => ['flat_rate:32'],
-            ApiMapperService::forPackageType()->legacyNameFromV2Name(RefShipmentPackageTypeV2::UNFRANKED)  => ['some_other_method'],
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value => ['flat_rate:32'],
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value => ['flat_rate:32'],
+            ApiMapperService::forPackageType()->legacyNameFromV2Name(RefShipmentPackageTypeV2::Unfranked->value)  => ['some_other_method'],
         ]))
         ->store();
 
@@ -71,15 +71,15 @@ it('returns each matching package type when a shipping method is assigned to mul
 
     expect($method->allowedPackageTypes->pluck('name')->toArray())
         ->toBe([
-            ShipmentResponsesDeliveryOptionsPackageTypeV2::PACKAGE,
-            ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX,
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::Package->value,
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value,
         ]);
 });
 
 it('falls back to all carrier types when INHERIT is among the matched keys, even alongside a specific type', function () {
     factory(CheckoutSettings::class)
         ->withAllowedShippingMethods(new Collection([
-            ShipmentResponsesDeliveryOptionsPackageTypeV2::MAILBOX => ['flat_rate:32'],
+            ShipmentResponsesDeliveryOptionsPackageTypeV2::Mailbox->value => ['flat_rate:32'],
             (string) TriStateService::INHERIT          => ['flat_rate:32'],
         ]))
         ->store();

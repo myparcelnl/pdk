@@ -6,60 +6,93 @@ declare(strict_types=1);
 
 namespace MyParcelNL\Pdk\SdkApi\Service\Iam;
 
-use Mockery;
+use MyParcelNL\Pdk\Api\Exception\ApiException;
+use MyParcelNL\Pdk\Base\Config;
+use MyParcelNL\Pdk\Base\Support\Utils;
+use MyParcelNL\Pdk\Facade\Pdk;
+use MyParcelNL\Pdk\Settings\Model\AccountSettings;
 use MyParcelNL\Pdk\Tests\Bootstrap\TestBootstrapper;
+use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
 use MyParcelNL\Pdk\Tests\Uses\UsesMockPdkInstance;
-use MyParcelNL\Sdk\Client\Generated\IamApi\Api\DefaultApi;
-use MyParcelNL\Sdk\Client\Generated\IamApi\ApiException;
-use MyParcelNL\Sdk\Client\Generated\IamApi\Model\FixedPrincipal;
+use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
+use MyParcelNL\Sdk\Client\Generated\Jane\IamApi\Model\PrincipalShop;
+use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
+use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
-usesShared(new UsesMockPdkInstance());
+usesShared(new UsesMockPdkInstance(), new UsesSdkApiMock());
 
 /**
- * Create a partial mock of WhoamiService that intercepts the DefaultApi call.
+ * MockPdkConfig binds a mock of the service, so create the real one.
  */
-function makeWhoamiServiceWithMockedApi(FixedPrincipal $response): WhoamiService
+function whoamiService(): WhoamiService
 {
-    TestBootstrapper::hasApiKey('test-api-key');
-
-    $mockApi = Mockery::mock(DefaultApi::class);
-    $mockApi->shouldReceive('whoamiGet')->andReturn($response);
-
-    $service = Mockery::mock(WhoamiService::class)
-        ->makePartial()
-        ->shouldAllowMockingProtectedMethods();
-
-    $service->shouldReceive('getWhoami')->andReturnUsing(function () use ($mockApi) {
-        return $mockApi->whoamiGet();
-    });
-
-    return $service;
+    return new WhoamiService(Pdk::get(HttpClientInterface::class));
 }
 
-it('returns a FixedPrincipal on success', function () {
-    TestBootstrapper::hasApiKey('test-api-key');
+it('returns the principal of the API key, including features that the SDK does not know', function () {
+    MockSdkApiHandler::enqueue(new JsonMockResponse([
+        'type'      => 'SHOP',
+        'accountId' => '12345',
+        'shopIds'   => ['67890'],
+        // The SDK does not know the last one.
+        'features'  => ['ORDER_NOTES', 'DIRECT_PRINTING', 'NEW_FEATURE'],
+    ]));
 
-    $expectedResponse = new FixedPrincipal([
-        'account_id' => '12345',
-        'shop_ids'   => ['67890'],
-        'features'   => ['ORDER_NOTES', 'DIRECT_PRINTING'],
-    ]);
+    $principal = whoamiService()->getWhoami();
+    $requests  = MockSdkApiHandler::getRequests();
 
-    $service = makeWhoamiServiceWithMockedApi($expectedResponse);
-
-    $response = $service->getWhoami();
-
-    expect($response)->toBeInstanceOf(FixedPrincipal::class)
-        ->and($response->getFeatures())->toBe(['ORDER_NOTES', 'DIRECT_PRINTING']);
+    expect($principal)
+        ->toBeInstanceOf(PrincipalShop::class)
+        ->and(Utils::enumValue($principal->features))
+        ->toBe(['ORDER_NOTES', 'DIRECT_PRINTING', 'NEW_FEATURE'])
+        ->and($requests)
+        ->toHaveCount(1)
+        ->and(parse_url($requests[0]['url'], PHP_URL_PATH))
+        ->toEndWith('/whoami')
+        ->and($requests[0]['headers']['authorization'])
+        ->toContain(base64_encode(TestBootstrapper::API_KEY_VALID));
 });
 
-it('propagates ApiException from the IAM client', function () {
-    TestBootstrapper::hasApiKey('test-api-key');
+it('sends the request to the API URL of the environment in the account settings', function (string $environment, string $url) {
+    MockSdkApiHandler::enqueue(new JsonMockResponse(['type' => 'SHOP']));
+    factory(AccountSettings::class)
+        ->withApiKey(TestBootstrapper::API_KEY_VALID)
+        ->withEnvironment($environment)
+        ->store();
 
-    $service = Mockery::mock(WhoamiService::class)->makePartial();
-    $service->shouldReceive('getWhoami')->andThrow(new ApiException('Unauthorized', 401));
+    whoamiService()->getWhoami();
 
-    expect(fn() => $service->getWhoami())->toThrow(ApiException::class);
+    expect(MockSdkApiHandler::getRequests()[0]['url'])->toBe($url);
+})->with([
+    'production' => [Config::ENVIRONMENT_PRODUCTION, 'https://iam.api.myparcel.nl/whoami'],
+    'acceptance' => [Config::ENVIRONMENT_ACCEPTANCE, 'https://iam.api.acceptance.myparcel.nl/whoami'],
+]);
+
+it('throws an ApiException for an error response', function () {
+    MockSdkApiHandler::enqueue(new JsonMockResponse(['title' => 'Unauthorized'], ['http_code' => 401]));
+
+    expect(fn () => whoamiService()->getWhoami())->toThrow(ApiException::class);
+});
+
+it('returns the principal when the SDK does not know its role', function () {
+    MockSdkApiHandler::enqueue(new JsonMockResponse([
+        'type'     => 'SHOP',
+        'role'     => 'NEW_ROLE',
+        'features' => ['ORDER_NOTES'],
+    ]));
+
+    $principal = whoamiService()->getWhoami();
+
+    expect($principal)->toBeInstanceOf(PrincipalShop::class)
+        ->and(Utils::enumValue($principal->role))->toBe('NEW_ROLE')
+        ->and(Utils::enumValue($principal->features))->toBe(['ORDER_NOTES']);
+});
+
+it('throws an ApiException for a principal type that the SDK does not know', function () {
+    MockSdkApiHandler::enqueue(new JsonMockResponse(['type' => 'NEW_TYPE', 'features' => ['ORDER_NOTES']]));
+
+    expect(fn () => whoamiService()->getWhoami())->toThrow(ApiException::class, 'unexpected response');
 });
