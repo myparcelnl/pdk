@@ -37,8 +37,7 @@ use MyParcelNL\Pdk\Shipment\Model\CustomsDeclarationItem;
 use MyParcelNL\Pdk\Shipment\Model\DeliveryOptions;
 use MyParcelNL\Pdk\Shipment\Model\RetailLocation;
 use MyParcelNL\Pdk\Shipment\Model\RetailLocationFactory;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetShipmentLabelsLinkResponse;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetShipmentLabelsLinkV2Response;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleGetShipmentLabelsLinkResponse;
 use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleGetShipmentsResponse;
 use MyParcelNL\Pdk\Tests\Api\Response\ExamplePostOrderNotesResponse;
 use MyParcelNL\Pdk\Tests\Api\Response\ExamplePostOrdersResponse;
@@ -244,9 +243,11 @@ it('handles auto exported flag', function (?string $actionType) {
 
     $orderFactory->store();
 
-    MockSdkApiHandler::enqueue(new ExamplePostShipmentsResponse());
-    MockApi::enqueue(new ExampleGetShipmentLabelsLinkResponse());
-    MockSdkApiHandler::enqueue(new ExamplePostShipmentsResponse());
+    MockSdkApiHandler::enqueue(
+        new ExamplePostShipmentsResponse(),
+        new ExampleGetShipmentLabelsLinkResponse(),
+        new ExamplePostShipmentsResponse()
+    );
 
     $response = Actions::execute(PdkBackendActions::EXPORT_ORDERS, [
         'actionType' => $actionType,
@@ -856,8 +857,11 @@ it('exports order and directly returns barcode if concept shipments is off', fun
         ->store()
         ->make();
 
-    MockSdkApiHandler::enqueue(new ExamplePostShipmentsResponse(), new ExampleGetShipmentsResponse());
-    MockApi::enqueue(new ExampleGetShipmentLabelsLinkV2Response());
+    MockSdkApiHandler::enqueue(
+        new ExamplePostShipmentsResponse(),
+        new ExampleGetShipmentLabelsLinkResponse(),
+        new ExampleGetShipmentsResponse()
+    );
 
     $response = Actions::execute(PdkBackendActions::EXPORT_ORDERS, [
         'orderIds' => Arr::pluck($collection->toArray(), 'externalIdentifier'),

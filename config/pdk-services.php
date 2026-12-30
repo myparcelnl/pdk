@@ -179,7 +179,7 @@ return [
 
     /**
      * The HTTP client for every class that gets an HttpClientInterface from the container, such as the SdkApi services.
-     * Replace it to use a proxy or other timeouts. Tests replace it with a mock.
+     * Replace it to use a proxy or other timeouts. LabelService keeps its own timeout. Tests replace it with a mock.
      */
     HttpClientInterface::class                 => factory(static function (): HttpClientInterface {
         return HttpClient::create([

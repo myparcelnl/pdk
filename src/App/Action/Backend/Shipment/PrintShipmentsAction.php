@@ -12,11 +12,11 @@ use MyParcelNL\Pdk\App\Order\Contract\PdkOrderRepositoryInterface;
 use MyParcelNL\Pdk\Base\Support\Utils;
 use MyParcelNL\Pdk\Facade\Actions;
 use MyParcelNL\Pdk\Facade\Settings;
+use MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\LabelService;
 use MyParcelNL\Pdk\Settings\Model\LabelSettings;
 use MyParcelNL\Pdk\Settings\Model\OrderSettings;
 use MyParcelNL\Pdk\Shipment\Collection\ShipmentCollection;
 use MyParcelNL\Pdk\Shipment\Repository\ShipmentRepository;
-use MyParcelNL\Pdk\Shipment\Request\GetLabelsRequest;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -69,7 +69,7 @@ class PrintShipmentsAction extends AbstractOrderAction
 
         switch ($output) {
             case LabelSettings::OUTPUT_OPEN:
-                if (GetLabelsRequest::usesV2($shipments)) {
+                if (LabelService::isPreparedInBackground($shipments)) {
                     return $this->getUrlToPdf($shipments, $format, $positions);
                 }
 

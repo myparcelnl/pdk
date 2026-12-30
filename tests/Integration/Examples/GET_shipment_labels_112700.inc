@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use MyParcelNL\Pdk\Api\Contract\ClientResponseInterface;
-use MyParcelNL\Pdk\Tests\Api\Response\ExampleGetShipmentLabelsLinkV2Response;
 use MyParcelNL\Pdk\Tests\Integration\Api\Response\BehatClientResponse;
+use MyParcelNL\Pdk\Tests\SdkApi\Response\ExampleGetShipmentLabelsPdfResponse;
 use Symfony\Component\HttpFoundation\Request;
 
 return [
@@ -14,6 +14,10 @@ return [
     },
 
     'response' => static function (): ClientResponseInterface {
-        return BehatClientResponse::create(new ExampleGetShipmentLabelsLinkV2Response());
+        return new BehatClientResponse(
+            ExampleGetShipmentLabelsPdfResponse::CONTENT,
+            200,
+            ['Content-Type' => 'application/pdf']
+        );
     },
 ];

@@ -5,28 +5,23 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Shipment\Repository;
 
 use InvalidArgumentException;
-use MyParcelNL\Pdk\Api\Contract\ApiServiceInterface;
 use MyParcelNL\Pdk\App\Api\Backend\PdkBackendActions;
-use MyParcelNL\Pdk\Base\Repository\ApiRepository;
+use MyParcelNL\Pdk\Base\Repository\Repository;
 use MyParcelNL\Pdk\Base\Support\Collection;
 use MyParcelNL\Pdk\Carrier\Service\CapabilitiesValidationService;
 use MyParcelNL\Pdk\Facade\AccountSettings;
 use MyParcelNL\Pdk\Facade\Notifications;
 use MyParcelNL\Pdk\Facade\Settings;
 use MyParcelNL\Pdk\Notification\Model\Notification;
+use MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\LabelService;
 use MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\ShipmentService;
 use MyParcelNL\Pdk\Settings\Model\LabelSettings;
 use MyParcelNL\Pdk\Settings\Model\OrderSettings;
 use MyParcelNL\Pdk\Shipment\Collection\ShipmentCollection;
 use MyParcelNL\Pdk\Shipment\Model\Shipment;
-use MyParcelNL\Pdk\Shipment\Request\GetLabelPdfRequest;
-use MyParcelNL\Pdk\Shipment\Request\GetLabelsAsPdfRequest;
-use MyParcelNL\Pdk\Shipment\Request\GetLabelsRequest;
-use MyParcelNL\Pdk\Shipment\Response\GetLabelsPdfResponse;
-use MyParcelNL\Pdk\Shipment\Response\GetLabelsResponse;
 use RuntimeException;
 
-class ShipmentRepository extends ApiRepository
+class ShipmentRepository extends Repository
 {
     /**
      * Ask for the link to the track and trace page of the consumer portal.
@@ -34,11 +29,10 @@ class ShipmentRepository extends ApiRepository
     private const PARAMETERS = ['link_consumer_portal' => true];
 
     public function __construct(
-        ApiServiceInterface                            $api,
         private readonly CapabilitiesValidationService $capabilitiesValidationService,
+        private readonly LabelService                  $labelService,
         private readonly ShipmentService               $shipmentService
     ) {
-        parent::__construct($api);
     }
 
     /**
@@ -92,27 +86,21 @@ class ShipmentRepository extends ApiRepository
      * @param  null|array                                             $position
      *
      * @return string
+     * @throws \MyParcelNL\Pdk\Api\Exception\ApiException
      */
     public function fetchLabelLink(
         ShipmentCollection $collection,
         ?string            $format,
         ?array             $position = null
     ): string {
-        $request = new GetLabelsRequest($collection, [
-            'format'    => $format,
-            'positions' => $position,
-        ]);
-
-        return $this->memo($request->getUniqueKey(), function () use ($request) {
-            /** @var \MyParcelNL\Pdk\Shipment\Response\GetLabelsResponse $response */
-            $response = $this->api->doRequest($request, GetLabelsResponse::class);
-
-            return $this->api->getBaseUrl() . $response->getLink();
-        });
+        return $this->memo(
+            'label_link_' . json_encode([$collection->pluck('id')->all(), $format, $position]),
+            fn () => $this->labelService->getLabelLink($collection, $format, $position)
+        );
     }
 
     /**
-     * Fetch label pdf from api and fill the label->pdf property of the collection
+     * Fetch the content of the label pdf from the api.
      *
      * @noinspection PhpUnused
      *
@@ -120,25 +108,18 @@ class ShipmentRepository extends ApiRepository
      * @param  null|string                                            $format
      * @param  null|array                                             $position
      *
-     * @return \MyParcelNL\Pdk\Shipment\Collection\ShipmentCollection
-     * @noinspection PhpUnused
+     * @return string
+     * @throws \MyParcelNL\Pdk\Api\Exception\ApiException
      */
     public function fetchLabelPdf(
         ShipmentCollection $collection,
         ?string            $format,
         ?array             $position = null
     ): string {
-        $request = new GetLabelsAsPdfRequest($collection, [
-            'format'    => $format,
-            'positions' => $position,
-        ]);
-
-        return $this->memo($request->getUniqueKey(), function () use ($request) {
-            /** @var \MyParcelNL\Pdk\Shipment\Response\GetLabelsPdfResponse $response */
-            $response = $this->api->doRequest($request, GetLabelsPdfResponse::class);
-
-            return $response->getPdf();
-        });
+        return $this->memo(
+            'label_pdf_' . json_encode([$collection->pluck('id')->all(), $format, $position]),
+            fn () => $this->labelService->getLabelPdf($collection, $format, $position)
+        );
     }
 
     /**
@@ -148,10 +129,7 @@ class ShipmentRepository extends ApiRepository
      */
     public function fetchPreparedLabelPdf(string $labelId): string
     {
-        /** @var \MyParcelNL\Pdk\Shipment\Response\GetLabelsPdfResponse $response */
-        $response = $this->api->doRequest(new GetLabelPdfRequest($labelId), GetLabelsPdfResponse::class);
-
-        return $response->getPdf();
+        return $this->labelService->getPreparedLabelPdf($labelId);
     }
 
     /**

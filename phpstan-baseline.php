@@ -64,21 +64,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/src/Shipment/Collection/ShipmentCollection.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to an undefined method MyParcelNL\\\\Pdk\\\\Api\\\\Contract\\\\ApiServiceInterface\\:\\:getBaseUrl\\(\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/src/Shipment/Repository/ShipmentRepository.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^PHPDoc tag @return with type MyParcelNL\\\\Pdk\\\\Shipment\\\\Collection\\\\ShipmentCollection is incompatible with native type string\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/src/Shipment/Repository/ShipmentRepository.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'positions\' on array\\{string, string\\} on left side of \\?\\? does not exist\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/src/Shipment/Request/GetLabelsRequest.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to an undefined method DateTimeInterface\\:\\:modify\\(\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/src/Shipment/Service/DropOffService.php',

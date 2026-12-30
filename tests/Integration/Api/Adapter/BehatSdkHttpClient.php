@@ -25,7 +25,7 @@ final class BehatSdkHttpClient
 
             return new MockResponse((string) $example->getBody(), [
                 'http_code'        => $example->getStatusCode(),
-                'response_headers' => ['Content-Type' => 'application/json'],
+                'response_headers' => $example->getHeaders() + ['Content-Type' => 'application/json'],
             ]);
         });
     }

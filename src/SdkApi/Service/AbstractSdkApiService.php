@@ -34,7 +34,7 @@ use Throwable;
  *
  * **Usage:**
  * Extend the base class of the API that you call, such as AbstractCoreApiService, and send each request with
- * request(). To use a proxy or other timeouts for all services, bind another HttpClientInterface.
+ * request(). To use a proxy or other timeouts, bind another HttpClientInterface. LabelService keeps its own timeout.
  *
  * @see \MyParcelNL\Pdk\SdkApi\Service\CoreApi\AbstractCoreApiService
  * @see \MyParcelNL\Pdk\SdkApi\Service\CoreApi\Shipment\CapabilitiesService
