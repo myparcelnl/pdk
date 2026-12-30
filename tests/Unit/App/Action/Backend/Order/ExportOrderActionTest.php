@@ -834,7 +834,8 @@ it('adds api errors as notifications if shipment export fails', function () {
             ->toHaveLength(1)
             ->and($notification)
             ->toHaveKeysAndValues([
-                'title'    => 'Could not create shipment',
+                // MockLanguageService returns the key when it has no translation for it.
+                'title'    => 'notification_create_shipment_error',
                 'content'  => [
                     'data.shipments[0].options.return shipment option not supported',
                 ],

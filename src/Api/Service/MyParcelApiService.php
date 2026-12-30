@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Api\Service;
 
 use MyParcelNL\Pdk\Base\Support\ApiFeatureFlags;
+use MyParcelNL\Pdk\Facade\Language;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Facade\Settings;
 use MyParcelNL\Pdk\Settings\Model\AccountSettings;
@@ -29,8 +30,11 @@ class MyParcelApiService extends AbstractApiService
     {
         // Union rather than array_merge, so these headers win if a flag ever shares a name.
         return [
-            'Authorization' => $this->getAuthorizationHeader(),
-            'User-Agent'    => $this->getUserAgentHeader(),
+            'Authorization'   => $this->getAuthorizationHeader(),
+            'User-Agent'      => $this->getUserAgentHeader(),
+            // The API writes its error messages in this language, and in Dutch when the header is missing. A plugin can
+            // override getIso2() without the fallback to a supported language, so apply it here.
+            'Accept-Language' => Language::getLanguageWithFallback(Language::getIso2()),
         ] + ApiFeatureFlags::getHeaders();
     }
 
