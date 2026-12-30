@@ -60,6 +60,11 @@ class ApiException extends Exception
             );
             $this->requestId   = $problemDetails->getRequestId();
             $this->bodyMessage = $problemDetails->getDetail() ?? $problemDetails->getTitle();
+
+            // A merchant gives this id to support. In its other error format, the API adds it to the message itself.
+            if ($this->bodyMessage && $this->requestId) {
+                $this->bodyMessage .= " (request_id: $this->requestId)";
+            }
         } else {
             $body = json_decode($response->getBody(), true);
 
@@ -81,8 +86,8 @@ class ApiException extends Exception
     }
 
     /**
-     * The "message" the api returned, without the request context this exception adds to its own
-     * message. Use it to show the user what went wrong.
+     * Get the message of the API, without the status code that is in the message of this exception. Use it to show
+     * the user what went wrong.
      *
      * @return null|string
      */
