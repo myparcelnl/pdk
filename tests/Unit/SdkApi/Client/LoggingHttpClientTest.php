@@ -94,6 +94,23 @@ it('logs a successful response with the sensitive headers masked, and leaves its
         ->toBe('{"foo":"bar"}');
 });
 
+it('masks the cookies of a request and a response', function (int $status, string $level, string $message) {
+    loggingClient(
+        new MockResponse('{}', [
+            'http_code'        => $status,
+            'response_headers' => ['Set-Cookie' => ['session=supersecret; path=/', 'other=supersecret']],
+        ])
+    )->request('GET', TEST_URL, ['headers' => ['Cookie' => 'session=supersecret']]);
+
+    expect(loggedContexts($level, $message)[0]['headers']['set-cookie'])
+        ->toBe(['***'])
+        ->and(loggedContexts(LogLevel::DEBUG, 'Sending API request')[0]['headers']['cookie'])
+        ->toBe('***');
+})->with([
+    'successful response' => [200, LogLevel::DEBUG, 'Received API response'],
+    'error response'      => [422, LogLevel::ERROR, 'API request failed'],
+]);
+
 it('logs no body when the body is not JSON', function (string $body) {
     loggingClient(new MockResponse($body))->request('GET', TEST_URL);
 

@@ -11,7 +11,7 @@ final class SensitiveDataScrubber
     /**
      * Exact lowercase matches for HTTP header names.
      */
-    private const SENSITIVE_HEADERS = ['authorization', 'x-api-key', 'api-key'];
+    private const SENSITIVE_HEADERS = ['authorization', 'x-api-key', 'api-key', 'cookie', 'set-cookie'];
 
     /**
      * Substring patterns (lowercase) matched against query param and body keys.

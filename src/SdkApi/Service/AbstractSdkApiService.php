@@ -183,7 +183,12 @@ abstract class AbstractSdkApiService
             return $this->createException('The request is not valid', Response::HTTP_UNPROCESSABLE_ENTITY, $messages, $e);
         }
 
-        Logger::error('Failed to process an API request', ['exception' => $e::class, 'error' => $e->getMessage()]);
+        Logger::error('Failed to process an API request', [
+            'exception' => $e::class,
+            'status'    => $response?->getStatusCode(),
+            // With a response, the message is its full body, which can contain personal data.
+            'error'     => $response ? null : $e->getMessage(),
+        ]);
 
         return $this->createException('The API returned an unexpected response', 0, [], $e);
     }

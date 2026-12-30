@@ -8,6 +8,7 @@ namespace MyParcelNL\Pdk\SdkApi\Service;
 
 use MyParcelNL\Pdk\Api\Exception\ApiException;
 use MyParcelNL\Pdk\Base\Config;
+use MyParcelNL\Pdk\Base\Support\Arr;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Logger\Contract\PdkLoggerInterface;
 use MyParcelNL\Pdk\Settings\Model\AccountSettings;
@@ -414,4 +415,23 @@ it('throws an ApiException with code 0 when the response cannot be processed, an
         ->toBeInstanceOf(TypeError::class)
         ->and(errorMessages())
         ->toBe(['[PDK]: Failed to process an API request']);
+});
+
+it('leaves a response with an unexpected status out of the log, because it can contain personal data', function () {
+    TestBootstrapper::hasApiKey('test-key');
+    Pdk::get(PdkLoggerInterface::class)->clear();
+    MockSdkApiHandler::enqueue(new JsonMockResponse(['street' => 'Teststraat'], ['http_code' => 201]));
+
+    $exception = sendAndCatch(
+        static fn (HttpClientInterface $client) => CoreApiFactory::make('test-key', httpClient: $client)->getShipments()
+    );
+
+    expect($exception->getPrevious()?->getMessage())
+        ->toContain('Teststraat')
+        ->and(errorMessages())
+        ->toBe(['[PDK]: Failed to process an API request'])
+        ->and(Arr::first(Pdk::get(PdkLoggerInterface::class)->getLogs(LogLevel::ERROR))['context']['status'])
+        ->toBe(201)
+        ->and(json_encode(Pdk::get(PdkLoggerInterface::class)->getLogs()))
+        ->not->toContain('Teststraat');
 });
