@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MyParcelNL\Pdk\Tests\Integration\Api\Adapter;
 
 use MyParcelNL\Pdk\Tests\Integration\Exception\NoExampleException;
+use MyParcelNL\Pdk\Tests\SdkApi\MockSdkApiHandler;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -19,11 +20,7 @@ final class BehatSdkHttpClient
         return new MockHttpClient(static function (string $method, string $url, array $options) use ($adapter): MockResponse {
             $example = $adapter->getMockedResponse($method, $url, [
                 'body'    => $options['body'] ?? null,
-                'headers' => array_map(
-                    // Symfony keeps each header as a list of lines, such as ['Accept: application/json'].
-                    static fn (array $lines): string => explode(': ', $lines[0], 2)[1] ?? '',
-                    $options['normalized_headers']
-                ),
+                'headers' => MockSdkApiHandler::getHeaders($options),
             ]);
 
             if (! $example) {

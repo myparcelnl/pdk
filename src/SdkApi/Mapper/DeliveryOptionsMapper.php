@@ -10,6 +10,7 @@ use MyParcelNL\Pdk\Shipment\Model\ShipmentOptions;
 use MyParcelNL\Pdk\Types\Contract\TriStateServiceInterface;
 use MyParcelNL\Pdk\Types\Service\TriStateService;
 use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesPriceEuro;
+use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefTypesPriceEuroCurrency;
 use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentDefsShipmentOptions;
 use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\ShipmentPostShipmentsRequestV11DataShipmentsItemOptions;
 
@@ -32,7 +33,10 @@ class DeliveryOptionsMapper extends AbstractSdkMapper
     {
         $shipmentOptions = $model->shipmentOptions;
         $insurance       = $shipmentOptions->insurance > TriStateService::DISABLED
-            ? $this->fill(new RefTypesPriceEuro(), ['amount' => $shipmentOptions->insurance, 'currency' => 'EUR'])
+            ? $this->fill(new RefTypesPriceEuro(), [
+                'amount'   => $shipmentOptions->insurance,
+                'currency' => RefTypesPriceEuroCurrency::Eur,
+            ])
             : null;
 
         return $this->fill(

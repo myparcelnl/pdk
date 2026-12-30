@@ -10,8 +10,8 @@ use MyParcelNL\Pdk\Base\Support\Utils;
 use MyParcelNL\Pdk\SdkApi\Contract\SdkMapperInterface;
 
 /**
- * Base class of the mappers between PDK models and models of an SDK client. Create one mapper for each part of a
- * request, such as a pickup location.
+ * Extend this class to convert between a PDK model and the models of an SDK client. Create one mapper for each part
+ * of a request, such as a pickup location.
  *
  * @template TModel of \MyParcelNL\Pdk\Base\Model\Model
  * @template TRequestModel of object

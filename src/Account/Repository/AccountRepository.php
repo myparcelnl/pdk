@@ -15,6 +15,8 @@ class AccountRepository extends Repository
     }
 
     /**
+     * Get the account of the current API key from the API, not the account that the plugin stored.
+     *
      * @return \MyParcelNL\Pdk\Account\Model\Account
      * @throws \MyParcelNL\Pdk\Api\Exception\ApiException
      */

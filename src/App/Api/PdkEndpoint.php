@@ -55,7 +55,7 @@ class PdkEndpoint implements PdkApiInterface
                 ->setContext($context)
                 ->execute($input);
         } catch (ApiException $e) {
-            // In case of an ApiException, AbstractApiService has already logged the error.
+            // The service that sends a request logs the errors of that request.
             $this->addErrorNotification($e, $action, $orderIds);
 
             return $this->createApiErrorResponse($e);

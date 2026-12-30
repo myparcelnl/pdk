@@ -8,9 +8,11 @@ use InvalidArgumentException;
 use MyParcelNL\Pdk\Base\Contract\CountryServiceInterface;
 use MyParcelNL\Pdk\Base\Model\Currency;
 use MyParcelNL\Pdk\Base\Model\Model;
+use MyParcelNL\Pdk\Base\Support\Utils;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Facade\Settings;
 use MyParcelNL\Pdk\SdkApi\Contract\SdkMapperInterface;
+use MyParcelNL\Pdk\Settings\Model\OrderSettings;
 use MyParcelNL\Pdk\Shipment\Model\PhysicalProperties;
 use MyParcelNL\Pdk\Shipment\Model\Shipment;
 use MyParcelNL\Pdk\Carrier\Service\CarrierValidationService;
@@ -60,7 +62,7 @@ class ShipmentMapper extends AbstractSdkMapper
                 ? $this->dropOffPointMapper->toSdk($model->dropOffPoint)
                 : null,
             'generalSettings'     => $this->fill(new ShipmentPostShipmentsRequestV11DataShipmentsItemGeneralSettings(), [
-                'saveRecipientAddress' => (int) Settings::get('order.saveCustomerAddress'),
+                'saveRecipientAddress' => (int) Settings::get(OrderSettings::SAVE_CUSTOMER_ADDRESS, OrderSettings::ID),
             ]),
             'options'             => $this->deliveryOptionsMapper->toSdk($model->deliveryOptions),
             'physicalProperties'  => $this->createPhysicalProperties($model),
@@ -85,8 +87,8 @@ class ShipmentMapper extends AbstractSdkMapper
      */
     public function fromSdk(object $sdkModel): Shipment
     {
-        $carrierId       = $this->getProperties($sdkModel, ['carrierId'])['carrierId'] ?? null;
-        $shipmentType    = $this->getProperties($sdkModel, ['shipmentType'])['shipmentType'] ?? null;
+        $carrierId       = Utils::enumValue($sdkModel->carrierId ?? null);
+        $shipmentType    = Utils::enumValue($sdkModel->shipmentType ?? null);
         $deliveryOptions = $this->deliveryOptionsMapper->fromSdk($sdkModel->options);
 
         $deliveryOptions->pickupLocation = $this->convertPart($this->pickupLocationMapper, $sdkModel->pickup ?? null);

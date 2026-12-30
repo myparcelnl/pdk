@@ -36,7 +36,8 @@ class ShipmentRepository extends Repository
     }
 
     /**
-     * @noinspection PhpUnused
+     * Create the shipments in the API and set their ids. Also prints their labels when direct print is on and a printer
+     * group is chosen.
      *
      * @param  \MyParcelNL\Pdk\Shipment\Collection\ShipmentCollection $collection
      *
@@ -57,7 +58,8 @@ class ShipmentRepository extends Repository
     }
 
     /**
-     * @noinspection PhpUnused
+     * Create a return shipment for each shipment, and get the return shipments from the API. Leaves out a shipment
+     * without a destination country.
      *
      * @param  \MyParcelNL\Pdk\Shipment\Collection\ShipmentCollection $collection
      *
@@ -65,6 +67,7 @@ class ShipmentRepository extends Repository
      * @throws \InvalidArgumentException For a carrier without an id in the API
      * @throws \MyParcelNL\Pdk\Api\Exception\ApiException
      * @throws \RuntimeException For a shipment without a recipient
+     * @noinspection PhpUnused
      */
     public function createReturnShipments(ShipmentCollection $collection): ShipmentCollection
     {
@@ -123,7 +126,8 @@ class ShipmentRepository extends Repository
     }
 
     /**
-     * Not cached: the frontend polls this until the api has generated the pdf.
+     * Fetch the content of a prepared label pdf. The result is not cached, because the frontend polls this until the
+     * api has generated the pdf.
      *
      * @throws \MyParcelNL\Pdk\Api\Exception\ApiException
      */
@@ -133,6 +137,8 @@ class ShipmentRepository extends Repository
     }
 
     /**
+     * Get the shipments that have one of the reference identifiers.
+     *
      * @param  array    $referenceIdentifiers
      * @param  null|int $size
      *
@@ -146,6 +152,8 @@ class ShipmentRepository extends Repository
     }
 
     /**
+     * Get shipments by their ids.
+     *
      * @param  array $ids
      *
      * @return \MyParcelNL\Pdk\Shipment\Collection\ShipmentCollection
@@ -167,6 +175,8 @@ class ShipmentRepository extends Repository
     }
 
     /**
+     * Get the shipments that match the query parameters of the API.
+     *
      * @param  array $parameters
      *
      * @return \MyParcelNL\Pdk\Shipment\Collection\ShipmentCollection
@@ -182,6 +192,9 @@ class ShipmentRepository extends Repository
     }
 
     /**
+     * Get the current data of the shipments from the API. Uses the reference identifiers only when no shipment has an
+     * id.
+     *
      * @param  \MyParcelNL\Pdk\Shipment\Collection\ShipmentCollection $collection
      * @param  null|int                                               $size
      *
