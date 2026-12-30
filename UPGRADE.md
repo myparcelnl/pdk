@@ -111,6 +111,7 @@ These changes apply to every plugin, also one without a cache driver.
 - The environment variable `PDK_DISABLE_CACHE` no longer turns off the compiled container. It now turns off the cache for data. If you set it because the cache folder is read-only, or to load config changes during development, set `PDK_DISABLE_CONTAINER_CACHE` instead.
 - `MyParcelNL\Pdk\Language\Repository\LanguageRepository` extends `MyParcelNL\Pdk\Base\Repository\Repository`, and its constructor has only a `MyParcelNL\Pdk\Cache\Contract\CacheInterface`.
 - The PDK requires `psr/simple-cache` `^3.0`. Raise that requirement if your plugin or another package in it requires version 1 or 2.
+- `MyParcelNL\Pdk\Base\Http\ResponseCodes` is removed. Use the constants with the same names in `Symfony\Component\HttpFoundation\Response`.
 
 ### SDK 12
 
