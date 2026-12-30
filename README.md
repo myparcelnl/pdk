@@ -141,6 +141,16 @@ If the option is not yet in the SDK types, update the SDK or regenerate the Open
 
 > **Using Claude Code?** Run `/add-shipment-option` for a guided step-by-step walkthrough that asks the right questions and generates the code.
 
+### Calling a MyParcel API
+
+The PDK calls the MyParcel APIs through the generated clients in the [SDK]. When the SDK has no client for an endpoint, add it to the SDK first. Only the Order v1 API (`/fulfilment/orders` and its order notes) still has its own requests in the PDK, because the SDK has no client for it.
+
+- **Services** in `src/SdkApi/Service` send the requests. Each API has an abstract service, such as `AbstractCoreApiService`.
+- **Mappers** in `src/SdkApi/Mapper` convert between the PDK models and the SDK models.
+- **Tests** use `UsesSdkApiMock` and `MockSdkApiHandler`, so that no request leaves the test.
+
+`WebhookSubscriptionService`, `WebhookSubscriptionMapper` and their tests are an example.
+
 ### Writing a migration
 
 Migrations are tracked by identity in an `applied_migrations` setting and run exactly once per install, independent of the plugin version. There are two kinds:
