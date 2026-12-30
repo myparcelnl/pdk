@@ -45,6 +45,12 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 abstract class AbstractCoreApiService extends AbstractSdkApiService
 {
+    /**
+     * The number of seconds to wait for data from an endpoint that can need longer than the default of the HTTP client.
+     * The web server of the Core API waits the same time for a response.
+     */
+    protected const LONG_TIMEOUT = 60;
+
     protected function createClient(string $apiKey, HttpClientInterface $httpClient): Client
     {
         return CoreApiFactory::make(

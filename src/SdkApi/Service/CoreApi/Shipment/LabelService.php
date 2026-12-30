@@ -46,15 +46,10 @@ class LabelService extends AbstractCoreApiService
      */
     private const PREPARED_LINK_THRESHOLD = 25;
 
-    /**
-     * The number of seconds to wait for data. The API sends nothing until the carrier has made each label, which can
-     * take longer than the default of the HTTP client.
-     */
-    private const TIMEOUT = 60;
-
     public function __construct(HttpClientInterface $httpClient)
     {
-        parent::__construct($httpClient->withOptions(['timeout' => self::TIMEOUT]));
+        // The API sends nothing until the carrier has made each label.
+        parent::__construct($httpClient->withOptions(['timeout' => self::LONG_TIMEOUT]));
     }
 
     /**

@@ -10,6 +10,8 @@ use MyParcelNL\Pdk\Base\Model\ContactDetails;
 use MyParcelNL\Pdk\Base\Service\CountryCodes;
 use MyParcelNL\Pdk\Carrier\Model\Carrier;
 use MyParcelNL\Pdk\Facade\Pdk;
+use MyParcelNL\Pdk\SdkApi\Mapper\ReturnShipmentMapper;
+use MyParcelNL\Pdk\SdkApi\Mapper\ShipmentMapper;
 use MyParcelNL\Pdk\Shipment\Collection\ShipmentCollection;
 use MyParcelNL\Pdk\Shipment\Model\CustomsDeclaration;
 use MyParcelNL\Pdk\Shipment\Model\Shipment;
@@ -23,6 +25,8 @@ use MyParcelNL\Pdk\Tests\Uses\UsesSdkApiMock;
 use MyParcelNL\Sdk\Client\Generated\Jane\CoreApi\Model\RefCapabilitiesSharedCarrierV2;
 use MyParcelNL\Pdk\Shipment\Model\RetailLocation;
 use MyParcelNL\Sdk\Client\Generated\Jane\EcommerceApi\Model\OrderShippingPickupAnyOf0LocationType as OrderApiLocationType;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use function MyParcelNL\Pdk\Tests\factory;
 use function MyParcelNL\Pdk\Tests\usesShared;
 
@@ -222,3 +226,24 @@ it('leaves out empty query parameters and joins lists', function () {
 it('throws an exception for a query parameter that the API does not have', function () {
     Pdk::get(ShipmentService::class)->getShipments(['unknown' => 1]);
 })->throws(ApiException::class);
+
+it('waits longer for shipments than for other requests', function () {
+    $timeout    = null;
+    $httpClient = new MockHttpClient(
+        static function (string $method, string $url, array $options) use (&$timeout): MockResponse {
+            $timeout = $options['timeout'];
+
+            return new ExampleGetShipmentsResponse();
+        },
+        'https://api.myparcel.nl'
+    );
+
+    $service = new ShipmentService(
+        $httpClient->withOptions(['timeout' => 10]),
+        Pdk::get(ReturnShipmentMapper::class),
+        Pdk::get(ShipmentMapper::class)
+    );
+    $service->getShipmentsById([1]);
+
+    expect($timeout)->toEqual(60);
+});

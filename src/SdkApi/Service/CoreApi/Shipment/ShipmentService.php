@@ -53,7 +53,8 @@ class ShipmentService extends AbstractCoreApiService
         private readonly ReturnShipmentMapper $returnShipmentMapper,
         private readonly ShipmentMapper       $shipmentMapper
     ) {
-        parent::__construct($httpClient);
+        // After a timeout, the API can still create the shipments, and a second export would create them again.
+        parent::__construct($httpClient->withOptions(['timeout' => self::LONG_TIMEOUT]));
     }
 
     /**
